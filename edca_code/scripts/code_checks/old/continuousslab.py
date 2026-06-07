@@ -718,17 +718,53 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
     wall_thickness_m = _f("wall_thickness_m", 0.2)
     d_rebar_m = _f("d_bar_m", LOCAL_DEFAULTS["d_bar_m"])
 
-    material_id = row.get("material_id")
-    if material_csv_path and material_id:
-        mat = load_material_from_csv(material_csv_path, material_id)
-    else:
-        # fallback to synthetic Material dataclass (use canonical units)
-        # warn user
-        logger.warning("Material CSV path or material_id not provided; using fallback defaults.")
+    concrete_material_id = row.get("material_concrete_id") or row.get("material_id")
+    rebar_material_id = row.get("material_rebar_id")
+    screed_material_id = row.get("material_screed_id")
+
+    concrete_material_id = row.get("material_concrete_id") or row.get("material_id")
+    rebar_material_id = row.get("material_rebar_id")
+    screed_material_id = row.get("material_screed_id")
+
+    if material_csv_path:
+        if concrete_material_id:
+            concrete_mat = load_material_from_csv(material_csv_path, concrete_material_id)
+        else:
+            raise DesignError("Concrete material not provided for slab check.")
+
+        if rebar_material_id:
+            rebar_mat = load_material_from_csv(material_csv_path, rebar_material_id)
+        else:
+            raise DesignError("Rebar material not provided for slab check.")
+
+        if screed_material_id:
+            screed_mat = load_material_from_csv(material_csv_path, screed_material_id)
+        else:
+            screed_mat = concrete_mat
+
+        # Combined RC design material:
+        # concrete strength from concrete, steel strength from rebar
         mat = Material(
-            material_id=str(material_id or "fallback"),
+            material_id=f"{concrete_mat.material_id}+{rebar_mat.material_id}",
+            f_ck_MPa=concrete_mat.f_ck_MPa,
+            f_yk_MPa=rebar_mat.f_yk_MPa,
+            density_kN_m3=concrete_mat.density_kN_m3,
+            gamma_c=concrete_mat.gamma_c,
+            gamma_s=rebar_mat.gamma_s,
+            original_units=concrete_mat.original_units,
+            raw={
+                "concrete_material_id": concrete_mat.material_id,
+                "rebar_material_id": rebar_mat.material_id,
+                "screed_material_id": screed_mat.material_id,
+            },
+        )
+
+    else:
+        logger.warning("Material CSV path not provided; using fallback defaults.")
+        concrete_mat = Material(
+            material_id=str(concrete_material_id or "fallback_concrete"),
             f_ck_MPa=float(row.get("concrete_f_ck", 30.0)),
-            f_yk_MPa=float(row.get("steel_fy", 500.0)),
+            f_yk_MPa=0.0,
             density_kN_m3=float(row.get("density", 25.0)),
             gamma_c=float(row.get("gamma_c", LOCAL_DEFAULTS["gamma_c"])),
             gamma_s=float(row.get("gamma_s", LOCAL_DEFAULTS["gamma_s"])),
@@ -736,13 +772,52 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
             raw=row,
         )
 
+        rebar_mat = Material(
+            material_id=str(rebar_material_id or "fallback_rebar"),
+            f_ck_MPa=0.0,
+            f_yk_MPa=float(row.get("steel_fy", 500.0)),
+            density_kN_m3=float(row.get("density", 78.5)),
+            gamma_c=float(row.get("gamma_c", LOCAL_DEFAULTS["gamma_c"])),
+            gamma_s=float(row.get("gamma_s", LOCAL_DEFAULTS["gamma_s"])),
+            original_units=str(row.get("unit", "metric")),
+            raw=row,
+        )
+
+    screed_mat = concrete_mat
+
+    mat = Material(
+        material_id=f"{concrete_mat.material_id}+{rebar_mat.material_id}",
+        f_ck_MPa=concrete_mat.f_ck_MPa,
+        f_yk_MPa=rebar_mat.f_yk_MPa,
+        density_kN_m3=concrete_mat.density_kN_m3,
+        gamma_c=concrete_mat.gamma_c,
+        gamma_s=rebar_mat.gamma_s,
+        original_units=concrete_mat.original_units,
+        raw=row,
+    )
+
+    design_mat = Material(
+        material_id=f"{concrete_mat.material_id}+{rebar_mat.material_id}",
+        f_ck_MPa=concrete_mat.f_ck_MPa,
+        f_yk_MPa=rebar_mat.f_yk_MPa,
+        density_kN_m3=concrete_mat.density_kN_m3,
+        gamma_c=concrete_mat.gamma_c,
+        gamma_s=rebar_mat.gamma_s,
+        original_units=concrete_mat.original_units,
+        raw={
+            "concrete_material_id": concrete_mat.material_id,
+            "rebar_material_id": rebar_mat.material_id,
+            "screed_material_id": screed_mat.material_id,
+        },
+)
+    
     # permanent & variable loads
     G_kN_m2 = permanent_loading(
                                 slab_depth_m=slab_depth_m,
                                 slab_width_m=slab_width_m,
                                 screed_depth_m=screed_depth_m,
-                                concrete_density_kN_m3=mat.density_kN_m3,
-                                screed_density_kN_m3=mat.density_kN_m3,
+                                concrete_density_kN_m3=concrete_mat.density_kN_m3,
+                                screed_density_kN_m3=screed_mat.density_kN_m3,
                                 slab_code_loading=_f("slab_code_loading", 0.0),
                                 screed_code_loading=_f("screed_code_loading", 0.0),
                                 finish_code_loading=_f("finish_code_loading", 0.0),
@@ -770,7 +845,7 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
     flex = flexural_design(ultimate_load_kN_m2=chosen_ULS_kN_m2,
                            span_m=dims["effective_span_m"],
                            effective_depth_m=dims["effective_depth_m"],
-                           material=mat,
+                           material=design_mat,
                            slab_width_m=slab_width_m,
                            bar_db=None)
 
@@ -781,8 +856,8 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
                              rho_ext=flex["rho_ext"],
                              rho_int=flex["rho_int"],
                              rho_0=flex["rho_0"],
-                             f_ck_value_MPa=mat.f_ck_MPa,
-                             f_ys_value_MPa=mat.f_yk_MPa,
+                             f_ck_value_MPa=design_mat.f_ck_MPa,
+                             f_ys_value_MPa=design_mat.f_yk_MPa,
                              permanent_loading_value=G_kN_m2,
                              variable_loading_value=Q_kN_m2,
                              ultimate_load_value=chosen_ULS_kN_m2,
@@ -796,9 +871,9 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
                         allowable_ext_reinforcement_mm2_per_m=flex.get("allowable_ext_reinforcement", 0.0) or 0.0,
                         base_slab_width_m=slab_width_m,
                         base_slab_length_m=slab_length_m,
-                        f_ck_value_MPa=mat.f_ck_MPa,
+                        f_ck_value_MPa=design_mat.f_ck_MPa,
                         ultimate_load_kN_m2=chosen_ULS_kN_m2,
-                        gamma_c=mat.gamma_c)
+                        gamma_c=design_mat.gamma_c)
 
 
     return {
