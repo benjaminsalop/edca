@@ -1,4 +1,4 @@
-# ribbed_slab.py
+# flat_slab.py
 from __future__ import annotations
 import math
 import logging
@@ -13,8 +13,68 @@ from pathlib import Path
 
 from edca_code.scripts.code_checks.code_loader import load_material_from_csv, Material
 from edca_code.constants.rebar_properties import RebarSpec, METRIC_REBAR_BY_SPEC, IMPERIAL_REBAR_BY_SPEC
+from edca_code.scripts.code_checks.continuousslab import (check_slab_row_preserve_math, _load_yaml)
 
 logger = logging.getLogger(__name__)
+
+# -------------------------
+# Debug helpers (drop-in)
+# -------------------------
+import os
+from typing import Iterable
+
+def _dbg_enabled(explicit: bool | None = None) -> bool:
+    """
+    Debug is enabled if:
+      - explicit=True passed by caller, OR
+      - EDCA_DEBUG=1 environment variable, OR
+      - logger level is DEBUG.
+    """
+    if explicit is True:
+        return True
+    if explicit is False:
+        return False
+    if str(os.getenv("EDCA_DEBUG", "")).strip() in {"1", "true", "TRUE", "yes", "YES"}:
+        return True
+    return bool(getattr(logger, "isEnabledFor", lambda *_: False)(logging.DEBUG))
+
+def _dbg_kv(name: str, d: dict, *, explicit: bool | None = None, level: int = logging.DEBUG) -> None:
+    if not _dbg_enabled(explicit):
+        return
+    try:
+        items = ", ".join([f"{k}={d[k]!r}" for k in sorted(d.keys())])
+    except Exception:
+        items = str(d)
+    logger.log(level, "[debug] %s: %s", name, items)
+
+def _dbg_df(
+    name: str,
+    df,
+    *,
+    explicit: bool | None = None,
+    max_rows: int = 15,
+    cols: list[str] | None = None,
+    level: int = logging.DEBUG,
+) -> None:
+    if not _dbg_enabled(explicit):
+        return
+    try:
+        import pandas as pd
+        if df is None:
+            logger.log(level, "[debug] %s: df=None", name)
+            return
+        if not isinstance(df, pd.DataFrame):
+            logger.log(level, "[debug] %s: not a DataFrame (%s)", name, type(df).__name__)
+            return
+        logger.log(level, "[debug] %s: shape=%s", name, df.shape)
+        logger.log(level, "[debug] %s: cols=%s", name, list(df.columns))
+        sub = df
+        if cols:
+            keep = [c for c in cols if c in sub.columns]
+            sub = sub[keep] if keep else sub
+        logger.log(level, "[debug] %s head(%d):\n%s", name, max_rows, sub.head(max_rows).to_string(index=False))
+    except Exception:
+        logger.exception("[debug] Failed dumping df %s", name)
 
 class DesignError(Exception):
     pass
@@ -40,33 +100,22 @@ def load_yaml(path: str | Path) -> dict:
     with p.open("r", encoding="utf8") as fh:
         return yaml.safe_load(fh)
 
+# _choose_rebar_for_As_required (identical to your continuous version)
 def choose_rebar_for_As_required(as_req_mm2_per_m: float,
                                   metric_only: bool = True) -> Optional[RebarSpec]:
-    """
-    Find the smallest standard rebar spec (area per m) in the rebar databases that
-    meets or exceeds as_req_mm2_per_m.
-
-    Returns a RebarSpec instance or None if nothing matches.
-    """
     candidates: list[tuple[float, RebarSpec]] = []
 
     def spec_area_per_m(spec: RebarSpec) -> float:
-        # spec.area_mm2 available via RebarSpec API (assumed)
-        # compute bars per m from spacing: if spacing unit is 'mm' treat spacing as mm
         try:
-            # prefer property/method area_per_m if available, else compute
             area_single = spec.area_mm2
         except Exception:
-            # fallback compute from diameter
             d_mm = spec.diameter_mm
             area_single = math.pi * (d_mm / 2.0) ** 2
-        # spacing unit handling: many specs use spacing in mm or in
         if getattr(spec, "spacing_unit", None) == "mm":
             spacing_m = spec.spacing / 1000.0
         elif getattr(spec, "spacing_unit", None) == "in":
             spacing_m = spec.spacing * 0.0254
         else:
-            # if spacing unit not provided, try to interpret numeric as mm
             spacing_m = getattr(spec, "spacing", 1000.0) / 1000.0
         bars_per_m = 1.0 / spacing_m if spacing_m > 0 else 0.0
         return area_single * bars_per_m
@@ -83,30 +132,20 @@ def choose_rebar_for_As_required(as_req_mm2_per_m: float,
     if not metric_only:
         collect_from_dict(IMPERIAL_REBAR_BY_SPEC)
 
-    # sort by area ascending
     candidates.sort(key=lambda x: x[0])
-
     for area, spec in candidates:
         if area >= as_req_mm2_per_m - 1e-9:
             return spec
-    # nothing found
     return None
-    
+
+# run_code_check_for_typology: same wrapper as before
 def run_code_check_for_typology(systems_catalog: pd.DataFrame,
                                 typology_selector: Optional[str | int] = None,
                                 material_csv_path: Optional[str] = None,
                                 load_combos_yaml: Optional[str] = None,
                                 load_values_yaml: Optional[str] = None,
                                 program_df: Optional[pd.DataFrame] = None) -> dict:
-    """
-    High-level wrapper to select a row from systems_catalog and run the slab checks.
-
-    Important: This function DOES NOT hardcode material or dimension values. It will:
-      - pick the typology row (as before)
-      - allow `program_df` to override row keys
-      - pass paths for material CSV and load-combo YAMLs into the math function
-    """
-    # choose the row (same logic as before)
+    # same selection code as your continuous file
     if typology_selector is None:
         mask = None
         if 'category' in systems_catalog.columns:
@@ -124,8 +163,6 @@ def run_code_check_for_typology(systems_catalog: pd.DataFrame,
             sel_row = systems_catalog[systems_catalog.get('system_id','') == typology_selector].iloc[0]
 
     row_dict = sel_row.to_dict()
-
-    # allow program_df overrides
     if program_df is not None and 'system_id' in program_df.columns:
         pmatch = program_df[program_df['system_id'] == sel_row.get('system_id')]
         if len(pmatch) > 0:
@@ -136,7 +173,6 @@ def run_code_check_for_typology(systems_catalog: pd.DataFrame,
                                           load_combos_yaml=load_combos_yaml,
                                           load_values_yaml=load_values_yaml)
 
-    # deflection_ok: use row span or fallback
     fallback_span = row_dict.get('span', row_dict.get('max_span', LOCAL_DEFAULTS['fallback_span_m']))
     deflection_ok = results['deflection'].get('max_span_int_m', results['deflection'].get('max_span_int', 0.0)) >= fallback_span
 
@@ -316,51 +352,27 @@ def slab_dimensions(slab_depth_m: float,
                     cover_m: float,
                     deviation_allowance_m: float,
                     slab_length_m: float,
-                    wall_thickness_m: float,
-                    flange_thickness_m: Optional[float] = None,
-                    rib_depth_m: Optional[float] = None) -> Dict[str, float]:
+                    wall_thickness_m: float) -> Dict[str, float]:
     """
-    Ribbed-slab geometry:
-      - flange_thickness_m: thickness of the top flange (the slab topping)
-      - rib_depth_m: depth of ribs (distance from bottom of flange to soffit of rib)
-    Effective depth for the bottom reinforcement is taken from bottom of flange to centroid of bottom bar,
-    so we account for flange + rib height.
-    If flange_thickness_m not provided, it falls back to slab_depth_m (treat as solid).
+    Flat-slab geometry: default behaviour same as continuous slab, but
+    default moment-width coefficients in flexural_design are tailored to flat slab behavior.
+    If you want column-strip/field-strip effective spans, supply slab_length_m as the clear span
+    between columns in the selected direction.
     """
     nominal_cover = max(d_rebar_m, cover_m) + deviation_allowance_m
-    if flange_thickness_m is None:
-        flange_thickness_m = slab_depth_m  # treat as solid slab if flange not given
-        rib_depth_m = 0.0 if rib_depth_m is None else rib_depth_m
-    else:
-        rib_depth_m = 0.0 if rib_depth_m is None else rib_depth_m
-
-    # a1/a2 same heuristic
-    a1 = min(flange_thickness_m / 2.0, wall_thickness_m / 2.0)
+    # for flat slabs we typically use smaller a1/a2 (no deep beams)
+    a1 = min(slab_depth_m / 2.0, wall_thickness_m / 2.0)
     a2 = a1
-
-    # effective_span uses clear span + edge allowances
     effective_span = a1 + a2 + slab_length_m
-
-    # effective depth for tensile (bottom) reinforcement:
-    # - assume bottom reinforcement sits in ribs under flange, so distance from top of flange
-    #   to centroid of bottom bar = flange_thickness + rib_depth - nominal_cover - d_rebar/2
-    effective_depth = flange_thickness_m + rib_depth_m - nominal_cover - d_rebar_m / 2.0
-
-    # if that gives <=0 fall back to a conservative solid-slab formula
+    effective_depth = slab_depth_m + screed_depth_m - nominal_cover - d_rebar_m / 2.0
     if effective_depth <= 0:
-        effective_depth = slab_depth_m + screed_depth_m - nominal_cover - d_rebar_m / 2.0
-
-    if effective_depth <= 0:
-        raise DesignError("Effective depth non-positive: check rib/flange depths / covers / rebar diameter.")
-
+        raise DesignError("Effective depth non-positive: check slab_depth / covers / rebar diameter.")
     return {
         'nominal_cover_m': nominal_cover,
         'a1_m': a1,
         'a2_m': a2,
         'effective_span_m': effective_span,
-        'effective_depth_m': effective_depth,
-        'flange_thickness_m': flange_thickness_m,
-        'rib_depth_m': rib_depth_m
+        'effective_depth_m': effective_depth
     }
 
 def flexural_design(ultimate_load_kN_m2: float,
@@ -371,13 +383,13 @@ def flexural_design(ultimate_load_kN_m2: float,
                     bar_db: Optional[dict] = None,
                     span_factors: Optional[dict] = None) -> dict:
     """
-    Ribbed slab: because ribs are usually analysed as one-way elements (rib spacing defines width),
-    we default to one-way coefficients (simply-supported-like mid-coef = 0.125 for single span; for continuous ribbed strips adjust manually).
-    If using a ribbed slab as two-way, override span_factors when calling.
+    Flat slab typical coefficients:
+      - interior negative moment coeff (approx) 0.08
+      - positive mid span coeff (approx) 0.04
+    These are rough, replace with your column-strip/field-strip factors where required.
     """
     if span_factors is None:
-        # default to one-way behaviour for ribs
-        span_factors = {"end": 0.0, "mid": 0.125}
+        span_factors = {"end": 0.08, "mid": 0.04}
 
     effective_span = span_m
     end_moment_kNm_per_m = span_factors["end"] * ultimate_load_kN_m2 * effective_span ** 2
