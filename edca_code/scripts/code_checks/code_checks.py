@@ -78,9 +78,37 @@ def run_code_checks_on_components(
 
 
 # Temporary legacy wrapper. It preserves the old entry point name but does not depend on DataFrames.
-def run_code_checks_on_candidates(candidates: Iterable[Any], **kwargs: Any) -> List[ComponentDesignResult]:
+def _looks_like_legacy_slab_candidate(item: Any) -> bool:
+    if not isinstance(item, dict):
+        return False
+    keys = set(item)
+    return bool(
+        {"system_variant", "system_id", "slab_depth", "depth", "max_span", "span"} & keys
+        and {
+            "material_concrete_id",
+            "material_id",
+            "material_row",
+            "concrete_row",
+            "concrete_material_id",
+            "ll",
+            "live_load_kN_m2",
+        } & keys
+    )
+
+
+def run_code_checks_on_candidates(candidates: Iterable[Any], **kwargs: Any) -> List[Any]:
+    items = list(candidates)
+    if items and all(_looks_like_legacy_slab_candidate(item) for item in items):
+        import pandas as pd
+
+        from edca_code.scripts.code_checks.slab_candidate_checks import (
+            run_code_checks_on_candidates as _run_slab_checks,
+        )
+
+        return _run_slab_checks(pd.DataFrame(items), **kwargs)
+
     normalized: List[ComponentDesignInput] = []
-    for item in candidates:
+    for item in items:
         if isinstance(item, ComponentDesignInput):
             normalized.append(item)
             continue

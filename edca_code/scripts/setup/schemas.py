@@ -9,8 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # -----------------------
 # Shared helpers
 # -----------------------
-
-def _empty_to_none(value: Any) -> Any:
+def empty_to_none(value: Any) -> Any:
     if value == "":
         return None
     if isinstance(value, bool):
@@ -25,9 +24,8 @@ def _empty_to_none(value: Any) -> Any:
             return str(int(value))
     return value
 
-
-def _coerce_float(value: Any) -> Optional[float]:
-    value = _empty_to_none(value)
+def coerce_float(value: Any) -> Optional[float]:
+    value = empty_to_none(value)
     if value is None:
         return None
     try:
@@ -35,7 +33,6 @@ def _coerce_float(value: Any) -> Optional[float]:
     except Exception:
         return None
     return None if math.isnan(out) else out
-
 
 class EDCABaseModel(BaseModel):
     """Base model with forgiving parsing for CSV-backed engineering data."""
@@ -46,9 +43,8 @@ class EDCABaseModel(BaseModel):
     @classmethod
     def _strip_empty_strings(cls, data: Any) -> Any:
         if isinstance(data, dict):
-            return {k: _empty_to_none(v) for k, v in data.items()}
+            return {k: empty_to_none(v) for k, v in data.items()}
         return data
-
 
 # -----------------------
 # Occupancy
@@ -65,9 +61,8 @@ class Occupancy(EDCABaseModel):
 
     @field_validator("sdl", "sdl_partition", "ll", mode="before")
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
-
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)
 
 # -----------------------
 # Material
@@ -115,8 +110,8 @@ class Material(EDCABaseModel):
         mode="before",
     )
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)
 
     @model_validator(mode="after")
     def _fill_derived_volumetric_values(self):
@@ -152,7 +147,6 @@ class Material(EDCABaseModel):
                 raise ValueError(f"{field_name} must be non-negative")
         return self
 
-
 # -----------------------
 # Optional source / EPD metadata
 # -----------------------
@@ -165,7 +159,6 @@ class Source(EDCABaseModel):
     url: Optional[str] = None
     published: Optional[str] = None
     region: Optional[str] = None
-
 
 # -----------------------
 # Floor family / variant
@@ -201,7 +194,6 @@ class FloorFamily(EDCABaseModel):
     can_span_to_walls: Optional[str] = None
     source: Optional[str] = None
     notes: Optional[str] = None
-
 
 class FloorVariant(EDCABaseModel):
     floor_variant_id: str
@@ -256,8 +248,8 @@ class FloorVariant(EDCABaseModel):
         mode="before",
     )
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)
 
     @field_validator("max_span")
     @classmethod
@@ -335,7 +327,6 @@ class BeamFamily(EDCABaseModel):
     source: Optional[str] = None
     notes: Optional[str] = None
 
-
 class BeamVariant(EDCABaseModel):
     beam_variant_id: str
     beam_family_id: str
@@ -388,9 +379,8 @@ class BeamVariant(EDCABaseModel):
         mode="before",
     )
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
-
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)
 
 # -----------------------
 # Column family / variant
@@ -425,7 +415,6 @@ class ColumnFamily(EDCABaseModel):
     supports_high_rise: Optional[str] = None
     source: Optional[str] = None
     notes: Optional[str] = None
-
 
 class ColumnVariant(EDCABaseModel):
     column_variant_id: str
@@ -470,8 +459,8 @@ class ColumnVariant(EDCABaseModel):
         mode="before",
     )
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)
 
 
 # -----------------------
@@ -545,5 +534,5 @@ class LateralVariant(EDCABaseModel):
         mode="before",
     )
     @classmethod
-    def _coerce_numeric(cls, value: Any) -> Optional[float]:
-        return _coerce_float(value)
+    def coerce_numeric(cls, value: Any) -> Optional[float]:
+        return coerce_float(value)

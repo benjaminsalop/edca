@@ -3,7 +3,6 @@ from edca_code.scripts.setup.loaders import (
     validate_all_relationships,
 )
 
-
 data = load_catalog_data(regenerate_systems=True)
 
 relationship_errors = validate_all_relationships(

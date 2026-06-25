@@ -298,6 +298,12 @@ def filter_systems(
         # catalog max_span reflects the panel span, so skip the bay-span check.
         if "beam_requirements" in df.columns:
             is_sec = df["beam_requirements"].fillna("").str.strip().str.lower() == "secondary"
+            # Cantilever floor systems store the cantilever arm length in max_span, not
+            # a simple panel span, so the secondary-bypass does not apply to them.
+            _id_col = next((c for c in ("system_variant", "system_family") if c in df.columns), None)
+            if _id_col is not None:
+                is_cantilever = df[_id_col].fillna("").str.lower().str.contains("cantilever")
+                is_sec = is_sec & ~is_cantilever
             span_mask = span_mask | is_sec
 
     # Load mask
@@ -347,6 +353,10 @@ def filter_systems(
     # regardless of catalog total_capacity.
     if "beam_requirements" in df.columns:
         is_sec = df["beam_requirements"].fillna("").str.strip().str.lower() == "secondary"
+        _id_col = next((c for c in ("system_variant", "system_family") if c in df.columns), None)
+        if _id_col is not None:
+            is_cantilever = df[_id_col].fillna("").str.lower().str.contains("cantilever")
+            is_sec = is_sec & ~is_cantilever
         load_mask = load_mask | is_sec
 
     # Depth mask

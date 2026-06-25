@@ -1,5 +1,5 @@
 name: system_families
-description: Auto-generated schema for system_families on 2026-06-04T07:57:33.483685+00:00
+description: Auto-generated schema for system_families on 2026-06-25T14:53:33.504851+00:00
 columns:
 - name: system_family
   type: string

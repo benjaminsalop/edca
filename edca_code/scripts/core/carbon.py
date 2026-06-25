@@ -255,3 +255,198 @@ def _first_float(row: dict[str, Any], keys: list[str]) -> float | None:
         if value is not None:
             return value
     return None
+
+
+# ---------------------------------------------------------------------------
+# Legacy standalone functions — migrated from core/old/carbon.py
+# Used by run_edca.py via carbon_mod.load_materials_table(path) and
+# carbon_mod.compute_assembly_carbon_from_bom(bom, materials_df).
+# Do NOT rename or change signatures.
+# ---------------------------------------------------------------------------
+
+import pandas as _pd
+
+
+def _safe_float_legacy(x: Any, default: float = 0.0) -> float:
+    if x is None:
+        return float(default)
+    try:
+        if _pd.isna(x):
+            return float(default)
+    except Exception:
+        pass
+    try:
+        return float(x)
+    except Exception:
+        return float(default)
+
+
+def _material_a1a3_volumetric_legacy(material_row: "_pd.Series") -> float:
+    if _pd.notna(material_row.get("ec_a1a3_volumetric")):
+        return _safe_float_legacy(material_row["ec_a1a3_volumetric"])
+    if _pd.notna(material_row.get("ec_a1a3_mass")) and _pd.notna(material_row.get("density")):
+        return _safe_float_legacy(material_row["ec_a1a3_mass"]) * _safe_float_legacy(material_row["density"])
+    return 0.0
+
+
+def load_materials_table(path: str) -> "_pd.DataFrame":
+    """Load materials properties table from CSV or Parquet."""
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"Materials file not found: {p}")
+
+    if p.suffix.lower() == ".parquet":
+        df = _pd.read_parquet(p)
+        if "material_id" in df.columns:
+            df["material_id"] = df["material_id"].astype(str)
+    else:
+        df = _pd.read_csv(p, dtype={"material_id": str})
+
+    required_candidates = ["ec_a1a3_volumetric", "ec_a1a3_mass"]
+    if not any(c in df.columns for c in required_candidates):
+        raise ValueError(f"Materials file missing A1-A3 columns (expected one of {required_candidates}): {p}")
+
+    if "material_id" not in df.columns:
+        raise ValueError(f"Materials file must contain 'material_id' column: {p}")
+
+    to_numeric_cols = [
+        "density", "ec_a1a3_volumetric", "ec_a1a3_mass",
+        "ec_a4_per_ton_km", "transport_km", "ec_a5_mass",
+        "cost_volumetric", "cost_mass",
+    ]
+    for c in to_numeric_cols:
+        if c in df.columns:
+            df[c] = _pd.to_numeric(df[c], errors="coerce")
+
+    df = df.set_index("material_id", drop=False)
+
+    if "density" not in df.columns:
+        logger.warning("load_materials_table: 'density' column missing; volumetric<->mass conversions may fail.")
+    return df
+
+
+def compute_assembly_carbon_from_bom(
+    bom: dict[str, float],
+    materials_df: "_pd.DataFrame",
+    include_a4_a5: bool = True,
+    default_transport_km: float = 50.0,
+) -> dict[str, Any]:
+    """Compute carbon for an assembly BOM mapping '<category>:<material_id>' -> quantity."""
+    if not isinstance(bom, dict):
+        raise TypeError("BOM must be a dict mapping '<category>:<material_id>' -> quantity")
+
+    per_material: list[dict[str, Any]] = []
+    total_a1a3 = total_a4 = total_a5 = total_cost = 0.0
+
+    def _parse_category(raw: str) -> tuple[str, str | None]:
+        c = str(raw or "").strip()
+        if c.endswith("_kg"):
+            return c[:-3], "kg"
+        if c.endswith("_m3"):
+            return c[:-3], "m3"
+        return c, None
+
+    def _lookup(mid: str) -> "_pd.Series | None":
+        try:
+            row = materials_df.loc[mid]
+        except Exception:
+            return None
+        if isinstance(row, _pd.DataFrame):
+            return row.iloc[0]
+        return row
+
+    for key, raw_qty in bom.items():
+        if ":" not in str(key):
+            continue
+        raw_category, mat_id = str(key).split(":", 1)
+        category_base, qty_unit = _parse_category(raw_category)
+        qty = _safe_float_legacy(raw_qty)
+        if qty <= 0.0:
+            continue
+
+        mat_row = _lookup(mat_id)
+        if mat_row is None:
+            logger.warning("Material id '%s' not found in materials table", mat_id)
+            per_material.append({"material_id": mat_id, "category": raw_category,
+                "category_base": category_base, "qty_m3": 0.0, "qty_kg": 0.0,
+                "a1a3": 0.0, "a4": 0.0, "a5": 0.0, "total": 0.0, "cost": 0.0})
+            continue
+
+        density = _safe_float_legacy(mat_row.get("density", 0.0))
+        if qty_unit == "kg":
+            qty_kg = qty
+            qty_m3 = (qty_kg / density) if density > 0.0 else 0.0
+        elif qty_unit == "m3":
+            qty_m3 = qty
+            qty_kg = qty_m3 * density if density > 0.0 else 0.0
+        else:
+            qty_m3 = qty
+            qty_kg = qty_m3 * density if density > 0.0 else 0.0
+
+        a1a3 = 0.0
+        ec_a1a3_mass = mat_row.get("ec_a1a3_mass")
+        if qty_kg > 0.0 and _pd.notna(ec_a1a3_mass):
+            a1a3 = _safe_float_legacy(ec_a1a3_mass) * qty_kg
+        elif qty_m3 > 0.0:
+            a1a3 = _material_a1a3_volumetric_legacy(mat_row) * qty_m3
+
+        a4 = 0.0
+        if include_a4_a5:
+            a4_rate = _safe_float_legacy(mat_row.get("ec_a4_per_ton_km", mat_row.get("ec_a4_ton_km", 0.0)))
+            t_km = _safe_float_legacy(mat_row.get("transport_km", mat_row.get("transport_distance_km", default_transport_km)))
+            a4 = a4_rate * (qty_kg / 1000.0) * t_km
+
+        a5 = 0.0
+        if include_a4_a5:
+            a5 = _safe_float_legacy(mat_row.get("ec_a5_mass", 0.0)) * qty_kg
+
+        cost = 0.0
+        has_cost_mass = _pd.notna(mat_row.get("cost_mass"))
+        cost_vol_val = mat_row.get("cost_volumetric", mat_row.get("cost_volume"))
+        has_cost_vol = _pd.notna(cost_vol_val)
+        if qty_unit == "kg" and has_cost_mass:
+            cost = _safe_float_legacy(mat_row.get("cost_mass")) * qty_kg
+        elif has_cost_vol and qty_m3 > 0.0:
+            cost = _safe_float_legacy(cost_vol_val) * qty_m3
+        elif has_cost_mass and qty_kg > 0.0:
+            cost = _safe_float_legacy(mat_row.get("cost_mass")) * qty_kg
+
+        total = a1a3 + a4 + a5
+        per_material.append({"material_id": mat_id, "category": raw_category,
+            "category_base": category_base, "qty_m3": float(qty_m3), "qty_kg": float(qty_kg),
+            "a1a3": float(a1a3), "a4": float(a4), "a5": float(a5),
+            "total": float(total), "cost": float(cost)})
+        total_a1a3 += a1a3
+        total_a4 += a4
+        total_a5 += a5
+        total_cost += cost
+
+    totals_by_category: dict[str, float] = {}
+    totals_by_material_id: dict[str, float] = {}
+    for row in per_material:
+        cb = str(row.get("category_base", "") or "")
+        mid = str(row.get("material_id", "") or "")
+        tot = _safe_float_legacy(row.get("total", 0.0))
+        if cb == "steel":
+            totals_by_category["structural_steel"] = totals_by_category.get("structural_steel", 0.0) + tot
+            totals_by_category["steel"] = totals_by_category.get("steel", 0.0) + tot
+        elif cb == "rebar":
+            totals_by_category["rebar"] = totals_by_category.get("rebar", 0.0) + tot
+            totals_by_category["steel"] = totals_by_category.get("steel", 0.0) + tot
+        elif cb == "pt":
+            totals_by_category["pt"] = totals_by_category.get("pt", 0.0) + tot
+            totals_by_category["steel"] = totals_by_category.get("steel", 0.0) + tot
+        elif cb:
+            totals_by_category[cb] = totals_by_category.get(cb, 0.0) + tot
+        if mid:
+            totals_by_material_id[mid] = totals_by_material_id.get(mid, 0.0) + tot
+
+    overall_total = total_a1a3 + (total_a4 if include_a4_a5 else 0.0) + (total_a5 if include_a4_a5 else 0.0)
+    return {
+        "per_material": per_material,
+        "totals": {"total_a1a3": float(total_a1a3), "total_a4": float(total_a4),
+                   "total_a5": float(total_a5), "total": float(overall_total),
+                   "total_cost": float(total_cost)},
+        "totals_by_category": totals_by_category,
+        "totals_by_material_id": totals_by_material_id,
+    }

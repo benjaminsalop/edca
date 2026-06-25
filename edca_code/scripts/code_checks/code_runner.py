@@ -26,7 +26,9 @@ def _ensure_dir(path: str | Path) -> Path:
 def _serialize_results(results: Iterable[ComponentDesignResult]) -> List[dict[str, Any]]:
     payload: List[dict[str, Any]] = []
     for result in results:
-        if hasattr(result, "to_dict"):
+        if isinstance(result, dict):
+            payload.append(result)
+        elif hasattr(result, "to_dict"):
             payload.append(result.to_dict())
         elif is_dataclass(result):
             payload.append(asdict(result))
@@ -52,6 +54,10 @@ def _results_to_legacy_dataframe(
     results: Iterable[ComponentDesignResult],
 ):
     import pandas as pd
+
+    results = list(results)
+    if results and all(isinstance(result, dict) for result in results):
+        return pd.DataFrame(results)
 
     rows: list[dict[str, Any]] = []
     for record, result in zip(records, results):

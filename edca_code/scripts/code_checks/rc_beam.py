@@ -224,6 +224,7 @@ def check_rc_beam(
     cot_theta: float = _COT_THETA_DEFAULT,
     # Optional: provide n_ULS directly to override EN1990 Eq 6.10
     n_ULS: Optional[float] = None,
+    log_messages: bool = True,
 ) -> Dict[str, Any]:
     """
     Design check for an EC2 continuous RC beam using CCIP worked-example coefficients.
@@ -279,7 +280,7 @@ def check_rc_beam(
 
         if K_support > _K_BAL:
             _key = (round(K_support, 3), _K_BAL)
-            if _key not in _k_bal_warned:
+            if log_messages and _key not in _k_bal_warned:
                 logger.warning("K_support=%.3f > K_bal=%.3f — doubly-reinforced design required.", K_support, _K_BAL)
                 _k_bal_warned.add(_key)
 
@@ -357,7 +358,7 @@ def check_rc_beam(
         res.L_over_d_limit = L_over_d_limit
         res.deflection_pass = defl_pass
 
-        if not defl_pass:
+        if log_messages and not defl_pass:
             logger.warning("Deflection check FAIL: L/d=%.1f > limit=%.1f", L_over_d, L_over_d_limit)
 
         # ── 9. Material quantities (per m-run of beam) ────────────────────────
@@ -371,7 +372,8 @@ def check_rc_beam(
     except Exception as exc:
         res.status = "FAILED"
         res.error  = str(exc)
-        logger.error("[rc_beam] check failed: %s", exc)
+        if log_messages:
+            logger.error("[rc_beam] check failed: %s", exc)
 
     out = {
         "success":                  res.status == "OK",

@@ -1,5 +1,5 @@
 name: column_families
-description: Auto-generated schema for column_families on 2026-06-04T07:57:36.317098+00:00
+description: Auto-generated schema for column_families on 2026-06-25T14:53:36.464238+00:00
 columns:
 - name: column_family_id
   type: string

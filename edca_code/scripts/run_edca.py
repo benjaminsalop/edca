@@ -31,14 +31,14 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from edca_code.scripts.core.parse import ControlFile, build_floor_area_lookup, parameters_from_control_file
-from edca_code.scripts.core.old import systems as systems_mod
-from edca_code.scripts.core.old import carbon as carbon_mod
-from edca_code.scripts.core.old import loads as loads_mod
+from edca_code.scripts.core import systems as systems_mod
+from edca_code.scripts.core import carbon as carbon_mod
+from edca_code.scripts.core import loads as loads_mod
 from edca_code.scripts.core import spans as spans_mod
-from edca_code.scripts.core.old import rank as rank_mod
-from edca_code.scripts.core.old import reporting as reporting_mod
-from edca_code.scripts.core.old import takeoff as takeoff_mod
-from edca_code.scripts.core.old import utils as utils_mod
+from edca_code.scripts.core import rank as rank_mod
+from edca_code.scripts.core import reporting as reporting_mod
+from edca_code.scripts.core import takeoff as takeoff_mod
+from edca_code.scripts.core import utils as utils_mod
 
 from edca_code.scripts.code_checks.code_runner import run_code_checks_if_requested
 
@@ -54,6 +54,37 @@ from typing import Iterable
 _BEAM_SIMPLE_MOMENT_COEFF = 1.0 / 8.0
 _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF = 0.106
 _BEAM_INTERIOR_SHEAR_COEFF = 0.63
+
+def _row_is_imperial_rc(row: pd.Series) -> bool:
+    """Return True for ACI/US concrete rows even if unit metadata is missing."""
+    unit = str(row.get("unit", "") or "").strip().lower()
+    rebar_id = str(row.get("material_rebar_id", "") or "").strip().lower()
+    variant_id = " ".join(
+        str(row.get(col, "") or "").strip().lower()
+        for col in ("beam_variant_id", "column_variant_id", "system_variant", "variant_id")
+    )
+    return unit == "imperial" or "ksi" in rebar_id or "aci_" in variant_id
+
+
+def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
+    """Convert a concrete catalog dimension to metres.
+
+    EC concrete rows may appear either as mm (500) or already-normalized metres
+    (0.5), while ACI rows use inches. This keeps direct code-check call sites
+    from accidentally creating 24 mm beams or 0.35 mm columns.
+    """
+    try:
+        if value is None or pd.isna(value):
+            return None
+        raw = float(value)
+    except (TypeError, ValueError):
+        return None
+    if raw <= 0:
+        return None
+    if _row_is_imperial_rc(row):
+        return raw * 0.0254
+    return raw / 1000.0 if raw > 10.0 else raw
+
 
 def _dbg_enabled(explicit: bool | None = None) -> bool:
     """
@@ -824,14 +855,14 @@ def _rc_beam_code_check_rows(
             bd = pd.to_numeric(pd.Series([row.get("beam_depth")]), errors="coerce").iloc[0]
             if pd.isna(bw) or pd.isna(bd) or float(bw) <= 0 or float(bd) <= 0:
                 continue
-            _unit = unit_col.loc[idx] if idx in unit_col.index else "metric"
-            if _unit == "imperial":
-                b_m = float(bw) * 0.0254  # inches → metres
-                h_m = float(bd) * 0.0254
-            else:
-                b_m = float(bw) / 1000.0 if float(bw) > 10.0 else float(bw)
-                h_m = float(bd) / 1000.0 if float(bd) > 10.0 else float(bd)
-            result = check_rc_beam(h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=line_load_kn_m)
+            b_m = _rc_section_dim_to_m(bw, row)
+            h_m = _rc_section_dim_to_m(bd, row)
+            if b_m is None or h_m is None:
+                continue
+            result = check_rc_beam(
+                h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=line_load_kn_m,
+                log_messages=False,
+            )
         except Exception:
             logger.debug("[components] RC beam code check failed for row %s", idx, exc_info=True)
             continue
@@ -1322,6 +1353,9 @@ def _secondary_support_spacing_from_row(row: pd.Series, span_x_m: float) -> tupl
 
     max_span = _float_field("max_span")
     if max_span > 0:
+        mat_fam = str(row.get("material_family") or "").strip().lower()
+        if mat_fam == "timber":
+            return max_span, "max_span_timber"
         return min(max_span, 4.5), "max_span_capped_4.5m"
 
     if span_x_m > 0:
@@ -1381,13 +1415,8 @@ def _evaluate_component_carbon(
             try:
                 _bw = row.get("beam_width")
                 _bd = row.get("beam_depth")
-                _row_unit = str(row.get("unit", "metric") or "metric").strip().lower()
-                if _row_unit == "imperial":
-                    _b_m = float(_bw) * 0.0254 if _bw and not pd.isna(_bw) else None
-                    _h_m = float(_bd) * 0.0254 if _bd and not pd.isna(_bd) else None
-                else:
-                    _b_m = float(_bw) / 1000.0 if _bw and not pd.isna(_bw) else None
-                    _h_m = float(_bd) / 1000.0 if _bd and not pd.isna(_bd) else None
+                _b_m = _rc_section_dim_to_m(_bw, row)
+                _h_m = _rc_section_dim_to_m(_bd, row)
                 if _b_m and _h_m and _b_m > 0 and _h_m > 0:
                     _f_ck, _f_yk = _get_material_props(
                         str(row.get("material_concrete_id", "") or "").strip(),
@@ -1398,6 +1427,7 @@ def _evaluate_component_carbon(
                         g_k=(_sdl * _trib) + (_b_m * _h_m * _CONCRETE_UNIT_WEIGHT_KN_M3),
                         q_k=_ll * _trib,
                         f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        log_messages=False,
                     )
                     if _cc.get("success"):
                         _cc_rebar = (
@@ -1421,13 +1451,8 @@ def _evaluate_component_carbon(
             try:
                 _cw = row.get("column_width")
                 _cd = row.get("column_depth")
-                _row_unit = str(row.get("unit", "metric") or "metric").strip().lower()
-                if _row_unit == "imperial":
-                    _b_m = float(_cw) * 0.0254 if _cw and not pd.isna(_cw) else None
-                    _h_m = float(_cd) * 0.0254 if _cd and not pd.isna(_cd) else None
-                else:
-                    _b_m = float(_cw) / 1000.0 if _cw and not pd.isna(_cw) else None
-                    _h_m = float(_cd) / 1000.0 if _cd and not pd.isna(_cd) else None
+                _b_m = _rc_section_dim_to_m(_cw, row)
+                _h_m = _rc_section_dim_to_m(_cd, row)
                 if _b_m and _h_m and _b_m > 0 and _h_m > 0:
                     _f_ck, _f_yk = _get_material_props(
                         str(row.get("material_concrete_id", "") or "").strip(),

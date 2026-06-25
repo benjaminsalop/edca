@@ -1,5 +1,5 @@
 name: floor_systems
-description: Auto-generated schema for floor_systems on 2026-06-04T07:57:30.401248+00:00
+description: Auto-generated schema for floor_systems on 2026-06-25T14:53:29.932666+00:00
 columns:
 - name: component
   type: string

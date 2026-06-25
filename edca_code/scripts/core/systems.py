@@ -86,25 +86,21 @@ def candidates_to_dataframe(candidates: list[AssemblyCandidate]) -> pd.DataFrame
 
 
 def load_systems_catalog(path_or_fp: str | Path, unit_filter: str | None = None):
-    """Backwards-compatible loader for a single catalog file.
+    """Load the dataframe-oriented gravity catalog used by the span sweep."""
+    from .gravity_systems import load_systems_catalog as _load_systems_catalog
 
-    This keeps the old function name alive for transitional code, but it now
-    simply returns the loaded DataFrame and does not try to infer family or
-    variant siblings. New code should use RepositoryLoader instead.
-    """
-    path = Path(path_or_fp)
-    suffix = path.suffix.lower()
-    if suffix in {".parquet", ".pq"}:
-        df = pd.read_parquet(path)
-    else:
-        df = pd.read_csv(path)
-    if unit_filter and "unit" in df.columns:
-        df = df[df["unit"].astype(str).str.lower() == str(unit_filter).lower()].copy()
-    return df, None, None
+    return _load_systems_catalog(path_or_fp, unit_filter=unit_filter)
 
 
 def filter_systems(*args, **kwargs):
-    raise NotImplementedError(
-        "filter_systems() belonged to the gravity-only pipeline and has been removed. "
-        "Use RepositoryQueryService + CandidateGenerator + CompatibilityPreferenceEngine instead."
-    )
+    """Filter dataframe-oriented gravity systems for span, load, unit, and depth."""
+    from .gravity_systems import filter_systems as _filter_systems
+
+    return _filter_systems(*args, **kwargs)
+
+
+def select_candidate_systems_per_floor(*args, **kwargs):
+    """Compatibility entry point for dataframe-oriented per-floor selection."""
+    from .gravity_systems import select_candidate_systems_per_floor as _select
+
+    return _select(*args, **kwargs)

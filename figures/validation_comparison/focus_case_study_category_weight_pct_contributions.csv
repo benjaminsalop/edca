@@ -1,0 +1,24 @@
+focus_source,option_group,typology,source_typology,component_category,delta_weight_t,option_ref_weight_t,pct_point_contribution,source_order
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,concrete,289.73333333333267,1599.9000000000003,18.10946517490672,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-14.580373333333327,1599.9000000000003,-0.9113302914765501,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,concrete,-115.88665386666673,599.6166666666667,-19.326789982488823,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,rebar,-0.012669106666667318,599.6166666666667,-0.002112867665453037,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-7.040243733333348,599.6166666666667,-1.1741240903910857,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,-42.719333333333296,697.8833333333333,-6.121271463711695,4
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,17.10499999999999,300.10725,5.699629049281545,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,-64.245382,300.10725,-21.407474161320664,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,concrete,134.16117940594052,1201.2087999999999,11.168847531415064,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,rebar,80.5538627779801,1201.2087999999999,6.706066653689193,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,concrete,-71.3080708608,1141.2669999999998,-6.248149719636159,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,other,-17.399691200000007,1141.2669999999998,-1.5245942623417665,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,steel,-32.48228000000002,1141.2669999999998,-2.846159575279056,2
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,1044.7627606957208,709.4369170549044,147.2664779037521,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,steel,30.136329260727003,97.81219211464798,30.810401657702855,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,post tensioning,469.66867826357,1346.08132173643,34.89155303467866,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,rebar,-187.08874080944497,2002.838740809445,-9.341178448237589,1
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,post tensioning,9.344672426295936,691.7854627825637,1.3508049719213422,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,4.883583547827985,691.7854627825637,0.7059390245329501,0
+Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,steel,-10.431186455223553,172.0,-6.064643287920671,3
+Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,wood,-8.677317431116506,231.0,-3.756414472344808,3
+Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,post tensioning,-23.54881367440248,370.0,-6.364544236324995,3
+Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,concrete,14.962391475039567,319.0,4.690404851109582,3

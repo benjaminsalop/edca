@@ -22,7 +22,7 @@ DATA_DIR: "inputs"                    # Path to directory containing CSV files
 
 PROJECT_NAME: Kumar/Mendeley IBC Type IV-B best-effort validation                    # 
 LOCATION: "validation case study; source geometry approximate"                       # 
-UNIT:   metric                                            # metric | imperial
+UNIT:   imperial                                            # metric | imperial
 FLOOR_PLATE:
   mode: area                                              # dims | area
   area_per_floor: 1010                                    # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below

@@ -376,7 +376,7 @@ SYSTEM_CONFIG: Dict[str, ComponentConfig] = {
 }
 
 
-def _default_source_candidates(name: str) -> List[Path]:
+def default_source_candidates(name: str) -> List[Path]:
     return [
         CANONICAL / f"{name}.parquet",
         CANONICAL / f"{name}.csv",
@@ -391,7 +391,7 @@ def _default_source_candidates(name: str) -> List[Path]:
 
 
 def load_parquet_or_csv(name: str) -> pd.DataFrame:
-    for candidate in _default_source_candidates(name):
+    for candidate in default_source_candidates(name):
         if candidate.exists():
             if candidate.suffix == ".parquet":
                 return pd.read_parquet(candidate)
@@ -407,14 +407,14 @@ def normalize_df(df: pd.DataFrame, rename_map: Optional[Dict[str, str]] = None) 
         out = out.rename(columns=rename_map)
     for col in out.columns:
         if col.startswith("material_") and col.endswith("_id"):
-            out[col] = out[col].map(_normalize_material_ref)
+            out[col] = out[col].map(normalize_material_ref)
     out = out.astype(object)
     out = out.where(pd.notnull(out), None)
     out = out.replace({np.nan: None})
     return out
 
 
-def _repair_shifted_component_units(df: pd.DataFrame, component: str) -> pd.DataFrame:
+def repair_shifted_component_units(df: pd.DataFrame, component: str) -> pd.DataFrame:
     """
     Some section-catalog rows omit the empty role field before unit, so values
     from unit onward shift one column left. Repair rows where role contains a
@@ -441,7 +441,7 @@ def _repair_shifted_component_units(df: pd.DataFrame, component: str) -> pd.Data
     return out
 
 
-def _default_material_refs_from_quantities(df: pd.DataFrame) -> pd.DataFrame:
+def default_material_refs_from_quantities(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     for material_col, quantity_col, default_material in [
         ("material_steel_id", "steel_volume", "steel"),
@@ -459,7 +459,7 @@ def _default_material_refs_from_quantities(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def _normalize_material_ref(value: Any) -> Any:
+def normalize_material_ref(value: Any) -> Any:
     if value is None:
         return None
     try:
@@ -512,7 +512,7 @@ def write_simple_schema_yaml(df: pd.DataFrame, out_path: Path, source_name: str)
         yaml.safe_dump(schema, fh, sort_keys=False)
 
 
-def _prepare_for_parquet(df: pd.DataFrame) -> pd.DataFrame:
+def prepare_for_parquet(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     for col in out.columns:
         s = out[col]
@@ -550,19 +550,19 @@ def df_to_objects(df: pd.DataFrame, model_cls: Type[BaseModel], key_attr: str) -
     return objects, errors
 
 
-def _load_component_source_df(component: str, systems_source: Union[str, Path, pd.DataFrame, None] = None) -> pd.DataFrame:
+def load_component_source_df(component: str, systems_source: Union[str, Path, pd.DataFrame, None] = None) -> pd.DataFrame:
     cfg = SYSTEM_CONFIG[component]
 
     if isinstance(systems_source, pd.DataFrame):
-        return _repair_shifted_component_units(normalize_df(systems_source, rename_map=cfg.rename_map), component)
+        return repair_shifted_component_units(normalize_df(systems_source, rename_map=cfg.rename_map), component)
 
     if systems_source is not None:
         path = Path(systems_source)
         if not path.exists():
             raise FileNotFoundError(f"Provided systems_source not found: {systems_source}")
         if path.suffix == ".parquet":
-            return _repair_shifted_component_units(normalize_df(pd.read_parquet(path), rename_map=cfg.rename_map), component)
-        return _repair_shifted_component_units(normalize_df(pd.read_csv(path), rename_map=cfg.rename_map), component)
+            return repair_shifted_component_units(normalize_df(pd.read_parquet(path), rename_map=cfg.rename_map), component)
+        return repair_shifted_component_units(normalize_df(pd.read_csv(path), rename_map=cfg.rename_map), component)
 
     source_candidates = [
         SOURCE_PRESETS / "systems" / f"{cfg.source_name}.csv",
@@ -575,8 +575,8 @@ def _load_component_source_df(component: str, systems_source: Union[str, Path, p
         if not candidate.exists():
             continue
         if candidate.suffix == ".parquet":
-            return _repair_shifted_component_units(normalize_df(pd.read_parquet(candidate), rename_map=cfg.rename_map), component)
-        return _repair_shifted_component_units(normalize_df(pd.read_csv(candidate, low_memory=False), rename_map=cfg.rename_map), component)
+            return repair_shifted_component_units(normalize_df(pd.read_parquet(candidate), rename_map=cfg.rename_map), component)
+        return repair_shifted_component_units(normalize_df(pd.read_csv(candidate, low_memory=False), rename_map=cfg.rename_map), component)
 
     raise FileNotFoundError(f"Could not find source data for {cfg.source_name}")
 
@@ -586,8 +586,8 @@ def regenerate_component_tables(
     systems_source: Union[str, Path, pd.DataFrame, None] = None,
 ) -> Tuple[Path, Path]:
     cfg = SYSTEM_CONFIG[component]
-    df = _load_component_source_df(component, systems_source=systems_source)
-    df = _default_material_refs_from_quantities(df)
+    df = load_component_source_df(component, systems_source=systems_source)
+    df = default_material_refs_from_quantities(df)
 
     # Fill blank material_family from the component's category field so that
     # entries like KLH CLT (floor_category=timber, material_family="") are
@@ -634,12 +634,12 @@ def regenerate_component_tables(
     variants.to_csv(variants_csv, index=False)
 
     try:
-        _prepare_for_parquet(families).to_parquet(families_parquet, index=False)
+        prepare_for_parquet(families).to_parquet(families_parquet, index=False)
     except Exception as exc:
         print(f"Warning: failed to write {families_parquet}: {exc}")
 
     try:
-        _prepare_for_parquet(variants).to_parquet(variants_parquet, index=False)
+        prepare_for_parquet(variants).to_parquet(variants_parquet, index=False)
     except Exception as exc:
         print(f"Warning: failed to write {variants_parquet}: {exc}")
 
@@ -714,14 +714,37 @@ def load_lateral_variants() -> Tuple[Dict[str, LateralVariant], List[str]]:
     return df_to_objects(df, LateralVariant, "lateral_variant_id")
 
 
+def regenerate_materials() -> None:
+    """Refresh the canonical materials parquet/CSV from the source CSV."""
+    source_candidates = [
+        SOURCE_PRESETS / "materials" / "materials.csv",
+        Path("materials.csv"),
+    ]
+    for src in source_candidates:
+        if src.exists():
+            df = normalize_df(pd.read_csv(src))
+            out_csv = CANONICAL / "materials.csv"
+            out_parquet = CANONICAL / "materials.parquet"
+            df.to_csv(out_csv, index=False)
+            try:
+                prepare_for_parquet(df).to_parquet(out_parquet, index=False)
+            except Exception:
+                pass
+            return
+
+
 def load_catalog_data(*, regenerate_systems: bool = True) -> CatalogData:
     """
     Load the setup catalogue in dependency order.
 
     Materials are loaded first because component families/variants reference
-    material IDs. When requested, system-derived family/variant tables are then
-    regenerated once before object loading begins.
+    material IDs. When requested, both the materials table and the system-derived
+    family/variant tables are regenerated from source before object loading begins,
+    keeping them in sync and avoiding stale-parquet relationship errors.
     """
+    if regenerate_systems:
+        regenerate_materials()
+
     materials, material_errors = load_materials()
 
     if regenerate_systems:
@@ -767,7 +790,7 @@ def load_catalog_data(*, regenerate_systems: bool = True) -> CatalogData:
     )
 
 
-def _validate_component_relationships(
+def validate_component_relationships(
     materials: Dict[str, Material],
     families: Dict[str, BaseModel],
     variants: Dict[str, BaseModel],
@@ -803,10 +826,10 @@ def validate_all_relationships(
     lateral_variants: Dict[str, LateralVariant],
 ) -> List[str]:
     errors: List[str] = []
-    errors.extend(_validate_component_relationships(materials, floor_families, floor_variants, "floor"))
-    errors.extend(_validate_component_relationships(materials, beam_families, beam_variants, "beam"))
-    errors.extend(_validate_component_relationships(materials, column_families, column_variants, "column"))
-    errors.extend(_validate_component_relationships(materials, lateral_families, lateral_variants, "lateral"))
+    errors.extend(validate_component_relationships(materials, floor_families, floor_variants, "floor"))
+    errors.extend(validate_component_relationships(materials, beam_families, beam_variants, "beam"))
+    errors.extend(validate_component_relationships(materials, column_families, column_variants, "column"))
+    errors.extend(validate_component_relationships(materials, lateral_families, lateral_variants, "lateral"))
     return errors
 
 

@@ -1,5 +1,5 @@
 name: beam_variants
-description: Auto-generated schema for beam_variants on 2026-06-04T07:57:36.158178+00:00
+description: Auto-generated schema for beam_variants on 2026-06-25T14:53:36.281664+00:00
 columns:
 - name: beam_variant_id
   type: string

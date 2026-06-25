@@ -57,6 +57,19 @@ def _to_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
+def _is_missing_id(value: Any) -> bool:
+    if value is None:
+        return True
+    try:
+        if pd.isna(value):
+            return True
+    except Exception:
+        pass
+    if isinstance(value, str) and value.strip().lower() in {"", "nan", "none", "null"}:
+        return True
+    return False
+
+
 def _detect_units(row: pd.Series) -> str:
     for key in ("unit", "units", "unit_system", "unitsystem"):
         if key in row.index:
@@ -77,6 +90,8 @@ def load_material_from_csv(
     gamma_c_col: str = "gamma_c",
     gamma_s_col: str = "gamma_s",
 ) -> Material:
+    if _is_missing_id(material_id):
+        raise KeyError(f"Missing material id for lookup in {path}")
     df = _read_material_table(path)
     id_name = _find_col(df, id_col)
     if id_name is None:

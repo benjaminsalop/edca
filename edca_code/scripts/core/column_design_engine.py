@@ -35,6 +35,18 @@ _DEFAULT_FCK   = 30.0   # MPa
 _DEFAULT_FYK   = 500.0  # MPa
 _DEFAULT_N_MAX = 0.7    # Target n = N_Ed/(A_c·f_ck); above this, upsize section
 
+# EN 1992-1-2 Table 5.2a: minimum column dimension (m) for fully-exposed RC column
+# keyed by number of storeys used as fire-rating proxy (R60/R90/R120).
+# 1–3 storeys → R60 minimum (low-rise, typically sprinklered or unoccupied at night)
+# 4–10 storeys → R90 minimum (standard commercial/residential)
+# >10 storeys → R120 minimum (tall buildings)
+def _fire_min_dim_m(n_storeys: int) -> float:
+    if n_storeys <= 3:
+        return 0.200   # R60: 200 mm min (EN 1992-1-2 Table 5.2a, μfi ≤ 0.7)
+    if n_storeys <= 10:
+        return 0.300   # R90: 300 mm min (4-face exposure)
+    return 0.350       # R120: 350 mm min
+
 
 # ----------------------------------------------------------------------------
 # Geometry helpers (mirror rebar_code_check)
@@ -56,6 +68,11 @@ def _is_aci_variant(variant: "SystemVariant") -> bool:
     return "ksi" in mat_rebar or vid.startswith("aci_")
 
 
+def _rc_dim_to_m(raw: float) -> float:
+    """EC rows can be stored as mm or already-normalized metres."""
+    return raw / 1000.0 if raw > 10.0 else raw
+
+
 def _column_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
     """Return (h_m, b_m). Returns None if either dimension is missing."""
     h = _as_float(variant.properties.get("column_depth"))
@@ -64,7 +81,7 @@ def _column_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
         return None
     if _is_aci_variant(variant):
         return h * 0.0254, b * 0.0254
-    return h / 1000.0, b / 1000.0
+    return _rc_dim_to_m(h), _rc_dim_to_m(b)
 
 
 def _column_section_area_m2(variant: "SystemVariant") -> float | None:
@@ -84,8 +101,10 @@ def _find_section_for_load(
     n_ed_kN: float,
     f_ck_MPa: float,
     n_max: float = _DEFAULT_N_MAX,
+    min_dim_m: float = 0.0,
 ) -> "SystemVariant":
-    """Find the smallest variant in the same family that keeps n <= n_max.
+    """Find the smallest variant in the same family that keeps n <= n_max
+    and also satisfies the minimum dimension requirement (fire rating).
 
     If no variant in the family is large enough, returns the largest available
     (and a warning is logged).
@@ -96,8 +115,10 @@ def _find_section_for_load(
     a_c_min_m2 = (n_ed_kN * 1000) / (n_max * f_ck_MPa * 1e6)
 
     base_area = _column_section_area_m2(base_variant) or 0.0
-    if base_area >= a_c_min_m2:
-        return base_variant   # catalog section is adequate
+    base_dims = _column_dims_m(base_variant)
+    base_min_dim = min(base_dims) if base_dims else 0.0
+    if base_area >= a_c_min_m2 and base_min_dim >= min_dim_m:
+        return base_variant   # catalog section satisfies both capacity and fire rating
 
     # Get all variants in the same family
     try:
@@ -107,13 +128,15 @@ def _find_section_for_load(
                        base_variant.family_id)
         return base_variant
 
-    # Variants in same family with area >= required, sorted smallest first
+    # Variants in same family with area >= required AND min dim >= fire rating, sorted smallest first
     viable: list[tuple[float, "SystemVariant"]] = []
     for v in candidates:
         a = _column_section_area_m2(v)
         if a is None:
             continue
-        if a >= a_c_min_m2:
+        dims = _column_dims_m(v)
+        v_min_dim = min(dims) if dims else 0.0
+        if a >= a_c_min_m2 and v_min_dim >= min_dim_m:
             viable.append((a, v))
 
     if viable:
@@ -121,12 +144,24 @@ def _find_section_for_load(
         sized = viable[0][1]
         if sized.variant_id != base_variant.variant_id:
             logger.info("[column_design] Upsized column '%s' (A_c=%.4fm²) → '%s' (A_c=%.4fm²) "
-                        "for N_Ed=%.0fkN (required A_c≥%.4fm² at n_max=%.2f)",
+                        "for N_Ed=%.0fkN (required A_c≥%.4fm² at n_max=%.2f, min_dim≥%.0fmm)",
                         base_variant.variant_id, base_area, sized.variant_id, viable[0][0],
-                        n_ed_kN, a_c_min_m2, n_max)
+                        n_ed_kN, a_c_min_m2, n_max, min_dim_m * 1000)
         return sized
 
-    # Nothing in family is large enough — return largest available
+    # Nothing in family meets both constraints — return smallest that meets area only
+    viable_area_only = [(a, v) for v in candidates
+                        if (a := _column_section_area_m2(v)) is not None and a >= a_c_min_m2]
+    if viable_area_only:
+        viable_area_only.sort(key=lambda x: x[0])
+        logger.warning("[column_design] No variant in family '%s' meets both A_c>=%.4fm² and "
+                       "min_dim>=%.0fmm; using smallest capacity-adequate '%s' (min_dim=%.0fmm).",
+                       base_variant.family_id, a_c_min_m2, min_dim_m * 1000,
+                       viable_area_only[0][1].variant_id,
+                       min((_column_dims_m(viable_area_only[0][1]) or (0, 0))) * 1000)
+        return viable_area_only[0][1]
+
+    # Nothing is large enough even for capacity — return largest available
     all_with_area = [(a, v) for v in candidates if (a := _column_section_area_m2(v)) is not None]
     if all_with_area:
         all_with_area.sort(key=lambda x: x[0], reverse=True)
@@ -225,7 +260,10 @@ def design_column_full_height(
         out["error"] = "ACI variant — EC2 column design engine does not apply"
         return out
 
-    sized_variant = _find_section_for_load(query, base_variant, n_ed_ground, f_ck_MPa, n_max)
+    # Minimum column dimension per EN 1992-1-2 Table 5.2a (fire rating proxy from storey count)
+    min_dim_m = _fire_min_dim_m(n_storeys)
+    sized_variant = _find_section_for_load(query, base_variant, n_ed_ground, f_ck_MPa, n_max,
+                                           min_dim_m=min_dim_m)
     out["sized_variant_id"] = sized_variant.variant_id
 
     dims = _column_dims_m(sized_variant)

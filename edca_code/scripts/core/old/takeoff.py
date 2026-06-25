@@ -143,20 +143,27 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
         if not wants_screed:
             return 0.0
 
-        # For catalog rows where overall depth includes the finish/build-up,
-        # derive screed/topping from the depth stack. This prevents mass-timber
-        # rows with slab_depth=120mm and overall_depth=170mm from being charged
-        # for a 120mm screed just because screed_depth was copied from slab_depth.
-        if overall > 0.0 and slab > 0.0:
+        # If screed is explicitly declared in the catalog, trust it directly.
+        # For composite decks, overall_depth = structural slab only (trough + above-slab
+        # concrete); the screed is an additional layer on top and must NOT be capped by
+        # (overall - slab_depth), which equals the deck trough height (< screed depth for
+        # shallow-profile decks such as S350/ComFlor46/ComFlor60).
+        if explicit_volume > 0.0:
+            return explicit_volume
+        if screed > 0.0:
+            return screed
+
+        # No explicit screed — try to infer from overall depth stack.  Only applies to
+        # floor types where overall_depth already includes the finish layer (e.g. CLT with
+        # an integrated screed listed in the overall_depth field).
+        _screed_in_overall = floor_type not in {"composite_deck", "steel_deck"}
+        if _screed_in_overall and overall > 0.0 and slab > 0.0:
             structural_depth = slab + (rib if floor_type in {"beam_block", "joist_slab", "waffle_slab"} else 0.0)
             implied = overall - structural_depth
             if implied > 0.0:
-                declared = max(screed, explicit_volume)
-                if declared > 0.0:
-                    return min(declared, implied)
                 return implied
 
-        return explicit_volume if explicit_volume > 0.0 else screed
+        return 0.0
 
     def _add_steel_like(
         *,

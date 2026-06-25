@@ -144,8 +144,12 @@ class AssemblyTakeoffEngine:
         # NOTE: secondary_beam_spacing_m in the catalog is the deck trough pitch (e.g. 1.65m),
         # NOT a structural secondary beam spacing — ignore it here.
         fallback = _as_positive_float(props.get("max_span"))
-        # SCI P354 vibration limit for offices: secondary beam spacing ≤ 4.5 m
-        spacing = min(fallback, 4.5) if fallback else None
+        # SCI P354 vibration limit caps secondary beam spacing at 4.5 m for
+        # steel/composite offices.  Timber floors are governed by mass and
+        # damping, not beam frequency, so the cap does not apply.
+        mat_fam = _clean_str(props.get("material_family")) or ""
+        cap = float("inf") if mat_fam.lower() == "timber" else 4.5
+        spacing = min(fallback, cap) if fallback else None
         if spacing is None or spacing <= 0:
             return 1
         # Intermediate secondary beams between the two primary-beam column lines.

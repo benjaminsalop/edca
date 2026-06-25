@@ -281,3 +281,256 @@ def build_summary_tables(df_all: pd.DataFrame) -> dict[str, pd.DataFrame]:
             tables[name] = t[cols]
 
     return tables
+
+
+# ---------------------------------------------------------------------------
+# Legacy standalone functions — migrated from core/old/rank.py
+# These are used by run_edca.py via `rank_mod.rank_and_export_summary(...)`.
+# Do NOT rename or change signature.
+# ---------------------------------------------------------------------------
+
+import os as _os
+import logging as _logging
+from pathlib import Path as _Path
+from typing import Dict as _Dict_r, List as _List_r, Optional as _Optional_r, Union as _Union_r
+
+
+def _legacy_reorder_output_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Old-style column reordering for rank output CSV files."""
+    prefer = [
+        "system_variant", "system_family", "type", "typology",
+        "max_span", "depth_mm", "slab_depth", "screed_depth",
+        "steel_mass_per_m2", "concrete_volume", "carbon_total_kgCO2", "_for_floor",
+    ]
+    cols = list(df.columns)
+    new = [c for c in prefer if c in cols] + [c for c in cols if c not in prefer]
+    return df.loc[:, new]
+
+
+def _legacy_infer_type(row: Any) -> str:
+    txt = str(row.get("system_variant", "")).lower() + " " + str(row.get("type", "")).lower()
+    if "timber" in txt or "wood" in txt:
+        return "Timber"
+    if "composite" in txt or "deck" in txt:
+        return "Composite"
+    if "steel" in txt:
+        return "Steel"
+    if any(s in txt for s in ("concrete", "precast", "pt", "post-tension", "post tension")):
+        return "Concrete"
+    return "Other"
+
+
+def _legacy_to_dataframe(maybe_df_or_dict: _Union_r[pd.DataFrame, _Dict_r[int, pd.DataFrame]]) -> pd.DataFrame:
+    if isinstance(maybe_df_or_dict, pd.DataFrame):
+        return maybe_df_or_dict.copy()
+    if isinstance(maybe_df_or_dict, dict):
+        parts = []
+        for floor, df in maybe_df_or_dict.items():
+            d = df.copy()
+            if "_for_floor" not in d.columns:
+                d["_for_floor"] = int(floor)
+            parts.append(d)
+        if not parts:
+            return pd.DataFrame()
+        return pd.concat(parts, ignore_index=True)
+    raise TypeError("Input must be a pandas.DataFrame or a dict[int, DataFrame]")
+
+
+def _legacy_rank_candidates_by_carbon(
+    candidates_df: pd.DataFrame,
+    carbon_total_col: str = "carbon_total_kgCO2",
+    group_by: _Optional_r[_List_r[str]] = None,
+    take_lowest_per_group: bool = True,
+) -> pd.DataFrame:
+    df = candidates_df.copy()
+    if carbon_total_col not in df.columns:
+        raise KeyError(f"carbon total column '{carbon_total_col}' not found in candidates_df")
+    df = df.sort_values(by=carbon_total_col, ascending=True).reset_index(drop=True)
+    if group_by:
+        grouped = df.groupby(group_by, as_index=False).idxmin()
+        return grouped.sort_values(by=carbon_total_col, ascending=True).reset_index(drop=True)
+    return df
+
+
+def _legacy_find_lowest_by_type_and_brand(
+    candidates_df: pd.DataFrame,
+    type_col: str = "system_family",
+    brand_col: str = "system_variant",
+    carbon_col: str = "carbon_total_kgCO2",
+) -> pd.DataFrame:
+    if candidates_df.empty:
+        return pd.DataFrame(columns=candidates_df.columns)
+
+    grp = candidates_df.groupby([type_col, brand_col])
+    idx = grp[carbon_col].idxmin()
+
+    missing_groups = idx[idx.isna()].index.tolist()
+    if missing_groups:
+        _logging.getLogger("rank").warning(
+            "Found %d groups where %s is all-NaN.", len(missing_groups), carbon_col
+        )
+
+    idx_nonan = idx.dropna()
+    if idx_nonan.empty:
+        return pd.DataFrame(columns=candidates_df.columns)
+
+    out = candidates_df.loc[idx_nonan.values].reset_index(drop=True)
+    return out
+
+
+def _legacy_infer_material_column(df: pd.DataFrame, candidates: _Optional_r[_List_r[str]] = None) -> _Optional_r[str]:
+    if candidates is None:
+        candidates = ["primary_material", "dominant_material", "material_type", "main_material", "construction_material"]
+    for c in candidates:
+        if c in df.columns:
+            return c
+    return None
+
+
+def _legacy_lowest_per_material_category(
+    candidates_df: pd.DataFrame,
+    carbon_col: str = "carbon_total_kgCO2",
+    material_col: _Optional_r[str] = None,
+    material_map: _Optional_r[_Dict_r[str, _List_r[str]]] = None,
+) -> pd.DataFrame:
+    df = candidates_df.copy()
+    if df.empty:
+        return pd.DataFrame(columns=df.columns)
+
+    if material_col and material_col in df.columns:
+        df = df[df[material_col].notna()]
+        grp = df.groupby(material_col)
+        idx = grp[carbon_col].idxmin().dropna()
+        if idx.empty:
+            return pd.DataFrame(columns=df.columns)
+        return df.loc[idx.values].reset_index(drop=True)
+
+    if material_map:
+        def match_row_to_category(row_val: str):
+            if not isinstance(row_val, str):
+                return None
+            rv = row_val.lower()
+            for cat, tokens in material_map.items():
+                for t in tokens:
+                    if t.lower() in rv:
+                        return cat
+            return None
+
+        search_cols = ["system_family", "system_variant", "description", "notes"]
+        df["_material_category"] = None
+        for col in search_cols:
+            if col in df.columns:
+                df["_material_category"] = df["_material_category"].fillna(
+                    df[col].astype(str).apply(match_row_to_category)
+                )
+        df2 = df[df["_material_category"].notna()]
+        if df2.empty:
+            return pd.DataFrame(columns=df.columns)
+        grp = df2.groupby("_material_category")
+        idx = grp[carbon_col].idxmin().dropna()
+        return df2.loc[idx.values].reset_index(drop=True)
+
+    return pd.DataFrame(columns=candidates_df.columns)
+
+
+def rank_and_export_summary(
+    candidates_input: _Union_r[pd.DataFrame, _Dict_r[int, pd.DataFrame]],
+    out_dir: _Optional_r[_Path] = None,
+    file_prefix: str = "summary",
+    carbon_col: str = "carbon_total_kgCO2",
+    type_col: str = "system_family",
+    brand_col: str = "system_variant",
+    material_col: _Optional_r[str] = None,
+    material_map: _Optional_r[_Dict_r[str, _List_r[str]]] = None,
+    logger: _Optional_r[Any] = None,
+) -> _Dict_r[str, pd.DataFrame]:
+    """
+    Produce summary tables:
+      - 'ranked_all': all candidates sorted by carbon (ascending)
+      - 'lowest_overall': single-row DataFrame with lowest-carbon candidate overall
+      - 'lowest_per_brand': lowest carbon row per (type, brand)
+      - 'lowest_per_type': lowest carbon row per type (across brands)
+      - 'lowest_per_material': lowest carbon row per material category (concrete/steel/timber)
+    Input may be a DataFrame or dict floor->DataFrame (they will be concatenated).
+    """
+    log = logger or _logging.getLogger("rank")
+    df_all = _legacy_to_dataframe(candidates_input)
+
+    if df_all.empty:
+        log.warning("rank_and_export_summary: input candidates empty; returning empty summaries.")
+        empty = pd.DataFrame(columns=[])
+        return {
+            "ranked_all": empty,
+            "lowest_overall": empty,
+            "lowest_per_brand": empty,
+            "lowest_per_type": empty,
+            "lowest_per_material": empty,
+        }
+
+    if carbon_col not in df_all.columns:
+        raise KeyError(f"rank_and_export_summary: carbon_col '{carbon_col}' not in input DataFrame")
+
+    ranked_all = _legacy_rank_candidates_by_carbon(df_all, carbon_total_col=carbon_col, group_by=None)
+    lowest_overall = ranked_all.head(1).reset_index(drop=True)
+
+    lowest_per_brand = _legacy_find_lowest_by_type_and_brand(
+        df_all, type_col=type_col, brand_col=brand_col, carbon_col=carbon_col
+    )
+
+    if not lowest_per_brand.empty:
+        idx_type = lowest_per_brand.groupby(type_col)[carbon_col].idxmin()
+        lowest_per_type = lowest_per_brand.loc[idx_type].reset_index(drop=True)
+    else:
+        lowest_per_type = pd.DataFrame(columns=df_all.columns)
+
+    lowest_per_material = pd.DataFrame(columns=df_all.columns)
+    if material_col or material_map:
+        lowest_per_material = _legacy_lowest_per_material_category(
+            df_all, carbon_col=carbon_col, material_col=material_col, material_map=material_map
+        )
+    else:
+        inferred = _legacy_infer_material_column(df_all)
+        if inferred:
+            lowest_per_material = _legacy_lowest_per_material_category(
+                df_all, carbon_col=carbon_col, material_col=inferred
+            )
+        else:
+            basic_map = {
+                "concrete": ["concrete", "block", "slab"],
+                "steel": ["steel", "composite"],
+                "timber": ["timber", "wood"],
+            }
+            lowest_per_material = _legacy_lowest_per_material_category(
+                df_all, carbon_col=carbon_col, material_map=basic_map
+            )
+
+    if out_dir is not None:
+        out_dir = _Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        def _write(name: str, df: pd.DataFrame) -> None:
+            fp = out_dir / f"{file_prefix}_{name}.csv"
+            try:
+                df_out = df.copy()
+                try:
+                    df_out = _legacy_reorder_output_columns(df_out)
+                except Exception:
+                    pass
+                df_out.to_csv(fp, index=False)
+                log.info("[rank] wrote %s (%d rows) -> %s", name, len(df_out), fp)
+            except Exception:
+                log.exception("[rank] failed writing %s -> %s", name, fp)
+
+        _write("ranked_all", ranked_all)
+        _write("lowest_overall", lowest_overall)
+        _write("lowest_per_brand", lowest_per_brand)
+        _write("lowest_per_type", lowest_per_type)
+        _write("lowest_per_material", lowest_per_material)
+
+    return {
+        "ranked_all": ranked_all,
+        "lowest_overall": lowest_overall,
+        "lowest_per_brand": lowest_per_brand,
+        "lowest_per_type": lowest_per_type,
+        "lowest_per_material": lowest_per_material,
+    }

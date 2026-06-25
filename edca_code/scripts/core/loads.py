@@ -562,3 +562,683 @@ class StructuralLoadEngine:
 
 def build_load_engine(query: RepositoryQueryService) -> StructuralLoadEngine:
     return StructuralLoadEngine(query)
+
+
+# ---------------------------------------------------------------------------
+# Legacy standalone functions — migrated from core/old/loads.py
+# These are used by run_edca.py via `loads_mod.build_load_context(...)` and
+# `loads_mod.resolve_span_values(...)`.  Do NOT rename or change signatures.
+# ---------------------------------------------------------------------------
+
+import json
+import re
+import yaml
+
+from pathlib import Path as _Path
+from typing import Dict as _Dict, List as _List, Optional as _Optional, Tuple as _Tuple, Union as _Union
+
+import pandas as _pd
+
+_Number = _Union[int, float]
+
+
+def _coerce_optional_float(value: Any) -> _Optional[float]:
+    if value is None:
+        return None
+    try:
+        if _pd.isna(value):
+            return None
+    except Exception:
+        pass
+    try:
+        s = str(value).strip()
+        if s == "":
+            return None
+        return float(s)
+    except Exception:
+        return None
+
+
+def _resolve_partition_load(
+    cf: Any,
+    floor: int,
+    occ_token: str,
+    occ_resolved: str,
+    occ_row: "_pd.Series",
+    partition_col: _Optional[str] = None,
+) -> _Tuple[float, str]:
+    if partition_col and partition_col in occ_row.index:
+        v = _coerce_optional_float(occ_row.get(partition_col))
+        if v is not None:
+            return float(v), f"occupancies.csv:{partition_col}"
+
+    candidate_attrs = (
+        "partition_load", "partition_loads", "partition_sdl", "partition_sdls",
+        "partition_dead_load", "partition_dead_loads", "partition_dl", "partition_dls",
+    )
+    lookup_keys = (
+        floor, str(floor), occ_resolved, occ_resolved.lower(),
+        occ_token, str(occ_token).lower(), "default", "DEFAULT",
+    )
+
+    for attr in candidate_attrs:
+        if not hasattr(cf, attr):
+            continue
+        raw = getattr(cf, attr)
+        v = _coerce_optional_float(raw)
+        if v is not None:
+            return float(v), f"cf.{attr}"
+        if isinstance(raw, dict):
+            for key in lookup_keys:
+                if key in raw:
+                    v = _coerce_optional_float(raw[key])
+                    if v is not None:
+                        return float(v), f"cf.{attr}[{key!r}]"
+            continue
+        if isinstance(raw, (list, tuple)) and 0 <= int(floor) < len(raw):
+            v = _coerce_optional_float(raw[int(floor)])
+            if v is not None:
+                return float(v), f"cf.{attr}[{floor}]"
+
+    return 0.0, "none"
+
+
+def _legacy_read_yaml(path: _Union[str, _Path]) -> _Dict[str, Any]:
+    p = _Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"YAML not found: {p}")
+    with p.open("r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    if not isinstance(data, dict):
+        raise ValueError(f"YAML must parse to dict: {p}")
+    return data
+
+
+def _legacy_inject_aliases(values: _Dict[str, Any]) -> _Dict[str, Any]:
+    if "EN1990" in values and "psi" in values and isinstance(values["EN1990"], dict):
+        values["EN1990"].setdefault("psi", values["psi"])
+    return values
+
+
+def _legacy_get_by_path(d: _Dict[str, Any], path: str) -> Any:
+    cur: Any = d
+    for key in path.split("."):
+        if not isinstance(cur, dict):
+            raise KeyError(f"Missing path '{path}' at '{key}' (parent not a dict)")
+        if key in cur:
+            cur = cur[key]
+            continue
+        key_l = key.lower()
+        match = None
+        for k in cur.keys():
+            if isinstance(k, str) and k.lower() == key_l:
+                match = k
+                break
+        if match is None:
+            raise KeyError(f"Missing path '{path}' at '{key}'")
+        cur = cur[match]
+    return cur
+
+
+_NUM_RE = re.compile(r"^\s*[+-]?(\d+(\.\d*)?|\.\d+)\s*$")
+
+
+def _legacy_eval_factor_expr(expr: _Union[str, _Number], values: _Dict[str, Any], occupancy_key: str) -> float:
+    if isinstance(expr, (int, float)):
+        return float(expr)
+    s = str(expr).strip().replace("{occupancy}", occupancy_key)
+    parts = [p.strip() for p in s.split("*") if p.strip()]
+    out = 1.0
+    for part in parts:
+        if _NUM_RE.match(part):
+            out *= float(part)
+        else:
+            out *= float(_legacy_get_by_path(values, part))
+    return float(out)
+
+
+def _legacy_resolve_psi_key(
+    occupancy_key: str,
+    load_values: _Dict[str, Any],
+    *,
+    unit: _Optional[str] = None,
+    code_standard: _Optional[str] = None,
+    default_base: str = "office",
+) -> _Tuple[str, str]:
+    psi_root = None
+    if isinstance(load_values.get("EN1990"), dict) and isinstance(load_values.get("EN1990", {}).get("psi"), dict):
+        psi_root = load_values["EN1990"]["psi"]
+    elif isinstance(load_values.get("psi"), dict):
+        psi_root = load_values["psi"]
+
+    psiQ = (psi_root or {}).get("Q", {}) if isinstance(psi_root, dict) else {}
+    if not isinstance(psiQ, dict) or not psiQ:
+        return f"{default_base}_EC", "no_psi_in_yaml_fallback"
+
+    available = set(psiQ.keys())
+    occ = str(occupancy_key).strip()
+    occ_l = occ.lower()
+
+    cs = (code_standard or "").lower()
+    u = (unit or "").lower()
+    prefer_ec = ("euro" in cs) or (u in {"metric", "si"})
+    suf = "_EC" if prefer_ec else "_ASCE"
+
+    def norm_key(s: str) -> str:
+        return s.strip()
+
+    candidates = [
+        occ, occ_l,
+        (occ + suf) if not re.search(r"_(EC|ASCE)$", occ, flags=re.IGNORECASE) else occ,
+        (occ_l + suf.lower()) if not re.search(r"_(ec|asce)$", occ_l) else occ_l,
+    ]
+    base = re.sub(r"_(EC|ASCE)$", "", occ, flags=re.IGNORECASE)
+    base_l = base.lower()
+    candidates += [f"{base}{suf}", f"{base_l}{suf.lower()}"]
+
+    avail_casefold = {k.lower(): k for k in available}
+    for c in candidates:
+        k = avail_casefold.get(norm_key(c).lower())
+        if k:
+            return k, "direct_or_casefold"
+
+    synonym_base_map = {
+        "lab": "office", "laboratory": "office", "research": "office", "clinic": "office",
+        "lecture": "assembly", "auditorium": "assembly", "theatre": "assembly",
+        "classroom": "assembly", "teaching": "assembly",
+        "warehouse": "storage", "archive": "storage", "plant": "storage",
+        "retail": "shopping", "shop": "shopping",
+        "garage": "parking", "carpark": "parking", "parking": "parking",
+        "hotel": "residential", "dorm": "residential", "residential": "residential",
+    }
+
+    for token, mapped in synonym_base_map.items():
+        if token in base_l:
+            key_try = f"{mapped}{suf}"
+            k = avail_casefold.get(key_try.lower())
+            if k:
+                return k, f"synonym:{token}->{mapped}"
+
+    fallback = f"{default_base}{suf}"
+    k = avail_casefold.get(fallback.lower())
+    if k:
+        return k, f"fallback_default:{default_base}"
+
+    any_key = sorted(list(available))[0]
+    return any_key, f"fallback_any:{any_key}"
+
+
+def _legacy_resolve_occupancy_key(
+    occ_token: str,
+    occ_lookup: _Dict[str, object],
+    *,
+    unit: _Optional[str] = None,
+    code_standard: _Optional[str] = None,
+) -> _Tuple[str, str]:
+    occ = str(occ_token).strip()
+
+    if occ in occ_lookup:
+        return occ, "exact"
+
+    upper = occ.upper()
+    if upper.endswith("_EC") or upper.endswith("_ASCE"):
+        if occ in occ_lookup:
+            return occ, "already_suffixed_exact"
+        for k in occ_lookup.keys():
+            if k.lower() == occ.lower():
+                return k, "already_suffixed_casefold"
+
+    cs = (code_standard or "").lower()
+    u = (unit or "").lower()
+
+    prefer_ec = ("euro" in cs) or (u in {"metric", "si"})
+    preferred = "_EC" if prefer_ec else "_ASCE"
+    alternate = "_ASCE" if preferred == "_EC" else "_EC"
+
+    def with_suffix(base: str, suf: str) -> str:
+        b = base
+        if b.upper().endswith("_EC") or b.upper().endswith("_ASCE"):
+            return b
+        return f"{b}{suf}"
+
+    cand1 = with_suffix(occ, preferred)
+    if cand1 in occ_lookup:
+        return cand1, f"preferred_suffix{preferred}"
+
+    for k in occ_lookup.keys():
+        if k.lower() == cand1.lower():
+            return k, f"preferred_suffix_casefold{preferred}"
+
+    cand2 = with_suffix(occ, alternate)
+    if cand2 in occ_lookup:
+        return cand2, f"alternate_suffix{alternate}"
+
+    for k in occ_lookup.keys():
+        if k.lower() == cand2.lower():
+            return k, f"alternate_suffix_casefold{alternate}"
+
+    for k in occ_lookup.keys():
+        if k.lower() == occ.lower():
+            return k, "raw_casefold"
+
+    raise KeyError(
+        f"Occupancy '{occ_token}' not found. Tried: "
+        f"{occ!r}, {cand1!r}, {cand2!r}. "
+        f"Available examples: {list(sorted(list(occ_lookup.keys())))[:15]}..."
+    )
+
+
+def _legacy_compute_en1990_uls_combos(
+    raw_sdl: float,
+    raw_ll: float,
+    occupancy_key: str,
+    load_values: _Dict[str, Any],
+    load_combos: _Dict[str, Any],
+    *,
+    debug: bool | None = None,
+) -> _List[_Dict[str, Any]]:
+    out: _List[_Dict[str, Any]] = []
+    uls = (load_combos.get("EN1990", {}) or {}).get("ULS", {}) or {}
+    if not isinstance(uls, dict):
+        return out
+
+    def load_for_action(action: str) -> float:
+        if action in ("G", "G_unf"):
+            return float(raw_sdl)
+        if action == "G_fav":
+            return 0.0
+        if action == "Q_lead":
+            return float(raw_ll)
+        if action == "Q_acc":
+            return 0.0
+        return 0.0
+
+    gamma_g = float(_legacy_get_by_path(load_values, "EN1990.gamma.ULS.G"))
+    gamma_q = float(_legacy_get_by_path(load_values, "EN1990.gamma.ULS.Q"))
+
+    psi0 = None
+    try:
+        psi0 = float(_legacy_get_by_path(load_values, f"EN1990.psi.Q.{occupancy_key}.psi0"))
+    except Exception:
+        psi0 = None
+
+    for combo_name, spec in uls.items():
+        expr_list = spec.get("expression") if isinstance(spec, dict) else None
+        if not isinstance(expr_list, list):
+            continue
+
+        total = 0.0
+        terms = []
+        for term in expr_list:
+            if not isinstance(term, dict):
+                continue
+            action = str(term.get("action", "")).strip()
+            factor_expr = term.get("factor", 1.0)
+            f = _legacy_eval_factor_expr(factor_expr, load_values, occupancy_key)
+            q = load_for_action(action)
+            total += q * f
+            terms.append({"action": action, "q": q, "factor": f, "contrib": q * f})
+
+        out.append({
+            "name": str(combo_name),
+            "total": float(total),
+            "factors": {"DL": gamma_g, "LL": gamma_q, **({"psi0": psi0} if psi0 is not None else {})},
+            "terms": terms,
+        })
+
+    return out
+
+
+def _legacy_compute_asce7_lrfd_combos(
+    raw_sdl: float,
+    raw_ll: float,
+    load_combos: _Dict[str, Any],
+    *,
+    debug: bool | None = None,
+) -> _List[_Dict[str, Any]]:
+    out: _List[_Dict[str, Any]] = []
+    lrfd = ((load_combos.get("ASCE7", {}) or {}).get("LRFD", {}) or {})
+    if not isinstance(lrfd, dict):
+        return out
+
+    def load_for_action(action: str) -> float:
+        if action == "D":
+            return float(raw_sdl)
+        if action == "L":
+            return float(raw_ll)
+        return 0.0
+
+    for name, spec in lrfd.items():
+        if not isinstance(spec, dict):
+            continue
+        alts = spec.get("alternatives")
+        if not isinstance(alts, list):
+            continue
+
+        best_total = None
+        best = None
+        for alt in alts:
+            expr_list = alt.get("expression") if isinstance(alt, dict) else None
+            if not isinstance(expr_list, list):
+                continue
+            total = 0.0
+            factors: _Dict[str, float] = {}
+            terms = []
+            for term in expr_list:
+                if not isinstance(term, dict):
+                    continue
+                action = str(term.get("action", "")).strip()
+                f = float(term.get("factor", 1.0))
+                q = load_for_action(action)
+                total += q * f
+                if action in ("D", "L"):
+                    factors[action] = f
+                terms.append({"action": action, "q": q, "factor": f, "contrib": q * f})
+
+            if best_total is None or total > best_total:
+                best_total = float(total)
+                best = {"name": str(name), "total": float(total), "factors": factors, "terms": terms}
+
+        if best is not None:
+            out.append(best)
+
+    return out
+
+
+def resolve_span_values(cf: Any, args: Any, logger: _Optional[Any] = None) -> _List[float]:
+    """
+    Resolve the list of span values (in metres) to evaluate.
+
+    Priority:
+      1) CLI overrides (--span-min/--span-max/--span-step/--no-sweep)
+      2) Control file spans list (cf.spans)
+      3) Fallback to cf.ideal_column_spacing (single value) or 6.0 m
+    """
+    import logging as _logging
+    log = logger or _logging.getLogger("spans")
+
+    span_min = getattr(args, "span_min", None)
+    span_max = getattr(args, "span_max", None)
+    span_step = float(getattr(args, "span_step", 0.5) or 0.5)
+    no_sweep = bool(getattr(args, "no_sweep", False))
+
+    if span_min is not None or span_max is not None:
+        if span_min is None:
+            span_min = float(span_max)
+        if span_max is None:
+            span_max = float(span_min)
+
+        mn = float(span_min)
+        mx = float(span_max)
+        if mx < mn:
+            mn, mx = mx, mn
+
+        if no_sweep or abs(mx - mn) < 1e-9:
+            spans = [round(mn, 6)]
+            log.info("[span] Span override: evaluating single span %.3f m (--no-sweep or equal bounds).", spans[0])
+            return spans
+
+        if span_step <= 0:
+            span_step = 0.5
+            log.warning("[span] Invalid --span-step; defaulting to %.2f m.", span_step)
+
+        spans: _List[float] = []
+        x = mn
+        while x <= mx + 1e-9:
+            spans.append(round(x, 6))
+            x += span_step
+
+        log.info("[span] Span override: sweeping %.3f..%.3f m step=%.3f (%d values).", mn, mx, span_step, len(spans))
+        return spans
+
+    cf_spans = getattr(cf, "spans", None)
+    if isinstance(cf_spans, (list, tuple)) and len(cf_spans) > 0:
+        spans = [float(v) for v in cf_spans]
+        if no_sweep:
+            spans = [min(spans)]
+            log.info("[span] Control-file spans present but --no-sweep specified; using min span %.3f m.", spans[0])
+        return spans
+
+    ics = getattr(cf, "ideal_column_spacing", None)
+    if ics is not None:
+        try:
+            spans = [float(ics)]
+            log.warning("[span] No spans specified; falling back to IDEAL_COLUMN_SPACING=%.3f m.", spans[0])
+            return spans
+        except Exception:
+            pass
+
+    log.warning("[span] No spans specified; falling back to default span 6.0 m.")
+    return [6.0]
+
+
+def build_load_context(
+    cf: Any,
+    occupancies_csv: _Union[str, _Path],
+    load_values_yaml: _Optional[_Union[str, _Path]] = None,
+    load_combinations_yaml: _Optional[_Union[str, _Path]] = None,
+    *,
+    debug: bool = False,
+) -> _Tuple[_Dict[str, float], _Dict[str, _List[int]], "_pd.DataFrame"]:
+    """
+    Returns:
+      required_loads: dict with max_sdl/max_ll (+ factored maxima)
+      floors_by_case: occupancy -> list of floors
+      loads_df_floor: per-floor rows, including combo lists and factored outputs
+    """
+    import logging as _logging
+    _log = _logging.getLogger(__name__)
+
+    occ_path = _Path(occupancies_csv)
+
+    if load_values_yaml is None:
+        load_values_yaml = occ_path.with_name("load_values.yaml")
+        if not _Path(load_values_yaml).exists():
+            load_values_yaml = _Path("inputs/source/presets/loads/load_values.yaml")
+    if load_combinations_yaml is None:
+        load_combinations_yaml = occ_path.with_name("load_combinations.yaml")
+        if not _Path(load_combinations_yaml).exists():
+            load_combinations_yaml = _Path("inputs/source/presets/loads/load_combinations.yaml")
+
+    load_values = _legacy_inject_aliases(_legacy_read_yaml(load_values_yaml))
+    load_combos = _legacy_read_yaml(load_combinations_yaml)
+
+    use_factored_loads = bool(getattr(cf, "factored_loads", True))
+
+    occ_df = _pd.read_csv(occ_path)
+
+    colmap = {c: c.strip().lower() for c in occ_df.columns}
+    occ_df = occ_df.rename(columns=colmap)
+
+    def pick_col(cands: _List[str]) -> _Optional[str]:
+        for c in cands:
+            if c in occ_df.columns:
+                return c
+        return None
+
+    occ_col = pick_col(["occupancy", "load_case", "case", "space_type", "program", "use"])
+    sdl_col = pick_col(["sdl", "raw_sdl", "dead_load", "dl", "gk"])
+    ll_col  = pick_col(["ll", "raw_ll", "live_load", "imposed_load", "qk"])
+
+    if occ_col is None or sdl_col is None or ll_col is None:
+        raise ValueError(
+            "occupancies.csv must include occupancy + SDL + LL columns. "
+            f"Found columns: {list(occ_df.columns)}"
+        )
+
+    psi_col = pick_col(["psi_key", "eurocode_key", "ec_key"])
+
+    partition_col = pick_col([
+        "sdl_partition", "partition_load", "partition_sdl",
+        "partition_dead_load", "partition_dl", "partitions", "moveable_partitions",
+    ])
+
+    occ_df[occ_col] = occ_df[occ_col].astype(str).str.strip()
+    occ_df[sdl_col] = _pd.to_numeric(occ_df[sdl_col], errors="coerce").fillna(0.0)
+    occ_df[ll_col]  = _pd.to_numeric(occ_df[ll_col], errors="coerce").fillna(0.0)
+    if partition_col is not None:
+        occ_df[partition_col] = _pd.to_numeric(occ_df[partition_col], errors="coerce").fillna(0.0)
+
+    occ_lookup = {r[occ_col]: r for _, r in occ_df.iterrows()}
+
+    floor_to_occ: _Dict[int, str] = {}
+    if getattr(cf, "program", None):
+        floor_to_occ.update({int(k): str(v) for k, v in dict(cf.program).items()})
+
+    program_default = str(getattr(cf, "program_default", "office"))
+    num_floors = getattr(cf, "num_floors", None)
+    if num_floors is None:
+        if floor_to_occ:
+            num_floors = max(floor_to_occ.keys()) + 1
+        else:
+            area_map = getattr(cf, "area_per_floor", {}) or {}
+            num_floors = max(area_map.keys()) + 1 if area_map else 1
+
+    code_standard = str(getattr(cf, "code_standard", "Default"))
+    use_euro = "euro" in code_standard.lower()
+    combo_col = "EN1990_ULS" if use_euro else "ASCE7_LRFD"
+
+    rows: _List[_Dict[str, Any]] = []
+    floors_by_case: _Dict[str, _List[int]] = {}
+
+    max_raw_sdl = 0.0
+    max_raw_ll = 0.0
+    max_factored_sdl = 0.0
+    max_factored_ll = 0.0
+    max_governing_factored_total = 0.0
+    max_design_sdl = 0.0
+    max_design_ll = 0.0
+    max_design_total = 0.0
+    max_characteristic_total = 0.0
+
+    for f in range(int(num_floors)):
+        occ_token = floor_to_occ.get(f, program_default)
+
+        resolved_key, strategy = _legacy_resolve_occupancy_key(
+            occ_token,
+            occ_lookup,
+            unit=str(getattr(cf, "unit", "")),
+            code_standard=str(getattr(cf, "code_standard", "")),
+        )
+
+        if resolved_key != str(occ_token):
+            _log.info(f"[loads] Resolved occupancy '{occ_token}' -> '{resolved_key}' ({strategy})")
+
+        r = occ_lookup[resolved_key]
+        occ = resolved_key
+
+        base_sdl = float(r[sdl_col])
+        partition_sdl, partition_source = _resolve_partition_load(
+            cf, f, str(occ_token), str(occ), r, partition_col=partition_col,
+        )
+        raw_sdl = float(base_sdl + partition_sdl)
+        raw_ll = float(r[ll_col])
+
+        _occ_unit = str(r.get("unit", "") or "").strip().lower()
+        if _occ_unit == "imperial":
+            _PSF_TO_KPA = 0.047880
+            raw_sdl *= _PSF_TO_KPA
+            raw_ll  *= _PSF_TO_KPA
+            _log.info(
+                "[loads] Converted imperial loads (psf→kPa) for floor %s (%s): "
+                "SDL=%.3f kPa, LL=%.3f kPa",
+                f, occ, raw_sdl, raw_ll,
+            )
+
+        if partition_sdl:
+            _log.info(
+                "[loads] Added partition load %.3f to SDL for floor %s (%s via %s)",
+                partition_sdl, f, occ, partition_source,
+            )
+
+        floors_by_case.setdefault(str(occ), []).append(int(f))
+
+        psi_key, psi_strategy = _legacy_resolve_psi_key(
+            occ,
+            load_values,
+            unit=str(getattr(cf, "unit", "")),
+            code_standard=str(getattr(cf, "code_standard", "")),
+        )
+
+        if psi_strategy != "direct_or_casefold":
+            _log.info(f"[loads] psi key resolved for '{occ}': {psi_key} ({psi_strategy})")
+
+        if use_euro:
+            combos = _legacy_compute_en1990_uls_combos(raw_sdl, raw_ll, psi_key, load_values, load_combos, debug=debug)
+            gamma_g = float(_legacy_get_by_path(load_values, "EN1990.gamma.ULS.G"))
+            gamma_q = float(_legacy_get_by_path(load_values, "EN1990.gamma.ULS.Q"))
+        else:
+            combos = _legacy_compute_asce7_lrfd_combos(raw_sdl, raw_ll, load_combos, debug=debug)
+            gamma_g = None
+            gamma_q = None
+
+        factored_sdl = (gamma_g * raw_sdl) if gamma_g is not None else raw_sdl
+        factored_ll  = (gamma_q * raw_ll)  if gamma_q is not None else raw_ll
+
+        characteristic_sdl = float(raw_sdl)
+        characteristic_ll = float(raw_ll)
+        characteristic_total = float(raw_sdl + raw_ll)
+
+        best = max(combos, key=lambda x: float(x.get("total", 0.0))) if combos else None
+        best_total = float(best["total"]) if best else float(raw_sdl + raw_ll)
+        best_name = (best.get("name") if isinstance(best, dict) else None)
+        best_terms = (best.get("terms") if isinstance(best, dict) else None)
+
+        design_sdl = float(factored_sdl) if use_factored_loads else characteristic_sdl
+        design_ll = float(factored_ll) if use_factored_loads else characteristic_ll
+        design_total = float(best_total) if use_factored_loads else characteristic_total
+
+        rows.append({
+            "floor": int(f),
+            "occupancy": str(occ),
+            "base_sdl": float(base_sdl),
+            "partition_sdl": float(partition_sdl),
+            "SDL": characteristic_sdl,
+            "LL": characteristic_ll,
+            "characteristic_sdl": characteristic_sdl,
+            "characteristic_ll": characteristic_ll,
+            "characteristic_total": characteristic_total,
+            "factored_sdl": float(factored_sdl),
+            "factored_ll": float(factored_ll),
+            "factored_total": float(best_total),
+            "design_sdl": design_sdl,
+            "design_ll": design_ll,
+            "design_total": design_total,
+            "loads_mode": "factored" if use_factored_loads else "characteristic",
+            combo_col: combos,
+            "combo": best_name,
+            "combo_terms": json.dumps(best_terms, default=str) if best_terms is not None else None,
+            "gamma_g": gamma_g,
+            "gamma_q": gamma_q,
+            "unit": str(getattr(cf, "unit", "metric")).strip().lower(),
+        })
+
+        max_raw_sdl = max(max_raw_sdl, characteristic_sdl)
+        max_raw_ll = max(max_raw_ll, characteristic_ll)
+
+        max_factored_sdl = max(max_factored_sdl, float(factored_sdl))
+        max_factored_ll = max(max_factored_ll, float(factored_ll))
+        max_governing_factored_total = max(max_governing_factored_total, float(best_total))
+
+        max_design_sdl = max(max_design_sdl, design_sdl)
+        max_design_ll = max(max_design_ll, design_ll)
+        max_design_total = max(max_design_total, design_total)
+
+        max_characteristic_total = max(max_characteristic_total, characteristic_total)
+
+    loads_df_floor = _pd.DataFrame(rows)
+
+    required_loads = {
+        "max_sdl": float(max_design_sdl),
+        "max_ll": float(max_design_ll),
+        "max_total": float(max_design_total),
+        "max_characteristic_sdl": float(max_raw_sdl),
+        "max_characteristic_ll": float(max_raw_ll),
+        "max_characteristic_total": float(max_characteristic_total),
+        "max_factored_sdl": float(max_factored_sdl),
+        "max_factored_ll": float(max_factored_ll),
+        "max_factored_total": float(max_governing_factored_total),
+        "loads_mode": "factored" if use_factored_loads else "characteristic",
+    }
+
+    return required_loads, floors_by_case, loads_df_floor

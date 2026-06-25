@@ -104,6 +104,11 @@ def _is_aci_variant(variant: "SystemVariant") -> bool:
     return "ksi" in mat_rebar or vid.startswith("aci_")
 
 
+def _rc_dim_to_m(raw: float) -> float:
+    """EC rows can be stored as mm or already-normalized metres."""
+    return raw / 1000.0 if raw > 10.0 else raw
+
+
 def _rc_beam_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
     h = _as_float(variant.properties.get("beam_depth"))
     b = _as_float(variant.properties.get("beam_width"))
@@ -111,7 +116,7 @@ def _rc_beam_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
         return None
     if _is_aci_variant(variant):
         return h * 0.0254, b * 0.0254
-    return h / 1000.0, b / 1000.0
+    return _rc_dim_to_m(h), _rc_dim_to_m(b)
 
 
 def _steel_beam_section_props(variant: "SystemVariant") -> dict[str, float] | None:
@@ -177,6 +182,7 @@ def _check_rc(variant: "SystemVariant", L_m: float, n_ULS: float | None,
             f_ck_MPa=f_ck, f_yk_MPa=f_yk,
             c_nom_mm=c_nom, phi_main_mm=phi_main, phi_link_mm=phi_link,
             n_ULS=n_ULS,
+            log_messages=False,
         )
     except Exception:
         logger.exception("[beam_design] rc_beam check failed for '%s'", variant.variant_id)

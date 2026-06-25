@@ -20,7 +20,7 @@ import pandas as pd
 from edca_code.scripts.setup.loaders import (
     CANONICAL,
     SYSTEM_CONFIG,
-    _load_component_source_df,
+    load_component_source_df,
     normalize_df,
     regenerate_all_system_tables,
     write_simple_schema_yaml,
@@ -96,7 +96,7 @@ def convert_static_sources() -> None:
 def convert_component_sources() -> None:
     for component, cfg in SYSTEM_CONFIG.items():
         try:
-            df = _load_component_source_df(component)
+            df = load_component_source_df(component)
         except FileNotFoundError:
             print(f"[WARN] No source found for {cfg.source_name} — skipping")
             continue

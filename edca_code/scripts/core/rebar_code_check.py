@@ -15,7 +15,8 @@ which applies max(catalog, override) for every rebar_volume line.
 
 Unit conventions
 ----------------
-All catalog beam/column dimensions use mm for EC variants (beam_depth=500 → 0.5 m).
+EC beam/column dimensions may be stored as mm (beam_depth=500 → 0.5 m)
+or already-normalized metres (beam_depth=0.5 → 0.5 m).
 ACI variants (identified by material_rebar_id containing 'ksi') use inches.
 rebar_volume in the catalog is m³ per linear metre for beams and columns.
 The code-check functions return rebar_volume_m3_per_m in the same units.
@@ -54,6 +55,11 @@ def _is_aci_variant(variant: "SystemVariant") -> bool:
     return "ksi" in mat_rebar or vid.startswith("aci_")
 
 
+def _rc_dim_to_m(raw: float) -> float:
+    """EC rows can be stored as mm or already-normalized metres."""
+    return raw / 1000.0 if raw > 10.0 else raw
+
+
 def _beam_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
     """Return (h_m, b_m) for a beam variant, converting from mm or inches as needed."""
     props = variant.properties
@@ -63,8 +69,7 @@ def _beam_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
         return None
     if _is_aci_variant(variant):
         return h_raw * 0.0254, b_raw * 0.0254   # inches → m
-    # EC variants: dimensions in mm
-    return h_raw / 1000.0, b_raw / 1000.0
+    return _rc_dim_to_m(h_raw), _rc_dim_to_m(b_raw)
 
 
 def _column_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
@@ -76,7 +81,7 @@ def _column_dims_m(variant: "SystemVariant") -> tuple[float, float] | None:
         return None
     if _is_aci_variant(variant):
         return h_raw * 0.0254, b_raw * 0.0254
-    return h_raw / 1000.0, b_raw / 1000.0
+    return _rc_dim_to_m(h_raw), _rc_dim_to_m(b_raw)
 
 
 def _column_height_m(variant: "SystemVariant", ftf_default: float = 3.5) -> float:
@@ -180,6 +185,7 @@ def _check_beam(
             f_ck_MPa=f_ck, f_yk_MPa=f_yk,
             c_nom_mm=c_nom, phi_main_mm=phi_main, phi_link_mm=phi_link,
             n_ULS=n_ULS,   # None → function computes from g_k/q_k defaults
+            log_messages=False,
         )
     except Exception:
         logger.exception("[rebar_check] rc_beam check failed for variant '%s'.", variant.variant_id)

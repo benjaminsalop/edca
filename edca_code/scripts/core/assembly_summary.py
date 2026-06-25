@@ -70,20 +70,55 @@ def _row_float(row: pd.Series, col: str, default: float = 0.0) -> float:
         return default
 
 
+def _row_is_imperial_rc(row: pd.Series) -> bool:
+    unit = str(row.get("unit", "") or "").strip().lower()
+    rebar_id = str(row.get("material_rebar_id", "") or "").strip().lower()
+    variant_id = " ".join(
+        str(row.get(col, "") or "").strip().lower()
+        for col in ("beam_variant_id", "column_variant_id", "system_variant", "variant_id")
+    )
+    return unit == "imperial" or "ksi" in rebar_id or "aci_" in variant_id
+
+
+def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
+    try:
+        if value is None or pd.isna(value):
+            return None
+        raw = float(value)
+    except (TypeError, ValueError):
+        return None
+    if raw <= 0:
+        return None
+    if _row_is_imperial_rc(row):
+        return raw * 0.0254
+    return raw / 1000.0 if raw > 10.0 else raw
+
+
 def _secondary_spacing_from_floor(floor_row: pd.Series, span_x_m: float) -> tuple[float | None, str | None]:
     """Return the structural secondary-beam spacing implied by a floor row.
 
     Floor-system presets can state an explicit secondary support spacing.  Where
-    they do not, use the floor's span capacity as the maximum supported module,
-    with a 4.5 m upper bound to avoid treating vibration-sensitive floors as if
-    arbitrarily wide secondary spacing is acceptable.
+    they do not, use the floor's span capacity as the maximum supported module.
+    For steel/composite floors the spacing is capped at 4.5 m per SCI P354
+    vibration guidance; this cap does not apply to timber floors whose vibration
+    is governed by mass and damping rather than beam frequency.
     """
+    mat_fam = str(floor_row.get("material_family", "") or "").strip().lower()
+
     explicit = _row_float(floor_row, "secondary_beam_spacing_m")
-    if explicit > 0:
+    # Composite/steel/precast deck catalogs store the deck trough pitch in
+    # secondary_beam_spacing_m, not the structural beam spacing.  Skip the
+    # explicit value for these families and derive spacing from max_span instead.
+    # Timber: secondary_beam_spacing_m often stores the rib/panel pitch, not the
+    # structural support spacing; use max_span (the actual panel free span) instead.
+    _skip_explicit = mat_fam in ("composite", "steel", "precast", "timber")
+    if explicit > 0 and not _skip_explicit:
         return explicit, "secondary_beam_spacing_m"
 
     max_span = _row_float(floor_row, "max_span")
     if max_span > 0:
+        if mat_fam == "timber":
+            return max_span, "max_span_timber"
         return min(max_span, 4.5), "max_span_capped_4.5m"
 
     stored = _row_float(floor_row, "secondary_beam_spacing_used_m")
@@ -166,12 +201,16 @@ def _floor_grid_from_row(floor_row: pd.Series, total_gfa_m2: float | None) -> di
         n_x = max(1, math.ceil(plate_x / span_x))
         n_y = max(1, math.ceil(plate_y / span_y))
     nodes = (n_x + 1) * (n_y + 1)
+    # Column density: one column per bay (1/bay_area). Using nodes/floor_area
+    # overcounts because ceiling-rounded grid covers more area than the actual plate.
+    bay_area = span_x * span_y if span_x > 0 and span_y > 0 else 0.0
+    col_density = (1.0 / bay_area) if bay_area > 0 else ((nodes / floor_area) if floor_area > 0 else 0.0)
     return {
         "floor_area_m2": floor_area,
         "beam_bays_x": n_x,
         "beam_bays_y": n_y,
         "column_nodes_per_floor": nodes,
-        "column_density_per_m2": (nodes / floor_area) if floor_area > 0 else 0.0,
+        "column_density_per_m2": col_density,
     }
 
 
@@ -239,14 +278,15 @@ def _rc_beam_code_passes(df: pd.DataFrame, span_m: float, line_load_kn_m: float)
             if pd.isna(bw) or pd.isna(bd) or float(bw) <= 0 or float(bd) <= 0:
                 passes.loc[idx] = False
                 continue
-            _unit = unit_col.loc[idx] if idx in unit_col.index else "metric"
-            if _unit == "imperial":
-                b_m = float(bw) * 0.0254  # inches → metres
-                h_m = float(bd) * 0.0254
-            else:
-                b_m = float(bw) / 1000.0 if float(bw) > 10.0 else float(bw)
-                h_m = float(bd) / 1000.0 if float(bd) > 10.0 else float(bd)
-            result = check_rc_beam(h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=line_load_kn_m)
+            b_m = _rc_section_dim_to_m(bw, row)
+            h_m = _rc_section_dim_to_m(bd, row)
+            if b_m is None or h_m is None:
+                passes.loc[idx] = False
+                continue
+            result = check_rc_beam(
+                h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=line_load_kn_m,
+                log_messages=False,
+            )
             passes.loc[idx] = bool(result.get("success")) and bool(result.get("deflection_pass", True))
         except Exception:
             logger.debug("[assembly] RC beam code check failed for row %s", idx, exc_info=True)
@@ -285,6 +325,14 @@ def _filter_beams_sw(
     trib = _safe_float_col(df, "eval_span_y_m",
            _safe_float_col(df, "demand_trib_width_m", 0.0))
     if secondary:
+        # Secondary beams span the slab direction (floor eval_span_x_m), not the
+        # primary beam span stored in the beam catalog rows.  For non-square bays
+        # (ONE_WAY_IRREGULAR) these differ; always use the floor's slab span.
+        if floor_row is not None:
+            sec_span = _row_float(floor_row, "eval_span_x_m",
+                       _row_float(floor_row, "demand_span_m", 0.0))
+            if sec_span > 0:
+                span = sec_span
         spacing, _ = _secondary_spacing_from_floor(floor_row, span) if floor_row is not None else (None, None)
         trib = float(spacing) if spacing and spacing > 0 else trib
     if span <= 0 or trib <= 0:
@@ -346,12 +394,23 @@ def _filter_beams_sw(
     if filtered.empty:
         logger.debug(
             "[assembly] SW beam filter: no beams pass M_dem=%.1f-%.1f kNm / V_dem=%.1f-%.1f kN "
-            "(uls=%.2f kPa, span=%.1f m, trib=%.1f m%s); relaxing to pre-SW pool",
+            "(uls=%.2f kPa, span=%.1f m, trib=%.1f m%s); relaxing SLS depth check",
             float(M_dem.min()), float(M_dem.max()), float(V_dem.min()), float(V_dem.max()),
             uls_area_load_kpa, span, trib,
             ", secondary" if secondary else "",
         )
-        return df  # fall back to full set rather than leaving empty
+        # Relax the SLS depth requirement but keep moment + shear: this prevents
+        # structurally inadequate members (e.g. CHS 42.4) from being selected just
+        # because they happen to be in the fallback pool.
+        moment_shear_only = (
+            (m_cap.isna() | m_cap.ge(M_dem))
+            & (v_cap.isna() | v_cap.ge(V_dem))
+            & _rc_beam_code_passes(df, span, base_line_load)
+        )
+        ms_filtered = df[moment_shear_only]
+        if not ms_filtered.empty:
+            return ms_filtered
+        return df.iloc[0:0]  # no structurally passing beams for this demand
     return filtered
 
 
@@ -518,29 +577,25 @@ def build_assembly_rankings(
         # timber/precast floors whose structural SW is embedded in span-table
         # capacity — swt=0 for those, so only SDL+LL enter the EN1990 combo).
         _floor_swt  = float(best_floor.get("swt",            0.0) or 0.0)
-        _floor_sdl  = float(best_floor.get("demand_sdl_kpa",
-                            best_floor.get("sdl",            0.0)) or 0.0)
-        _floor_ll   = float(best_floor.get("demand_ll_kpa",
-                            best_floor.get("ll",             0.0)) or 0.0)
         _floor_unit = str(best_floor.get("unit", "metric") or "metric").strip()
-        # EN1990 ULS combination: γ_G×(SDL+SW) + γ_Q×LL
-        # Only applied when the floor has an explicit structural self-weight (swt>0),
-        # i.e. concrete/steel decks whose SW must be factored.  Timber/precast floors
-        # embed their SW in the span-table capacity so swt=0; for those floors the
-        # catalog loads (SDL+LL) are already the effective demand and we leave the
-        # beam demand as the unfactored sum (SW-ULS is not applied).
-        _sw_uls_val = 1.35 * (_floor_sdl + _floor_swt) + 1.5 * _floor_ll
+        # SW-adjusted ULS = occupancy-factored demand + γ_G×swt.
+        # demand_factored_load_kpa already encodes the correct per-case EN1990/LRFD
+        # combination (γ_G×SDL + γ_Q×LL) for the worst load case.  Adding 1.35×swt
+        # gives the full structural ULS load for beam/column sizing.
+        # Applied for metric floors with swt>0 (concrete/steel decks).  For
+        # timber/precast floors swt=0, so the floor's factored demand is used directly.
+        _demand_factored = float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
         _sw_uls: float | None = (
-            _sw_uls_val
-            if (_floor_unit == "metric" and _floor_swt > 0)
+            (_demand_factored + 1.35 * _floor_swt)
+            if (_floor_unit == "metric" and _floor_swt > 0 and _demand_factored > 0)
             else None
         )
-        _beam_uls = _sw_uls if _sw_uls is not None else float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
+        _beam_uls = _sw_uls if _sw_uls is not None else _demand_factored
         if _sw_uls is not None:
             logger.debug(
                 "[assembly] %s/%s: floor swt=%.2f kN/m² → SW-adjusted ULS=%.2f kPa "
-                "(SDL=%.2f, LL=%.2f)",
-                floor_cat, floor_type, _floor_swt, _sw_uls, _floor_sdl, _floor_ll,
+                "(demand_factored=%.2f)",
+                floor_cat, floor_type, _floor_swt, _sw_uls, _demand_factored,
             )
 
         # Determine beam requirements from the best floor variant
@@ -562,6 +617,10 @@ def build_assembly_rankings(
 
         for beam_mat in iter_beam_mats:
             for col_mat in col_materials:
+                # Steel beam frames use steel columns; RC concrete columns are
+                # structurally incompatible with composite steel frames.
+                if beam_mat == "steel" and col_mat != "steel":
+                    continue
                 # --- Column ---
                 col_subset = col_by_mat.get(col_mat, pd.DataFrame())
                 col_design = _select_column_schedule(
@@ -601,6 +660,8 @@ def build_assembly_rankings(
                             rc_max_span_depth_ratio=rc_beam_max_span_depth_ratio,
                         )
                     best_beam = _best_row(beam_subset)
+                    if best_beam is None:
+                        continue
 
                 # --- Secondary beam (inherent requirement OR span extension) ---
                 # Uses sec_beam_by_mat which is filtered on pass_overall_secondary
@@ -634,6 +695,8 @@ def build_assembly_rankings(
                             rc_max_span_depth_ratio=rc_secondary_beam_max_span_depth_ratio,
                         )
                     best_sec_beam = _best_row(sec_subset)
+                    if best_sec_beam is None:
+                        continue
 
                 _layout = _beam_layout_factors(
                     best_floor,
@@ -656,20 +719,13 @@ def build_assembly_rankings(
                 _is_two_way_frame = str(beam_mat or "").strip().lower() in {"steel", "concrete"}
                 if best_sec_beam is not None:
                     if _is_two_way_frame:
+                        # Orthogonal column-line beams (y-direction) are primary-sized;
+                        # fold them into primary_factor, not secondary_factor.
                         _primary_factor += _orthogonal_grid_factor
                     else:
+                        # For timber: rim/edge beams are secondary-weight purlins,
+                        # not primary GLBs.  Fold them into secondary_factor.
                         _secondary_factor += _perimeter_factor
-                    if str(beam_mat or "").strip().lower() == "steel":
-                        # Steel secondary beams are reported as the full support
-                        # module count in the validation schedule. The base
-                        # layout counts only intermediate lines, so add one
-                        # shared support module per bay to avoid under-reporting
-                        # the secondary beam bucket while leaving primary beams
-                        # unchanged.
-                        _sec_span_x = _row_float(best_floor, "eval_span_x_m", _row_float(best_floor, "demand_span_m", 0.0))
-                        _sec_span_y = _row_float(best_floor, "eval_span_y_m", _row_float(best_floor, "demand_trib_width_m", 0.0))
-                        if _sec_span_x > 0 and _sec_span_y > 0:
-                            _secondary_factor += _sec_span_y / _sec_span_x
                 else:
                     _primary_factor += (
                         _orthogonal_grid_factor
@@ -912,6 +968,15 @@ def _prep_with_flag(
         if not passed.empty:
             return passed
         logger.debug("%s: no passing variants found with %s; relaxing filter", component, pass_col)
+        # For the secondary-specific flag, try pass_overall before the full catalog.
+        # This prevents structurally inadequate members from appearing only because
+        # the tighter secondary flag found nothing.
+        if pass_col == "pass_overall_secondary" and "pass_overall" in df.columns:
+            fallback_mask = df["pass_overall"].fillna(False).astype(bool)
+            fallback_passed = df[fallback_mask]
+            if not fallback_passed.empty:
+                logger.debug("%s: using pass_overall as fallback", component)
+                return fallback_passed
     return df
 
 
@@ -975,11 +1040,9 @@ def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: 
     value = pd.to_numeric(pd.Series([row.get(source_col)]), errors="coerce").iloc[0]
     if pd.isna(value):
         return None
-    # RC concrete columns are shared between adjacent storeys (column centreline sits
-    # at mid-height), so each floor "owns" half a storey height worth of column.
-    # Timber and steel catalog volumes already encode the per-column-per-floor
-    # quantity correctly, so they use the full recovered storey height.
-    h = storey_height_m * 0.5 if material == "concrete" else storey_height_m
+    # catalog concrete_volume is in m²/m (cross-section area per linear metre).
+    # Multiply by the full floor-to-floor height — each storey owns its full column length.
+    h = storey_height_m
 
     # Imperial column catalog volumes are in ft³/ft (per linear foot of column height).
     # storey_height_m is in metres, so we must convert to feet before multiplying.

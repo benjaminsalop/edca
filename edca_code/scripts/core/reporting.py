@@ -172,3 +172,17 @@ def _write_csv(path: Path, rows: list[dict[str, Any]], columns: list[str]) -> No
         writer.writeheader()
         for row in rows:
             writer.writerow(row)
+
+
+# ---------------------------------------------------------------------------
+# Legacy write_edca_reports — re-exported from reporting_legacy.py
+# run_edca.py calls reporting_mod.write_edca_reports(...); this shim routes
+# that call to the migrated module without changing run_edca.py's import path.
+# ---------------------------------------------------------------------------
+try:
+    from edca_code.scripts.core.reporting_legacy import write_edca_reports  # noqa: F401
+except ImportError:
+    logger.warning(
+        "Could not import write_edca_reports from edca_code.scripts.core.reporting_legacy; "
+        "reporting.write_edca_reports will not be available."
+    )
