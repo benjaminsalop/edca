@@ -299,7 +299,22 @@ def design_column_full_height(
             N_Ed_kN=n_ed_s, M_02_kNm=m_ed_kNm,
             f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
             c_nom_mm=c_nom_mm, phi_main_mm=phi_main_mm, phi_link_mm=phi_link_mm,
+            log_messages=False,
         )
+        if not result.get("success"):
+            storey_results.append({
+                "storey":               s,
+                "levels_carried":       levels_carried,
+                "N_Ed_kN":              n_ed_s,
+                "rebar_m3_per_m":       0.0,
+                "link_rebar_m3_per_m":  0.0,
+                "rho_pct":              0.0,
+                "check_status":         result.get("status", "?"),
+                "error":                result.get("error", ""),
+            })
+            out["storey_results"] = storey_results
+            out["error"] = f"RC column check failed at storey {s}: {result.get('error', '')}"
+            return out
 
         rebar_per_m = result.get("rebar_volume_m3_per_m") or 0.0
         link_per_m  = result.get("link_rebar_volume_m3_per_m") or 0.0

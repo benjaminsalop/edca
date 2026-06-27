@@ -254,6 +254,7 @@ def _check_column(
             M_02_kNm=M_Ed_kNm,
             f_ck_MPa=f_ck, f_yk_MPa=f_yk,
             c_nom_mm=c_nom, phi_main_mm=phi_main, phi_link_mm=phi_link,
+            log_messages=False,
         )
     except Exception:
         logger.exception("[rebar_check] rc_column check failed for variant '%s'.", variant.variant_id)

@@ -295,6 +295,7 @@ def check_rc_column(
     A_factor: float = _A_DEFAULT,
     B_factor: float = _B_DEFAULT,
     C_factor: Optional[float] = None,  # if None, computed from M_01/M_02
+    log_messages: bool = True,
 ) -> Dict[str, Any]:
     """
     EC2 RC column design check.
@@ -333,7 +334,7 @@ def check_rc_column(
         res.lambda_lim = lam_lim
         res.is_slender = lam > lam_lim
 
-        if res.is_slender:
+        if log_messages and res.is_slender:
             logger.warning("[rc_column] Column is slender (λ=%.1f > λ_lim=%.1f); "
                            "second-order effects should be included.", lam, lam_lim)
 
@@ -366,9 +367,12 @@ def check_rc_column(
 
         As_req = max(As_total, As_min)
         if As_req > As_max:
-            logger.warning("[rc_column] As_req=%.0fmm² > As_max=%.0fmm²; "
-                           "increase section size.", As_req, As_max)
-            As_req = As_max
+            res.As_req_mm2 = As_req
+            res.As_min_mm2 = As_min
+            res.As_max_mm2 = As_max
+            raise ValueError(
+                f"As_req={As_req:.0f}mm² > As_max={As_max:.0f}mm²; increase section size."
+            )
 
         res.As_req_mm2 = As_req
         res.As_min_mm2 = As_min
@@ -393,7 +397,8 @@ def check_rc_column(
     except Exception as exc:
         res.status = "FAILED"
         res.error  = str(exc)
-        logger.error("[rc_column] check failed: %s", exc)
+        if log_messages:
+            logger.error("[rc_column] check failed: %s", exc)
 
     out = {
         "success":                   res.status == "OK",

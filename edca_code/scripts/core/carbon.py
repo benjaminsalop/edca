@@ -373,6 +373,9 @@ def compute_assembly_carbon_from_bom(
             continue
 
         density = _safe_float_legacy(mat_row.get("density", 0.0))
+        _mat_unit = str(mat_row.get("unit", "metric") or "metric").strip().lower()
+        if _mat_unit == "imperial" and density > 0.0:
+            density = density * 16.01846  # lb/ft³ → kg/m³
         if qty_unit == "kg":
             qty_kg = qty
             qty_m3 = (qty_kg / density) if density > 0.0 else 0.0

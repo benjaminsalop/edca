@@ -411,7 +411,7 @@ def finalize_root_summary_ranked_all(out_dir: Path, logger: logging.Logger) -> N
         if not p.exists():
             continue
         try:
-            df = pd.read_csv(p)
+            df = pd.read_csv(p, low_memory=False)
         except Exception:
             logger.exception("[summary] Failed reading %s", p)
             continue
@@ -1471,10 +1471,16 @@ def _evaluate_component_carbon(
                         N_Ed_kN=_N_Ed,
                         M_02_kNm=_M_02,
                         f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        log_messages=False,
                     )
+                    out["rc_column_checked"] = True
+                    out["pass_rc_column_rebar"] = bool(_cc.get("success"))
+                    if not _cc.get("success"):
+                        out["pass_overall"] = False
+                        out["rc_column_error"] = _cc.get("error", "")
                     if _cc.get("success"):
                         _cc_long = float(_cc.get("rebar_volume_m3_per_m", 0.0) or 0.0)
-                        # Practical constructability floor: 1 % ρ or 4-bar minimum,
+                        # Practical constructability floor: 1 % rho or 4-bar minimum,
                         # whichever is larger. EC2 code minimum is often below what
                         # any real engineer would detail on site.
                         _Ac_mm2 = (_h_m * 1000) * (_b_m * 1000)
@@ -1535,20 +1541,13 @@ def _evaluate_component_carbon(
         # entries (e.g. concrete_volume) give mass via mass = volume × density.
         #
         # Unit handling:
-        #   Imperial catalog rows store concrete/rebar/steel volumes in ft³/ft² (floors)
-        #   or ft³/ft (columns).  takeoff._FT2_PER_M2 scaling produces ft³/m² in the BOM.
-        #   We convert to m³/m² using _FT3_TO_M3 for those categories.
-        #   PT and screed are EXEMPT — PT vol is stored as m³/m² (vol_scale=1.0 in takeoff),
-        #   and screed depth is always in metres.  Timber is also metric in this catalog.
-        #   Material densities for imperial materials are in lb/ft³; convert to kg/m³
-        #   via _LB_FT3_TO_KG_M3 so that m³/m² × kg/m³ = kg/m².
-        _FT3_TO_M3       = 0.028317   # 1 ft³ = 0.028317 m³
+        #   takeoff.py now scales all imperial volumetric catalog values by 0.3048 (ft→m),
+        #   so BOM values are always in m³/m² (or m³/linear-m for beams/columns after
+        #   the per-m² scaling in _scale_row_to_per_m2).  No further ft³→m³ conversion is
+        #   needed here.  Material densities for imperial materials are in lb/ft³ and are
+        #   converted to kg/m³ via _LB_FT3_TO_KG_M3.
         _LB_FT3_TO_KG_M3 = 16.0185   # 1 lb/ft³ = 16.0185 kg/m³
-        # Row unit drives volume conversion; "ft" catalogs (AISC sections) are imperial.
         _row_is_imperial = str(row.get("unit", "metric") or "metric").strip().lower() in ("imperial", "ft")
-        # Only these categories received the _FT2_PER_M2 upscale in takeoff.py — they
-        # need the inverse conversion here.  pt/screed/timber are always metric m³/m².
-        _IMPERIAL_VOL_CATS = {"concrete", "structural_steel", "rebar"}
 
         _BOM_CAT_MAP = {
             "concrete": "concrete", "steel": "structural_steel",
@@ -1597,10 +1596,8 @@ def _evaluate_component_carbon(
                 if _density_kg_m3 > 0 and _vol_col in out:
                     out[_vol_col] += _qty / _density_kg_m3  # m³/m²
             else:  # volumetric
-                # Imperial rows: concrete/rebar/steel BOM carries ft³/m²; convert to m³/m².
-                # pt, screed, timber are exempt — they are always stored in m³/m².
-                _needs_vol_conv = _row_is_imperial and _out_cat in _IMPERIAL_VOL_CATS
-                _qty_vol = _qty * _FT3_TO_M3 if _needs_vol_conv else _qty
+                # BOM is already in m³/m² (takeoff.py scales by 0.3048 for imperial).
+                _qty_vol = _qty
                 if _vol_col in out:
                     out[_vol_col] += _qty_vol
                 if _density_kg_m3 > 0 and _mass_col in out:

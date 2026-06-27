@@ -126,7 +126,7 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
             return
 
     _row_unit = str(system_row.get("unit", "metric") or "metric").strip().lower()
-    _vol_scale = _FT2_PER_M2 if _row_unit == "imperial" else 1.0
+    _vol_scale = 0.3048 if _row_unit == "imperial" else 1.0
 
     # --- concrete volume (explicit)
     conc_m3_per_m2 = _safe_float_bom(system_row.get("concrete_volume", 0.0)) * _vol_scale
@@ -179,7 +179,7 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
     timber_m3 = _safe_float_bom(system_row.get("timber_volume", 0.0))
     timber_mat = _clean_mat_id(system_row.get("material_timber_id"), default="timber")
     if timber_m3 > 0.0 and timber_mat:
-        bom[f"timber:{timber_mat}"] = timber_m3
+        bom[f"timber:{timber_mat}"] = timber_m3 * _vol_scale
 
     if _dbg_enabled(None):
         try:
@@ -255,3 +255,94 @@ def takeoff_result_to_rows(result: TakeoffResult) -> list[dict[str, Any]]:
         }
         for line in result.lines
     ]
+
+
+def _material_key_unit(material_type: str) -> str:
+    if material_type.endswith("_kg") or material_type in {"steel_kg", "rebar_kg", "pt_kg"}:
+        return "kg"
+    if material_type in {"concrete", "timber", "screed", "deck"}:
+        return "m3"
+    if material_type.endswith("_m3") or material_type.endswith("m3"):
+        return "m3"
+    return "unknown"
+
+
+def _materials_per_floor_dataframe_from_combined(
+    combined_floor_boms: dict[int, dict[str, float]],
+) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for floor, bom in (combined_floor_boms or {}).items():
+        for material_key, qty in (bom or {}).items():
+            if not material_key or qty is None:
+                continue
+            material_type, material_id = (
+                material_key.split(":", 1)
+                if ":" in material_key
+                else (material_key, "")
+            )
+            rows.append({
+                "floor": int(floor),
+                "material_key": material_key,
+                "material_type": material_type,
+                "material_id": material_id,
+                "quantity": float(qty),
+                "quantity_unit": _material_key_unit(material_type),
+            })
+
+    if not rows:
+        return pd.DataFrame(columns=[
+            "floor", "material_key", "material_type", "material_id",
+            "quantity", "quantity_unit",
+        ])
+    return pd.DataFrame(rows).sort_values(
+        ["floor", "material_type", "material_id"]
+    ).reset_index(drop=True)
+
+
+def materials_per_floor_csv(
+    candidates_df: pd.DataFrame,
+    materials_df: pd.DataFrame | None = None,
+    out_fp: str | os.PathLike[str] | None = None,
+    floor_area_lookup: dict[int, float] | None = None,
+    mapping_system_to_floor: dict[int, str] | None = None,
+) -> pd.DataFrame:
+    """Write a floor-level material quantity CSV from expanded winner rows.
+
+    This compatibility wrapper is used by spans.expand_winners_and_write_materials_per_floor.
+    It expects rows to contain at least floor, floor_area_m2, and component material
+    quantities already normalised per m2.
+    """
+    if candidates_df is None or candidates_df.empty:
+        df = _materials_per_floor_dataframe_from_combined({})
+    else:
+        work = candidates_df.copy()
+        if "floor" not in work.columns:
+            logger.warning("materials_per_floor_csv: missing floor column; returning empty frame")
+            df = _materials_per_floor_dataframe_from_combined({})
+        else:
+            area_col = next(
+                (c for c in ("floor_area_m2", "floor_area", "area_m2", "area", "plan_area")
+                 if c in work.columns),
+                None,
+            )
+            combined: dict[int, dict[str, float]] = {}
+            for _, row in work.iterrows():
+                try:
+                    floor = int(row.get("floor"))
+                except Exception:
+                    continue
+                area = _safe_float_bom(row.get(area_col), 0.0) if area_col else 0.0
+                if floor_area_lookup and floor in floor_area_lookup:
+                    area = _safe_float_bom(floor_area_lookup.get(floor), area)
+                bom_m2 = bom_per_m2_from_system_row(row)
+                floor_bom = combined.setdefault(floor, {})
+                for key, qty_per_m2 in bom_m2.items():
+                    floor_bom[key] = floor_bom.get(key, 0.0) + float(qty_per_m2) * area
+            df = _materials_per_floor_dataframe_from_combined(combined)
+
+    if out_fp:
+        out_path = os.fspath(out_fp)
+        os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+        df.to_csv(out_path, index=False)
+        logger.info("[takeoff] Wrote materials per-floor CSV: %s (rows=%d)", out_path, len(df))
+    return df

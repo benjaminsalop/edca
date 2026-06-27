@@ -442,10 +442,10 @@ def _filter_columns_sw(df: pd.DataFrame, uls_area_load_kpa: float) -> pd.DataFra
     if filtered.empty:
         logger.debug(
             "[assembly] SW column filter: no columns pass N_dem=%.0f kN "
-            "(uls=%.2f kPa, bay=%.1f×%.1f m, %d storeys); relaxing to pre-SW pool",
+            "(uls=%.2f kPa, bay=%.1f×%.1f m, %d storeys)",
             N_dem, uls_area_load_kpa, span_x, span_y, int(storeys),
         )
-        return df
+        return df.iloc[0:0]
     return filtered
 
 
