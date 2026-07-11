@@ -323,7 +323,7 @@ def _refine_row(row: pd.Series, query: _QueryService, project: _Project,
         except KeyError:
             continue
 
-        span_m = _safe(row.get('demand_span_m'))
+        span_m = _safe(row.get('demand_span_m')) if role == 'primary' else span_y_m
         trib_w = _safe(row.get('demand_trib_width_m'))
         factored = _safe(row.get('demand_factored_load_kpa'))
         line_load = factored * trib_w   # kN/m
@@ -344,8 +344,7 @@ def _refine_row(row: pd.Series, query: _QueryService, project: _Project,
                 continue
 
             # Per-m of beam → per-m² of floor: scale = span / bay_area
-            beam_span = span_m if role == 'primary' else span_y_m
-            scale = beam_span / bay_area   # rough — same as compute_bom logic
+            scale = span_m / bay_area   # rough — same as compute_bom logic
 
             cat_conc_per_m  = _safe(beam_variant.properties.get('concrete_volume'))
             cat_reb_per_m   = _safe(beam_variant.properties.get('rebar_volume'))

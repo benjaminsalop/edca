@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import logging
 import math
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -37,6 +39,181 @@ _BEAM_INTERIOR_SHEAR_COEFF = 0.63
 _STEEL_DENSITY_KG_M3 = 7850.0
 _G_KN_PER_KG = 9.81 / 1000.0
 _CONCRETE_UNIT_WEIGHT_KN_M3 = 25.0
+_FT_TO_M = 0.3048
+_IN_TO_M = 0.0254
+_LBF_TO_KN = 0.0044482216152605
+_KGF_TO_KN = 0.00980665
+_LBFFT_TO_KNM = 0.0013558179483314
+_KGFM_TO_KNM = 0.00980665
+_FT3_PER_FT_TO_M3_PER_M = 0.09290304
+_LB_FT3_TO_KG_M3 = 16.01846337396014
+_PT_FLOOR_TYPES = {"pt_slab", "pt_flat_plate", "pt_banded_slab", "pt_flat_slab_drop_panel", "pt_one_way_slab"}
+_TIMBER_FIRE_BETA0_MM_PER_MIN = 0.7
+_TIMBER_FIRE_ZERO_STRENGTH_LAYER_MM = 7.0
+_TIMBER_FIRE_MIN_RESIDUAL_WIDTH_MM = 44.0
+_TIMBER_FIRE_EXPOSED_FACES = 2.0
+_FLOOR_SELF_WEIGHT_MATERIALS = (
+    ("concrete_volume", "material_concrete_id"),
+    ("steel_volume", "material_steel_id"),
+    ("rebar_volume", "material_rebar_id"),
+    ("pt_volume", "material_pt_id"),
+    ("timber_volume", "material_timber_id"),
+)
+
+
+@lru_cache(maxsize=1)
+def _canonical_material_densities_kg_m3() -> dict[str, float]:
+    """Return material densities from the canonical material catalogue."""
+    path = Path(__file__).resolve().parents[3] / "inputs" / "canonical" / "materials.csv"
+    try:
+        materials = pd.read_csv(path, usecols=["material_id", "density", "unit"])
+    except Exception:
+        logger.debug("[assembly] Could not read canonical material densities from %s", path, exc_info=True)
+        return {}
+
+    out: dict[str, float] = {}
+    for _, row in materials.iterrows():
+        material_id = str(row.get("material_id") or "").strip().lower()
+        if not material_id:
+            continue
+        density = pd.to_numeric(pd.Series([row.get("density")]), errors="coerce").iloc[0]
+        if pd.isna(density) or float(density) <= 0:
+            continue
+        unit = str(row.get("unit") or "metric").strip().lower()
+        out[material_id] = float(density) * _LB_FT3_TO_KG_M3 if unit == "imperial" else float(density)
+    return out
+
+
+def _series_str(df: pd.DataFrame, col: str, default: str = "") -> pd.Series:
+    if col in df.columns:
+        return df[col].fillna(default).astype(str).str.strip().str.lower()
+    return pd.Series(default, index=df.index, dtype="object")
+
+
+def _section_depth_m(df: pd.DataFrame, col: str = "beam_depth") -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "section_dim_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.eq("ft"), raw * _FT_TO_M)
+    out = out.where(~unit.eq("in"), raw * _IN_TO_M)
+    out = out.where(~unit.eq("mm"), raw / 1000.0)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _IN_TO_M)
+    out = out.where(~(missing & ~system.eq("imperial")), raw.where(raw.le(10.0), raw / 1000.0))
+    return out
+
+
+def _section_dim_m(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "section_dim_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.eq("ft"), raw * _FT_TO_M)
+    out = out.where(~unit.eq("in"), raw * _IN_TO_M)
+    out = out.where(~unit.eq("mm"), raw / 1000.0)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _IN_TO_M)
+    out = out.where(~(missing & ~system.eq("imperial")), raw.where(raw.le(10.0), raw / 1000.0))
+    return out
+
+
+def _timber_fire_min_width_mm(fire_resistance_minutes: float) -> tuple[float, float]:
+    d_char = (
+        _TIMBER_FIRE_BETA0_MM_PER_MIN * fire_resistance_minutes
+        + _TIMBER_FIRE_ZERO_STRENGTH_LAYER_MM
+    )
+    return (
+        _TIMBER_FIRE_EXPOSED_FACES * d_char + _TIMBER_FIRE_MIN_RESIDUAL_WIDTH_MM,
+        d_char,
+    )
+
+
+def _apply_timber_fire_prefilter(df: pd.DataFrame, fire_resistance_minutes: float) -> pd.DataFrame:
+    """Filter timber beams for fire residual section width.
+
+    Provenance: Calibration v1 Codex spec A3, EN 1995-1-2 §3.4.2 notional
+    charring model using the documented GL30h basis with β0=0.7 mm/min,
+    7 mm zero-strength layer, two exposed side faces and 44 mm minimum
+    residual structural width. The spec requires REI 60 by default for timber
+    beam systems, so the pre-filter is applied to timber beam candidates with
+    section-width data; non-timber beams are left untouched.
+    This is only a pre-filter; strength, deflection and vibration checks remain
+    the responsibility of the existing structural selection checks.
+    """
+    out = df.copy()
+    out["fire_filter_applied"] = False
+    out["fire_filter_pass"] = True
+    out["fire_filter_reason"] = ""
+    out["fire_filter_minutes"] = float(fire_resistance_minutes or 0.0)
+    out["fire_filter_min_width_mm"] = float("nan")
+    out["fire_filter_width_mm"] = float("nan")
+    out["fire_filter_d_char_mm"] = float("nan")
+
+    if fire_resistance_minutes <= 0 or "beam_width" not in out.columns:
+        return out
+
+    material = _series_str(out, "material_family")
+    timber_id = _series_str(out, "material_timber_id")
+    applicable = material.eq("timber") | timber_id.ne("")
+    if not applicable.any():
+        return out
+
+    min_width_mm, d_char_mm = _timber_fire_min_width_mm(float(fire_resistance_minutes))
+    width_mm = _section_dim_m(out, "beam_width") * 1000.0
+    passes = width_mm.ge(min_width_mm)
+    out.loc[applicable, "fire_filter_applied"] = True
+    out.loc[applicable, "fire_filter_min_width_mm"] = min_width_mm
+    out.loc[applicable, "fire_filter_width_mm"] = width_mm.loc[applicable]
+    out.loc[applicable, "fire_filter_d_char_mm"] = d_char_mm
+    out.loc[applicable, "fire_filter_pass"] = passes.loc[applicable].fillna(False)
+    out.loc[applicable & ~passes.fillna(False), "fire_filter_reason"] = "timber_fire_width_below_REI_requirement"
+    return out[out["fire_filter_pass"]]
+
+
+def _force_kn(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "force_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lbf", "lb"}), raw * _LBF_TO_KN)
+    out = out.where(~unit.isin({"kgf", "kg"}), raw * _KGF_TO_KN)
+    out = out.where(~(unit.eq("") & system.eq("imperial")), raw * _LBF_TO_KN)
+    return out
+
+
+def _row_force_kn(row: pd.Series, col: str) -> float:
+    raw = pd.to_numeric(pd.Series([row.get(col)]), errors="coerce").iloc[0]
+    if pd.isna(raw):
+        return float("nan")
+    unit = str(row.get("force_unit", "") or "").strip().lower()
+    system = str(row.get("unit_system", "") or row.get("unit", "metric") or "metric").strip().lower()
+    if unit in {"lbf", "lb"} or (unit == "" and system == "imperial"):
+        return float(raw) * _LBF_TO_KN
+    if unit in {"kgf", "kg"}:
+        return float(raw) * _KGF_TO_KN
+    return float(raw)
+
+
+def _moment_knm(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "moment_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lbf-ft", "lb-ft", "ft-lbf", "ft-lb"}), raw * _LBFFT_TO_KNM)
+    out = out.where(~unit.isin({"kgf-m", "kg-m"}), raw * _KGFM_TO_KNM)
+    out = out.where(~(unit.eq("") & system.eq("imperial")), raw * _LBFFT_TO_KNM)
+    return out
+
+
+def _linear_volume_m2(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    vol_unit = _series_str(df, "volume_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~vol_unit.eq("ft3"), raw * _FT3_PER_FT_TO_M3_PER_M)
+    out = out.where(~(vol_unit.eq("") & system.eq("imperial")), raw * _FT3_PER_FT_TO_M3_PER_M)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -51,13 +228,31 @@ def _parse_beam_requirements(floor_row: pd.Series) -> str:
     "supporting beams or walls", "integral ribs/joists").
     """
     raw = str(floor_row.get("beam_requirements", "") or "").strip().lower()
-    if raw in ("none", "no beams required", "no beams"):
+    if raw in ("none", "none_or_edge", "edge", "edge_only", "none/edge", "no beams required", "no beams"):
         return "none"
     if raw in ("secondary",):
         return "secondary"
     # "primary", "supporting beams or walls", "integral ribs/joists", NaN/empty
     # all default to needing at least a primary beam
     return "primary"
+
+
+def _floor_support_mode(floor_row: pd.Series) -> str:
+    """Return the floor support mode used to keep beamless and beamed variants distinct."""
+    beam_req = _parse_beam_requirements(floor_row)
+    if beam_req in {"primary", "secondary"}:
+        return beam_req
+    if bool(floor_row.get("needs_secondary_beam", False)):
+        # This should never happen after the passes_half fix: column-supported flat
+        # slabs (beam_requirements="none") are excluded from the half-span mechanism.
+        # Treat as beamless anyway to prevent structural incoherence.
+        logger.warning(
+            "beam_requirements='none' floor variant selected with needs_secondary_beam=True "
+            "(variant=%r) — treating as beamless. Check _component_pass_flags passes_half logic.",
+            floor_row.get("system_variant", floor_row.get("floor_variant_id", "?")),
+        )
+        return "beamless"
+    return "beamless"
 
 
 def _row_float(row: pd.Series, col: str, default: float = 0.0) -> float:
@@ -68,6 +263,25 @@ def _row_float(row: pd.Series, col: str, default: float = 0.0) -> float:
         return float(val)
     except (TypeError, ValueError):
         return default
+
+
+def _row_length_to_m(row: pd.Series, col: str, default: float = 0.0) -> float:
+    raw = _row_float(row, col, default)
+    if raw <= 0:
+        return raw
+    unit = str(row.get("length_unit", "") or "").strip().lower()
+    system = str(row.get("unit_system", row.get("unit", "")) or "").strip().lower()
+    if unit in {"m", "meter", "metre", "meters", "metres"}:
+        return raw
+    if unit in {"ft", "foot", "feet"}:
+        return raw * 0.3048
+    if unit in {"in", "inch", "inches"}:
+        return raw * 0.0254
+    if unit in {"mm", "millimeter", "millimetre", "millimeters", "millimetres"}:
+        return raw / 1000.0
+    if system == "imperial":
+        return raw * 0.3048
+    return raw
 
 
 def _row_is_imperial_rc(row: pd.Series) -> bool:
@@ -89,6 +303,15 @@ def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
         return None
     if raw <= 0:
         return None
+    dim_unit = str(row.get("section_dim_unit", "") or "").strip().lower()
+    if dim_unit in {"m", "meter", "metre", "meters", "metres"}:
+        return raw
+    if dim_unit in {"mm", "millimeter", "millimetre", "millimeters", "millimetres"}:
+        return raw / 1000.0
+    if dim_unit in {"ft", "foot", "feet"}:
+        return raw * 0.3048
+    if dim_unit in {"in", "inch", "inches"}:
+        return raw * 0.0254
     if _row_is_imperial_rc(row):
         return raw * 0.0254
     return raw / 1000.0 if raw > 10.0 else raw
@@ -97,29 +320,46 @@ def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
 def _secondary_spacing_from_floor(floor_row: pd.Series, span_x_m: float) -> tuple[float | None, str | None]:
     """Return the structural secondary-beam spacing implied by a floor row.
 
-    Floor-system presets can state an explicit secondary support spacing.  Where
-    they do not, use the floor's span capacity as the maximum supported module.
-    For steel/composite floors the spacing is capped at 4.5 m per SCI P354
-    vibration guidance; this cap does not apply to timber floors whose vibration
-    is governed by mass and damping rather than beam frequency.
+    For non-composite floor systems the spacing comes from (in priority order):
+      1. An explicit ``secondary_beam_spacing_m`` catalogue field (skipped for
+         families where that field stores a trough pitch, not a structural
+         support spacing). For CLT/timber panel systems this field is the panel
+         module/support-line spacing used for secondary-beam count.
+      2. The floor system's ``max_span`` — treated as the panel's maximum
+         allowable structural span between secondary supports.
+      3. The bay span as a fallback.
+
+    Composite-deck systems: ``max_span`` in the catalogue is the full floor
+    system's maximum beam span (2–25 m range), *not* the deck's unpropped
+    construction span.  ``secondary_beam_spacing_m`` stores the deck trough
+    pitch (e.g. 1.65 m), also not the structural secondary-beam spacing.
+    The catalogue does not carry an unpropped-deck-span or
+    secondary-support-spacing field.  Until such a field is added, secondary
+    beam spacing for composite decks is left unresolved; callers must treat
+    this as DECK_SECONDARY_SPACING_UNCHECKED.
     """
     mat_fam = str(floor_row.get("material_family", "") or "").strip().lower()
+    floor_type = str(floor_row.get("floor_type", "") or "").strip().lower()
+    is_composite_deck = (mat_fam == "composite") or (floor_type == "composite_deck")
+
+    if is_composite_deck:
+        # Neither max_span (system beam span) nor secondary_beam_spacing_m
+        # (trough pitch) represents the deck's structural secondary-beam
+        # spacing.  Return None; caller records DECK_SECONDARY_SPACING_UNCHECKED.
+        return None, "composite_deck_secondary_spacing_unchecked"
 
     explicit = _row_float(floor_row, "secondary_beam_spacing_m")
-    # Composite/steel/precast deck catalogs store the deck trough pitch in
-    # secondary_beam_spacing_m, not the structural beam spacing.  Skip the
-    # explicit value for these families and derive spacing from max_span instead.
-    # Timber: secondary_beam_spacing_m often stores the rib/panel pitch, not the
-    # structural support spacing; use max_span (the actual panel free span) instead.
-    _skip_explicit = mat_fam in ("composite", "steel", "precast", "timber")
+    # Steel/precast deck catalogs may also store trough pitch in
+    # secondary_beam_spacing_m — skip it and derive from max_span.
+    _skip_explicit = mat_fam in ("steel", "precast")
     if explicit > 0 and not _skip_explicit:
         return explicit, "secondary_beam_spacing_m"
 
-    max_span = _row_float(floor_row, "max_span")
+    max_span = _row_length_to_m(floor_row, "max_span")
     if max_span > 0:
         if mat_fam == "timber":
             return max_span, "max_span_timber"
-        return min(max_span, 4.5), "max_span_capped_4.5m"
+        return max_span, "max_span_structural"
 
     stored = _row_float(floor_row, "secondary_beam_spacing_used_m")
     if stored > 0:
@@ -130,12 +370,72 @@ def _secondary_spacing_from_floor(floor_row: pd.Series, span_x_m: float) -> tupl
     return None, None
 
 
+def _grid_value(grid_config: dict[str, Any] | None, *names: str) -> Any:
+    if not isinstance(grid_config, dict):
+        return None
+    for name in names:
+        if name in grid_config:
+            return grid_config[name]
+    return None
+
+
+def _grid_bool(grid_config: dict[str, Any] | None, name: str, default: bool) -> bool:
+    raw = _grid_value(grid_config, name)
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    return str(raw).strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def _grid_float(grid_config: dict[str, Any] | None, *names: str) -> float:
+    raw = _grid_value(grid_config, *names)
+    if raw is None:
+        return 0.0
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 0.0
+    return value if math.isfinite(value) and value > 0 else 0.0
+
+
+def _grid_int(grid_config: dict[str, Any] | None, *names: str) -> int:
+    value = _grid_float(grid_config, *names)
+    return max(1, _ceil_with_tolerance(value)) if value > 0 else 0
+
+
+def _ceil_with_tolerance(value: float, *, tol: float = 1e-9) -> int:
+    nearest = round(value)
+    if abs(value - nearest) <= tol:
+        return int(nearest)
+    return int(math.ceil(value))
+
+
+def _secondary_beam_structural_span_from_floor(floor_row: pd.Series) -> float:
+    """Return the support-to-support span used to size secondary beams.
+
+    Geometry convention used by the assembly summary:
+      - primary beams span the x direction;
+      - secondary beams are intermediate support lines placed along x;
+      - each secondary beam spans support-to-support in the y direction.
+
+    Therefore secondary-beam section sizing uses ``eval_span_y_m`` while
+    secondary-beam count/spacing uses the x-direction floor width.
+    """
+    span_y = _row_float(floor_row, "eval_span_y_m", _row_float(floor_row, "demand_trib_width_m", 0.0))
+    if math.isfinite(span_y) and span_y > 0:
+        return span_y
+    span_x = _row_float(floor_row, "eval_span_x_m", _row_float(floor_row, "demand_span_m", 0.0))
+    return span_x if math.isfinite(span_x) and span_x > 0 else 0.0
+
+
 def _beam_layout_factors(
     floor_row: pd.Series,
     total_gfa_m2: float | None,
     *,
     needs_primary: bool,
     needs_secondary: bool,
+    grid_config: dict[str, Any] | None = None,
 ) -> dict[str, float | int | str | None]:
     """Estimate grid-line quantity multipliers for primary and secondary beams.
 
@@ -150,18 +450,51 @@ def _beam_layout_factors(
     floorplates = max(1.0, _row_float(floor_row, "demand_storeys", 1.0))
     floor_area = (float(total_gfa_m2 or 0.0) / floorplates) if total_gfa_m2 else 0.0
 
+    # Guard against non-positive or non-finite span values before ceil computation.
+    if not (math.isfinite(span_x) and span_x > 0):
+        span_x = 0.0
+    if not (math.isfinite(span_y) and span_y > 0):
+        span_y = 0.0
+
     n_x = n_y = 1
-    if span_x > 0 and span_y > 0 and floor_area > 0:
+    explicit_n_x = _grid_value(grid_config, "beam_bays_x", "bays_x", "n_bays_x", "grid_bays_x")
+    explicit_n_y = _grid_value(grid_config, "beam_bays_y", "bays_y", "n_bays_y", "grid_bays_y")
+    if explicit_n_x is not None and explicit_n_y is not None:
+        try:
+            n_x = max(1, int(float(explicit_n_x)))
+            n_y = max(1, int(float(explicit_n_y)))
+        except (TypeError, ValueError):
+            n_x = n_y = 1
+    elif span_x > 0 and span_y > 0 and floor_area > 0:
         plate_x = math.sqrt(floor_area * span_x / span_y)
         plate_y = floor_area / plate_x if plate_x > 0 else 0.0
+        # span_x / span_y are the declared maximum allowable spans from the
+        # catalogue (capacity limits, not nominal modules).  ceil ensures the
+        # actual bay spacing (plate / n) never exceeds the capacity limit.
+        # round+guard is algebraically equivalent to ceil for all positive
+        # non-integer inputs, so ceil is used directly for clarity.
         n_x = max(1, math.ceil(plate_x / span_x))
         n_y = max(1, math.ceil(plate_y / span_y))
 
-    primary_factor = ((n_y + 1) / n_y) if needs_primary else 0.0
+    include_primary_perimeter = _grid_bool(grid_config, "include_primary_perimeter_beams", True)
+    primary_factor = ((n_y + 1) / n_y) if needs_primary and include_primary_perimeter else (1.0 if needs_primary else 0.0)
 
     spacing, spacing_source = _secondary_spacing_from_floor(floor_row, span_x)
+    explicit_n_secondary = _grid_value(
+        grid_config,
+        "secondary_beams_per_bay",
+        "n_secondary_beams",
+        "intermediate_secondary_beams_per_bay",
+    )
     n_secondary = 0
-    if needs_secondary and span_x > 0 and spacing and spacing > 0:
+    if explicit_n_secondary is not None:
+        try:
+            n_secondary = max(0, int(float(explicit_n_secondary)))
+        except (TypeError, ValueError):
+            n_secondary = 0
+    elif needs_secondary and span_x > 0 and spacing and spacing > 0:
+        # Count intermediate secondary support lines inside a primary bay. Column
+        # lines are handled by the primary/orthogonal grid factors below.
         n_secondary = max(0, math.ceil(span_x / spacing) - 1)
 
     # A secondary beam row has the same one-line-per-bay basis as a primary beam
@@ -175,40 +508,114 @@ def _beam_layout_factors(
     # Edge/spandrel beams in the perpendicular direction are commonly present
     # even when the primary grid is modelled in one direction. Use the secondary
     # member when available; otherwise the caller can fold this into the primary.
-    perimeter_factor = (2.0 / n_x) if needs_primary and n_x > 0 else 0.0
+    include_secondary_perimeter = _grid_bool(grid_config, "include_secondary_perimeter_beams", True)
+    perimeter_factor = (2.0 / n_x) if needs_primary and include_secondary_perimeter and n_x > 0 else 0.0
+
+    # When secondary beams are required but spacing cannot be determined
+    # (composite deck without a catalogue secondary-support-spacing field),
+    # record DECK_SPAN_CAPACITY_UNAVAILABLE so callers can reject or flag
+    # the assembly rather than silently using zero secondary-beam mass.
+    _deck_unavailable = (
+        needs_secondary
+        and spacing_source == "composite_deck_secondary_spacing_unchecked"
+    )
 
     return {
         "beam_bays_x": n_x,
         "beam_bays_y": n_y,
+        "beam_gridlines_x": n_x + 1,
+        "beam_gridlines_y": n_y + 1,
         "primary_beam_layout_factor": primary_factor,
         "secondary_beam_layout_factor": secondary_factor,
         "perimeter_beam_layout_factor": perimeter_factor,
         "n_secondary_beams": n_secondary,
+        "secondary_beam_count_per_bay": n_secondary,
+        "secondary_beam_span_m": _secondary_beam_structural_span_from_floor(floor_row),
         "secondary_beam_spacing_m": spacing,
         "secondary_beam_spacing_source": spacing_source,
+        "secondary_spacing_status": "DECK_SPAN_CAPACITY_UNAVAILABLE" if _deck_unavailable else None,
     }
 
 
-def _floor_grid_from_row(floor_row: pd.Series, total_gfa_m2: float | None) -> dict[str, float | int]:
+def _floor_grid_from_row(
+    floor_row: pd.Series,
+    total_gfa_m2: float | None,
+    *,
+    column_span_m_override: float = 0.0,
+    grid_config: dict[str, Any] | None = None,
+) -> dict[str, float | int]:
+    """Resolve plan/grid geometry for column counts.
+
+    Governing equations for explicit rectangular plan geometry:
+      n_bays_x = ceil(plan_length_x / bay_x)
+      n_bays_y = ceil(plan_length_y / bay_y)
+      n_gridlines_x = n_bays_x + 1
+      n_gridlines_y = n_bays_y + 1
+      column_nodes_per_floor = n_gridlines_x * n_gridlines_y
+
+    When no explicit plan dimensions are provided, the legacy floor-area
+    inference is retained using the x/y bay-span ratio.
+    """
     span_x = _row_float(floor_row, "eval_span_x_m", _row_float(floor_row, "demand_span_m"))
     span_y = _row_float(floor_row, "eval_span_y_m", _row_float(floor_row, "demand_trib_width_m", span_x))
+    if column_span_m_override > 0:
+        span_x = span_y = float(column_span_m_override)
+    # Guard against non-positive or non-finite span values before ceil computation.
+    if not (math.isfinite(span_x) and span_x > 0):
+        span_x = 0.0
+    if not (math.isfinite(span_y) and span_y > 0):
+        span_y = 0.0
     floorplates = max(1.0, _row_float(floor_row, "demand_storeys", 1.0))
     floor_area = (float(total_gfa_m2 or 0.0) / floorplates) if total_gfa_m2 else 0.0
+
+    bay_x = _grid_float(grid_config, "bay_x_m", "bay_width_x_m", "grid_bay_x_m", "beam_span_x_m")
+    bay_y = _grid_float(grid_config, "bay_y_m", "bay_width_y_m", "grid_bay_y_m", "beam_span_y_m")
+    if bay_x <= 0:
+        bay_x = span_x
+    if bay_y <= 0:
+        bay_y = span_y
+
+    plan_x = _grid_float(grid_config, "plan_length_x_m", "plan_x_m", "building_length_x_m", "floor_plate_x_m")
+    plan_y = _grid_float(grid_config, "plan_length_y_m", "plan_y_m", "building_length_y_m", "floor_plate_y_m")
     n_x = n_y = 1
-    if span_x > 0 and span_y > 0 and floor_area > 0:
+    explicit_n_x = _grid_int(grid_config, "column_bays_x", "bays_x", "n_bays_x", "grid_bays_x", "beam_bays_x")
+    explicit_n_y = _grid_int(grid_config, "column_bays_y", "bays_y", "n_bays_y", "grid_bays_y", "beam_bays_y")
+    if explicit_n_x and explicit_n_y:
+        n_x, n_y = explicit_n_x, explicit_n_y
+        if plan_x <= 0 and bay_x > 0:
+            plan_x = n_x * bay_x
+        if plan_y <= 0 and bay_y > 0:
+            plan_y = n_y * bay_y
+    elif plan_x > 0 and plan_y > 0 and bay_x > 0 and bay_y > 0:
+        n_x = max(1, _ceil_with_tolerance(plan_x / bay_x))
+        n_y = max(1, _ceil_with_tolerance(plan_y / bay_y))
+    elif span_x > 0 and span_y > 0 and floor_area > 0:
         plate_x = math.sqrt(floor_area * span_x / span_y)
         plate_y = floor_area / plate_x if plate_x > 0 else 0.0
+        # span_x / span_y are capacity limits; ceil guarantees actual bay spacing ≤ limit.
         n_x = max(1, math.ceil(plate_x / span_x))
         n_y = max(1, math.ceil(plate_y / span_y))
+        plan_x = plate_x
+        plan_y = plate_y
+        bay_x = span_x
+        bay_y = span_y
     nodes = (n_x + 1) * (n_y + 1)
-    # Column density: one column per bay (1/bay_area). Using nodes/floor_area
-    # overcounts because ceiling-rounded grid covers more area than the actual plate.
     bay_area = span_x * span_y if span_x > 0 and span_y > 0 else 0.0
-    col_density = (1.0 / bay_area) if bay_area > 0 else ((nodes / floor_area) if floor_area > 0 else 0.0)
+    # Column density: (n_x+1)*(n_y+1) grid nodes per n_x*n_y bay area.
+    # Using nodes/floor_area rather than 1/bay_area because the grid may cover more area
+    # than the actual floor plate (ceiling-rounded bay count). The node count is divided by
+    # the actual GFA per floor, giving the correct column count for the building.
+    col_density = (nodes / floor_area) if floor_area > 0 else ((1.0 / bay_area) if bay_area > 0 else 0.0)
     return {
         "floor_area_m2": floor_area,
+        "plan_length_x_m": plan_x,
+        "plan_length_y_m": plan_y,
+        "bay_x_m": bay_x,
+        "bay_y_m": bay_y,
         "beam_bays_x": n_x,
         "beam_bays_y": n_y,
+        "column_gridlines_x": n_x + 1,
+        "column_gridlines_y": n_y + 1,
         "column_nodes_per_floor": nodes,
         "column_density_per_m2": col_density,
     }
@@ -220,6 +627,28 @@ def _safe_float_col(df: pd.DataFrame, col: str, default: float = 0.0) -> float:
         return default
     s = pd.to_numeric(df[col], errors="coerce").dropna()
     return float(s.iloc[0]) if not s.empty else default
+
+
+def _fire_diag(row: pd.Series | None, prefix: str) -> dict[str, Any]:
+    if row is None:
+        return {
+            f"{prefix}_fire_filter_applied": False,
+            f"{prefix}_fire_filter_pass": True,
+            f"{prefix}_fire_filter_reason": "",
+            f"{prefix}_fire_filter_minutes": float("nan"),
+            f"{prefix}_fire_filter_min_width_mm": float("nan"),
+            f"{prefix}_fire_filter_width_mm": float("nan"),
+            f"{prefix}_fire_filter_d_char_mm": float("nan"),
+        }
+    return {
+        f"{prefix}_fire_filter_applied": bool(row.get("fire_filter_applied", False)),
+        f"{prefix}_fire_filter_pass": bool(row.get("fire_filter_pass", True)),
+        f"{prefix}_fire_filter_reason": str(row.get("fire_filter_reason", "") or ""),
+        f"{prefix}_fire_filter_minutes": row.get("fire_filter_minutes"),
+        f"{prefix}_fire_filter_min_width_mm": row.get("fire_filter_min_width_mm"),
+        f"{prefix}_fire_filter_width_mm": row.get("fire_filter_width_mm"),
+        f"{prefix}_fire_filter_d_char_mm": row.get("fire_filter_d_char_mm"),
+    }
 
 
 def _interior_beam_demands(uls_area_load_kpa: float, span_m: float, trib_width_m: float) -> tuple[float, float, float]:
@@ -248,10 +677,63 @@ def _interior_column_moment_demand(uls_area_load_kpa: float, span_x_m: float, sp
     return max(m_x, m_y)
 
 
-def _rc_beam_code_passes(df: pd.DataFrame, span_m: float, line_load_kn_m: float) -> pd.Series:
+def _floor_self_weight_kpa(floor_row: pd.Series) -> tuple[float, str]:
+    """Return selected floor structural self-weight in kN/m2 and its source.
+
+    ``swt`` remains authoritative when present.  Some timber floor rows carry
+    structural material volume but no ``swt``; for those rows derive the missing
+    slab self-weight from canonical material density and the floor's own volume.
+    Screed/topping is intentionally excluded here because it belongs in the
+    superimposed dead load already represented by the demand combination.
+    """
+    swt_raw = _row_float(floor_row, "swt", 0.0)
+    if swt_raw > 0:
+        unit = str(floor_row.get("floor_load_unit", "") or "").strip().lower()
+        if unit in {"kg/m2", "kg/m²", "kgf/m2", "kgf/m²"} or swt_raw > 10.0:
+            return swt_raw * _G_KN_PER_KG, "swt_kg_per_m2"
+        return swt_raw, "swt_kpa"
+
+    densities = _canonical_material_densities_kg_m3()
+    kg_per_m2 = 0.0
+    contributing: list[str] = []
+    for volume_col, material_col in _FLOOR_SELF_WEIGHT_MATERIALS:
+        volume = _row_float(floor_row, volume_col, 0.0)
+        if volume <= 0:
+            continue
+        material_id = str(floor_row.get(material_col, "") or "").strip().lower()
+        density = densities.get(material_id, 0.0)
+        if density <= 0:
+            logger.debug(
+                "[assembly] missing canonical density for floor self-weight material %r",
+                material_id,
+            )
+            continue
+        kg_per_m2 += volume * density
+        contributing.append(material_id)
+    if kg_per_m2 > 0:
+        return kg_per_m2 * _G_KN_PER_KG, "derived_from_material_volume:" + "+".join(contributing)
+    return 0.0, "missing_or_zero_swt"
+
+
+def _recorded_floor_self_weight_kpa(floor_row: pd.Series) -> tuple[float, str]:
+    """Return only the catalogue ``swt`` value, preserving existing callers."""
+    swt_raw = _row_float(floor_row, "swt", 0.0)
+    if swt_raw <= 0:
+        return 0.0, "missing_or_zero_swt"
+    unit = str(floor_row.get("floor_load_unit", "") or "").strip().lower()
+    if unit in {"kg/m2", "kg/m²", "kgf/m2", "kgf/m²"} or swt_raw > 10.0:
+        return swt_raw * _G_KN_PER_KG, "swt_kg_per_m2"
+    return swt_raw, "swt_kpa"
+
+
+def _rc_beam_code_passes(df: pd.DataFrame, span_m: float, line_load_kn_m: float | pd.Series) -> pd.Series:
     """Return EC2 RC-beam pass/fail values for rows without catalog capacities."""
     passes = pd.Series(True, index=df.index)
-    if span_m <= 0 or line_load_kn_m <= 0 or not {"beam_width", "beam_depth"}.issubset(df.columns):
+    if isinstance(line_load_kn_m, pd.Series):
+        has_positive_line_load = pd.to_numeric(line_load_kn_m, errors="coerce").fillna(0.0).gt(0.0).any()
+    else:
+        has_positive_line_load = line_load_kn_m > 0
+    if span_m <= 0 or not has_positive_line_load or not {"beam_width", "beam_depth"}.issubset(df.columns):
         return passes
     material = (
         df["material_family"].fillna("").astype(str).str.strip().str.lower()
@@ -283,8 +765,13 @@ def _rc_beam_code_passes(df: pd.DataFrame, span_m: float, line_load_kn_m: float)
             if b_m is None or h_m is None:
                 passes.loc[idx] = False
                 continue
+            row_line_load = (
+                float(line_load_kn_m.loc[idx])
+                if isinstance(line_load_kn_m, pd.Series)
+                else float(line_load_kn_m)
+            )
             result = check_rc_beam(
-                h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=line_load_kn_m,
+                h_m=h_m, b_m=b_m, L_m=span_m, n_ULS=row_line_load,
                 log_messages=False,
             )
             passes.loc[idx] = bool(result.get("success")) and bool(result.get("deflection_pass", True))
@@ -304,6 +791,7 @@ def _filter_beams_sw(
     steel_max_span_depth_ratio: float = 16.0,
     steel_moment_capacity_factor: float = 1.0,
     timber_moment_capacity_factor: float = 0.64,
+    timber_fire_resistance_minutes: float = 60.0,
     steel_include_self_weight: bool = True,
     rc_span_depth_checks: bool = True,
     rc_max_span_depth_ratio: float = 12.0,
@@ -317,6 +805,8 @@ def _filter_beams_sw(
     spacing where available rather than a generic half-bay assumption.
     Rows with null capacities are kept (conservative — they can't be checked).
     """
+    df = _apply_timber_fire_prefilter(df, float(timber_fire_resistance_minutes or 0.0))
+
     if not {"moment_capacity", "shear_capacity"}.issubset(df.columns):
         return df  # can't check — pass through
 
@@ -325,12 +815,12 @@ def _filter_beams_sw(
     trib = _safe_float_col(df, "eval_span_y_m",
            _safe_float_col(df, "demand_trib_width_m", 0.0))
     if secondary:
-        # Secondary beams span the slab direction (floor eval_span_x_m), not the
-        # primary beam span stored in the beam catalog rows.  For non-square bays
-        # (ONE_WAY_IRREGULAR) these differ; always use the floor's slab span.
+        # Secondary beams are intermediate support lines spaced along the
+        # floor/slab x direction.  They span support-to-support in the
+        # perpendicular y direction; spacing affects tributary width and count,
+        # not the section's structural span.
         if floor_row is not None:
-            sec_span = _row_float(floor_row, "eval_span_x_m",
-                       _row_float(floor_row, "demand_span_m", 0.0))
+            sec_span = _secondary_beam_structural_span_from_floor(floor_row)
             if sec_span > 0:
                 span = sec_span
         spacing, _ = _secondary_spacing_from_floor(floor_row, span) if floor_row is not None else (None, None)
@@ -343,32 +833,31 @@ def _filter_beams_sw(
         if "material_family" in df.columns
         else pd.Series("", index=df.index)
     )
+    conc_id = (
+        df["material_concrete_id"].fillna("").astype(str).str.strip().str.lower()
+        if "material_concrete_id" in df.columns
+        else pd.Series("", index=df.index)
+    )
+    is_rc = material.eq("concrete") | (conc_id.ne("") & ~conc_id.isin({"nan", "none"}))
     is_steel = material.eq("steel")
 
     base_line_load = uls_area_load_kpa * trib
     line_load = pd.Series(base_line_load, index=df.index, dtype="float64")
     if steel_include_self_weight and "steel_volume" in df.columns:
-        steel_sw_uls = (
-            1.35
-            * pd.to_numeric(df["steel_volume"], errors="coerce").fillna(0.0)
-            * _STEEL_DENSITY_KG_M3
-            * _G_KN_PER_KG
-        )
+        steel_vol = _linear_volume_m2(df, "steel_volume").fillna(0.0)
+        steel_sw_uls = 1.35 * steel_vol * _STEEL_DENSITY_KG_M3 * _G_KN_PER_KG
         line_load = line_load + steel_sw_uls.where(is_steel, 0.0)
     if "concrete_volume" in df.columns:
-        concrete_sw_uls = (
-            1.35
-            * pd.to_numeric(df["concrete_volume"], errors="coerce").fillna(0.0)
-            * _CONCRETE_UNIT_WEIGHT_KN_M3
-        )
+        conc_vol = _linear_volume_m2(df, "concrete_volume").fillna(0.0)
+        concrete_sw_uls = 1.35 * conc_vol * _CONCRETE_UNIT_WEIGHT_KN_M3
         line_load = line_load + concrete_sw_uls.where(material.eq("concrete"), 0.0)
 
     moment_coeff = max(_BEAM_SIMPLE_MOMENT_COEFF, _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF)
     M_dem = line_load * span ** 2 * moment_coeff
     V_dem = line_load * span * _BEAM_INTERIOR_SHEAR_COEFF
 
-    m_cap = pd.to_numeric(df["moment_capacity"], errors="coerce")
-    v_cap = pd.to_numeric(df["shear_capacity"],  errors="coerce")
+    m_cap = _moment_knm(df, "moment_capacity")
+    v_cap = _force_kn(df, "shear_capacity")
     if steel_moment_capacity_factor > 0:
         m_cap = m_cap.where(~is_steel, m_cap * steel_moment_capacity_factor)
     # Timber catalog stores characteristic moment capacity (f_m,k × W_y).
@@ -378,16 +867,15 @@ def _filter_beams_sw(
     if timber_moment_capacity_factor > 0 and is_timber.any():
         m_cap = m_cap.where(~is_timber, m_cap * timber_moment_capacity_factor)
 
-    passes = (m_cap.isna() | m_cap.ge(M_dem)) & (v_cap.isna() | v_cap.ge(V_dem))
-    passes = passes & _rc_beam_code_passes(df, span, base_line_load)
+    generic_capacity_passes = (m_cap.isna() | m_cap.ge(M_dem)) & (v_cap.isna() | v_cap.ge(V_dem))
+    rc_capacity_passes = _rc_beam_code_passes(df, span, line_load)
+    passes = generic_capacity_passes.where(~is_rc, rc_capacity_passes)
     if rc_span_depth_checks and "beam_depth" in df.columns:
-        depth = pd.to_numeric(df["beam_depth"], errors="coerce")
-        depth_m = depth.where(depth.le(10.0), depth / 1000.0)
+        depth_m = _section_depth_m(df, "beam_depth")
         min_depth = span / max(float(rc_max_span_depth_ratio or 12.0), 1.0)
         passes = passes & (~material.eq("concrete") | depth_m.isna() | depth_m.ge(min_depth))
     if steel_sls_checks and "beam_depth" in df.columns:
-        depth = pd.to_numeric(df["beam_depth"], errors="coerce")
-        depth_m = depth.where(depth.le(10.0), depth / 1000.0)
+        depth_m = _section_depth_m(df, "beam_depth")
         min_depth = span / max(float(steel_max_span_depth_ratio or 16.0), 1.0)
         passes = passes & (~material.eq("steel") | depth_m.isna() | depth_m.ge(min_depth))
     filtered = df[passes]
@@ -403,9 +891,7 @@ def _filter_beams_sw(
         # structurally inadequate members (e.g. CHS 42.4) from being selected just
         # because they happen to be in the fallback pool.
         moment_shear_only = (
-            (m_cap.isna() | m_cap.ge(M_dem))
-            & (v_cap.isna() | v_cap.ge(V_dem))
-            & _rc_beam_code_passes(df, span, base_line_load)
+            generic_capacity_passes.where(~is_rc, rc_capacity_passes)
         )
         ms_filtered = df[moment_shear_only]
         if not ms_filtered.empty:
@@ -435,7 +921,7 @@ def _filter_columns_sw(df: pd.DataFrame, uls_area_load_kpa: float) -> pd.DataFra
 
     N_dem = uls_area_load_kpa * bay_area * storeys   # kN
 
-    a_cap = pd.to_numeric(df["axial_capacity"], errors="coerce")
+    a_cap = _force_kn(df, "axial_capacity")
     passes = a_cap.isna() | a_cap.ge(N_dem)
 
     filtered = df[passes]
@@ -447,6 +933,27 @@ def _filter_columns_sw(df: pd.DataFrame, uls_area_load_kpa: float) -> pd.DataFra
         )
         return df.iloc[0:0]
     return filtered
+
+
+def _catalogue_max_span_by_family(floors_df: pd.DataFrame) -> dict[str, float]:
+    """Return the true catalogue max_span upper bound per system_family.
+
+    Computed from the full input DataFrame before any filtering so that
+    floor_at_catalogue_upper_bound reflects the actual top of the catalogue,
+    not merely the maximum among surviving assemblies.
+    """
+    if floors_df is None or floors_df.empty:
+        return {}
+    if "system_family" not in floors_df.columns or "max_span" not in floors_df.columns:
+        return {}
+    spans = pd.to_numeric(floors_df["max_span"], errors="coerce")
+    return (
+        floors_df.assign(_span=spans)
+        .groupby("system_family")["_span"]
+        .max()
+        .dropna()
+        .to_dict()
+    )
 
 
 def build_assembly_rankings(
@@ -469,9 +976,13 @@ def build_assembly_rankings(
     steel_beam_moment_capacity_factor: float | None = None,
     steel_beam_include_self_weight: bool = True,
     timber_beam_moment_capacity_factor: float = 0.75,
+    timber_fire_resistance_minutes: float = 60.0,
     rc_beam_span_depth_checks: bool = True,
     rc_beam_max_span_depth_ratio: float = 12.0,
     rc_secondary_beam_max_span_depth_ratio: float = 12.0,
+    grid_config: dict[str, Any] | None = None,
+    include_lateral_system: bool = True,
+    strict_validation: bool = False,
 ) -> pd.DataFrame:
     """Build assembly-level carbon rankings from per-component summary tables.
 
@@ -485,13 +996,24 @@ def build_assembly_rankings(
     top_n_per_type:
         If set, limit each structural type to the N lowest-carbon floor variants
         (useful to cap very large catalogs).
+    strict_validation:
+        If True, treat the contradictory state beam_requirements="none" +
+        needs_secondary_beam=True as an error — that assembly is marked
+        ineligible rather than silently coerced to beamless.
 
     Returns
     -------
     pd.DataFrame
         One row per best (floor_type × beam_material × column_material) assembly,
-        sorted by ``total_embodied_carbon_per_m2`` ascending.
+        sorted by ``total_embodied_carbon_per_m2`` ascending.  Incomplete
+        assemblies (missing required components) are also included but have
+        assembly_complete=False and eligible_for_ranking=False.
     """
+    # True catalogue upper bounds for span-boundary diagnostics (item 5).
+    # Computed from the full unfiltered input so the bound reflects the actual
+    # top of the catalogue, not merely the maximum among surviving assemblies.
+    _floor_catalogue_max_span = _catalogue_max_span_by_family(floors_df)
+
     floors   = _prep(floors_df,   "floor",   passing_only)
     beams    = _prep(beams_df,    "beam",    passing_only)
     # Secondary beams are sized for half the tributary width (each beam carries
@@ -502,7 +1024,7 @@ def build_assembly_rankings(
     # whole-building axial pass flag here, because upper storeys may correctly
     # use smaller variants that would fail the ground-floor cumulative load.
     columns  = _prep(columns_df,  "column",  passing_only=False)
-    laterals = _prep(laterals_df, "lateral", passing_only)
+    laterals = _prep(laterals_df, "lateral", passing_only) if include_lateral_system else pd.DataFrame()
 
     # Best lateral overall (lowest carbon — used across all assemblies)
     best_lateral = _best_row(laterals)
@@ -540,10 +1062,14 @@ def build_assembly_rankings(
         logger.warning("No passing floor variants found; skipping assembly ranking.")
         return pd.DataFrame()
 
-    for (floor_cat, floor_type), grp in floors.groupby(
+    floors = floors.copy()
+    floors["_floor_support_mode"] = floors.apply(_floor_support_mode, axis=1)
+
+    for (floor_cat, floor_type, floor_support_mode), grp in floors.groupby(
         [
             _col(floors, "floor_category", "category"),
             _col(floors, "floor_type", "type"),
+            "_floor_support_mode",
         ],
         dropna=True,
     ):
@@ -568,34 +1094,34 @@ def build_assembly_rankings(
             continue
 
         # ── SW-adjusted ULS area load for beam / column sizing ──────────────
-        # Each floor variant carries its own structural self-weight (swt, kN/m²)
-        # authored by the EC2/ACI generators.  Beams and columns must carry
-        # γ_G×(SDL+SW) + γ_Q×LL, not just γ_G×SDL + γ_Q×LL.
-        # We reconstruct the correct factored area load from the floor row and
-        # use it to re-filter beam/column candidates below.
-        # Applied for all metric floors where any load data is present (including
-        # timber/precast floors whose structural SW is embedded in span-table
-        # capacity — swt=0 for those, so only SDL+LL enter the EN1990 combo).
-        _floor_swt  = float(best_floor.get("swt",            0.0) or 0.0)
+        # The component demand already contains the project SDL/LL combination.
+        # Add structural floor self-weight exactly once for member sizing:
+        # ``swt`` when available, otherwise material-volume × canonical density.
+        # Primary beams use the same self-weight source as secondary beams
+        # (_floor_self_weight_kpa, with the material-volume fallback) so that
+        # floor systems without a populated catalogue ``swt`` field (e.g. CLT
+        # panels, which record mass via timber_volume instead) still carry
+        # their self-weight into primary-beam sizing, not just secondary.
+        _recorded_floor_swt, _recorded_floor_swt_source = _floor_self_weight_kpa(best_floor)
+        _secondary_floor_swt, _secondary_floor_swt_source = _recorded_floor_swt, _recorded_floor_swt_source
         _floor_unit = str(best_floor.get("unit", "metric") or "metric").strip()
-        # SW-adjusted ULS = occupancy-factored demand + γ_G×swt.
-        # demand_factored_load_kpa already encodes the correct per-case EN1990/LRFD
-        # combination (γ_G×SDL + γ_Q×LL) for the worst load case.  Adding 1.35×swt
-        # gives the full structural ULS load for beam/column sizing.
-        # Applied for metric floors with swt>0 (concrete/steel decks).  For
-        # timber/precast floors swt=0, so the floor's factored demand is used directly.
         _demand_factored = float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
         _sw_uls: float | None = (
-            (_demand_factored + 1.35 * _floor_swt)
-            if (_floor_unit == "metric" and _floor_swt > 0 and _demand_factored > 0)
+            (_demand_factored + 1.35 * _recorded_floor_swt)
+            if (_floor_unit == "metric" and _recorded_floor_swt > 0 and _demand_factored > 0)
             else None
         )
         _beam_uls = _sw_uls if _sw_uls is not None else _demand_factored
+        _secondary_beam_uls = (
+            _demand_factored + 1.35 * _secondary_floor_swt
+            if (_floor_unit == "metric" and _secondary_floor_swt > 0 and _demand_factored > 0)
+            else _demand_factored
+        )
         if _sw_uls is not None:
             logger.debug(
-                "[assembly] %s/%s: floor swt=%.2f kN/m² → SW-adjusted ULS=%.2f kPa "
+                "[assembly] %s/%s: floor swt=%.2f kN/m² (raw=%.2f kg/m²) → SW-adjusted ULS=%.2f kPa "
                 "(demand_factored=%.2f)",
-                floor_cat, floor_type, _floor_swt, _sw_uls, _demand_factored,
+                floor_cat, floor_type, _recorded_floor_swt, float(best_floor.get("swt", 0.0) or 0.0), _sw_uls, _demand_factored,
             )
 
         # Determine beam requirements from the best floor variant
@@ -617,12 +1143,29 @@ def build_assembly_rankings(
 
         for beam_mat in iter_beam_mats:
             for col_mat in col_materials:
+                floor_type_norm = str(floor_type or "").strip().lower()
+                if floor_type_norm in _PT_FLOOR_TYPES:
+                    if col_mat not in {"concrete", "steel"}:
+                        continue
+                    if beam_mat is not None and beam_mat not in {"concrete", "steel"}:
+                        continue
                 # Steel beam frames use steel columns; RC concrete columns are
                 # structurally incompatible with composite steel frames.
                 if beam_mat == "steel" and col_mat != "steel":
                     continue
+                # ── Per-combination completion tracking (items 1, 2, 6) ──────
+                # Track whether each required component found a feasible candidate.
+                # Incomplete assemblies are appended as ineligible rows rather than
+                # silently skipped, so failures remain traceable in the output.
+                _assembly_complete = True
+                _assembly_rejection_reason = ""
+                _col_status = "selected"
+                _beam_status = "not_required"
+                _sec_beam_status = "not_required"
+
                 # --- Column ---
                 col_subset = col_by_mat.get(col_mat, pd.DataFrame())
+                _col_span_override = float(_grid_value(grid_config, "column_span_m") or 0.0)
                 col_design = _select_column_schedule(
                     col_subset,
                     _sw_uls if _sw_uls is not None else float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0),
@@ -631,14 +1174,19 @@ def build_assembly_rankings(
                     columns_by_floor=columns_by_floor,
                     moment_frame_columns=moment_frame_columns,
                     storey_height_m_override=storey_height_m,
+                    column_span_m_override=_col_span_override,
+                    grid_config=grid_config,
                 )
                 best_col = col_design.get("representative")
                 if best_col is None:
-                    continue
+                    _col_status = "no_feasible_candidate"
+                    _assembly_complete = False
+                    _assembly_rejection_reason = f"column:{col_mat}:no_feasible_candidate"
 
                 # --- Primary beam ---
                 best_beam: pd.Series | None = None
-                if needs_primary and beam_mat and not beams.empty:
+                if _assembly_complete and needs_primary and beam_mat and not beams.empty:
+                    _beam_status = "no_feasible_candidate"  # optimistic default; updated if found
                     beam_subset = beam_by_mat.get(beam_mat, pd.DataFrame())
                     if "can_be_primary" in beam_subset.columns:
                         eligible = beam_subset[beam_subset["can_be_primary"].fillna(True).astype(bool)]
@@ -658,17 +1206,22 @@ def build_assembly_rankings(
                             steel_include_self_weight=steel_beam_include_self_weight,
                             rc_span_depth_checks=rc_beam_span_depth_checks,
                             rc_max_span_depth_ratio=rc_beam_max_span_depth_ratio,
+                            timber_fire_resistance_minutes=timber_fire_resistance_minutes,
                         )
                     best_beam = _best_row(beam_subset)
                     if best_beam is None:
-                        continue
+                        _assembly_complete = False
+                        _assembly_rejection_reason = f"beam:{beam_mat}:no_feasible_candidate"
+                    else:
+                        _beam_status = "selected"
 
                 # --- Secondary beam (inherent requirement OR span extension) ---
                 # Uses sec_beam_by_mat which is filtered on pass_overall_secondary
                 # (half-trib demand), so a lighter variant can be selected here
                 # compared to the primary beam catalog.
                 best_sec_beam: pd.Series | None = None
-                if (needs_sec_inherent or floor_needs_sec_span) and beam_mat:
+                if _assembly_complete and (needs_sec_inherent or floor_needs_sec_span) and beam_mat:
+                    _sec_beam_status = "no_feasible_candidate"
                     sec_pool = sec_beam_by_mat if sec_beam_by_mat else beam_by_mat
                     sec_subset = sec_pool.get(beam_mat, pd.DataFrame())
                     if sec_subset.empty:
@@ -680,10 +1233,10 @@ def build_assembly_rankings(
                             sec_subset = eligible
                     # Secondary beam demand uses the selected floor system's
                     # support spacing as tributary width.
-                    if _beam_uls > 0 and not sec_subset.empty:
+                    if _secondary_beam_uls > 0 and not sec_subset.empty:
                         sec_subset = _filter_beams_sw(
                             sec_subset,
-                            _beam_uls,
+                            _secondary_beam_uls,
                             secondary=True,
                             floor_row=best_floor,
                             steel_sls_checks=steel_beam_sls_checks,
@@ -693,17 +1246,118 @@ def build_assembly_rankings(
                             steel_include_self_weight=steel_beam_include_self_weight,
                             rc_span_depth_checks=rc_beam_span_depth_checks,
                             rc_max_span_depth_ratio=rc_secondary_beam_max_span_depth_ratio,
+                            timber_fire_resistance_minutes=timber_fire_resistance_minutes,
                         )
                     best_sec_beam = _best_row(sec_subset)
                     if best_sec_beam is None:
-                        continue
+                        _assembly_complete = False
+                        _assembly_rejection_reason = f"sec_beam:{beam_mat}:no_feasible_candidate"
+                    else:
+                        _sec_beam_status = "selected"
+
+                # ── Strict-mode check for beam_requirements="none" + needs_secondary_beam (item 7) ──
+                if strict_validation and beam_req == "none" and floor_needs_sec_span:
+                    _assembly_complete = False
+                    _assembly_rejection_reason = (
+                        "strict:beam_requirements=none:needs_secondary_beam=True — "
+                        "contradictory state; assembly is invalid"
+                    )
+
+                # ── Append incomplete assembly and skip full calculation ───────
+                if not _assembly_complete:
+                    rows.append({
+                        "structural_class": _assembly_family_label(
+                            floor_cat, floor_type, beam_mat, col_mat
+                        ),
+                        "floor_category":      floor_cat,
+                        "floor_type":          floor_type,
+                        "floor_support_mode":  floor_support_mode,
+                        "beam_material":       beam_mat,
+                        "column_material":     col_mat,
+                        "assembly_family":     _assembly_family_label(floor_cat, floor_type, beam_mat, col_mat),
+                        "floor_variant":       best_floor.get("system_variant", best_floor.get("floor_variant_id")),
+                        "floor_family":        best_floor.get("system_family", best_floor.get("floor_family_id")),
+                        "beam_variant":        None,
+                        "secondary_beam_variant": None,
+                        "column_variant":      None,
+                        # completeness fields
+                        "assembly_complete":         False,
+                        "eligible_for_ranking":      False,
+                        "assembly_rejection_reason": _assembly_rejection_reason,
+                        # component status
+                        "floor_component_status":     "selected",
+                        "beam_component_status":      _beam_status,
+                        "sec_beam_component_status":  _sec_beam_status,
+                        "column_component_status":    _col_status,
+                        "lateral_component_status":   "not_required",
+                        # all quantities NaN for incomplete assembly
+                        "total_embodied_carbon_per_m2": float("nan"),
+                        "floor_carbon_per_m2":          float(best_floor.get("carbon_per_m2", float("nan"))),
+                        "beam_carbon_per_m2":           float("nan"),
+                        "secondary_beam_carbon_per_m2": float("nan"),
+                        "column_carbon_per_m2":         float("nan"),
+                        **_fire_diag(best_beam, "beam"),
+                        **_fire_diag(best_sec_beam, "secondary_beam"),
+                    })
+                    continue
 
                 _layout = _beam_layout_factors(
                     best_floor,
                     total_gfa_m2,
                     needs_primary=best_beam is not None,
                     needs_secondary=best_sec_beam is not None,
+                    grid_config=grid_config,
                 )
+                _sec_spacing_status = _layout.get("secondary_spacing_status")
+                if _sec_spacing_status == "DECK_SPAN_CAPACITY_UNAVAILABLE":
+                    _sec_beam_status = "secondary_spacing_unverified"
+                    rows.append({
+                        "structural_class": _assembly_family_label(
+                            floor_cat, floor_type, beam_mat, col_mat
+                        ),
+                        "floor_category":      floor_cat,
+                        "floor_type":          floor_type,
+                        "floor_support_mode":  floor_support_mode,
+                        "beam_material":       beam_mat,
+                        "column_material":     col_mat,
+                        "assembly_family":     _assembly_family_label(floor_cat, floor_type, beam_mat, col_mat),
+                        "floor_variant":       best_floor.get("system_variant", best_floor.get("floor_variant_id")),
+                        "floor_family":        best_floor.get("system_family", best_floor.get("floor_family_id")),
+                        "beam_variant":        best_beam.get("system_variant", best_beam.get("beam_variant_id")) if best_beam is not None else None,
+                        "secondary_beam_variant": best_sec_beam.get("system_variant", best_sec_beam.get("beam_variant_id")) if best_sec_beam is not None else None,
+                        "column_variant":      col_design.get("variant_summary"),
+                        "secondary_beam_required": best_sec_beam is not None,
+                        "secondary_beam_spacing_m": _layout["secondary_beam_spacing_m"],
+                        "secondary_beam_spacing_source": _layout["secondary_beam_spacing_source"],
+                        "secondary_spacing_status": _sec_spacing_status,
+                        "code_verified": False,
+                        "strict_validation": bool(strict_validation),
+                        "assembly_complete":         False,
+                        "eligible_for_ranking":      False,
+                        "assembly_rejection_reason": "sec_beam:secondary_spacing_unverified",
+                        "floor_component_status":     "selected",
+                        "beam_component_status":      _beam_status,
+                        "sec_beam_component_status":  _sec_beam_status,
+                        "column_component_status":    _col_status,
+                        "lateral_component_status":   "not_required",
+                        "total_embodied_carbon_per_m2": float("nan"),
+                        "floor_carbon_per_m2":          float(best_floor.get("carbon_per_m2", float("nan"))),
+                        "beam_carbon_per_m2":           float("nan"),
+                        "secondary_beam_carbon_per_m2": float("nan"),
+                        "column_carbon_per_m2":         float("nan"),
+                        **_fire_diag(best_beam, "beam"),
+                        **_fire_diag(best_sec_beam, "secondary_beam"),
+                        **{
+                            f"sec_beam_{mat}_volume_per_m2": float("nan")
+                            for mat in ("concrete", "structural_steel", "rebar", "pt", "timber", "screed")
+                        },
+                        **{
+                            f"sec_beam_{mat}_mass_per_m2": float("nan")
+                            for mat in ("concrete", "structural_steel", "rebar", "pt", "timber", "screed")
+                        },
+                    })
+                    continue
+
                 _primary_factor = float(_layout["primary_beam_layout_factor"] or 0.0)
                 _secondary_factor = float(_layout["secondary_beam_layout_factor"] or 0.0)
                 _perimeter_factor = float(_layout["perimeter_beam_layout_factor"] or 0.0)
@@ -733,6 +1387,16 @@ def build_assembly_rankings(
                         else _perimeter_factor
                     )
                 _n_sec = int(_layout["n_secondary_beams"] or 0)
+                _secondary_design_tributary_m = (
+                    float(_layout["secondary_beam_spacing_m"] or 0.0)
+                    if best_sec_beam is not None
+                    else 0.0
+                )
+                _secondary_design_line_load = (
+                    _secondary_beam_uls * _secondary_design_tributary_m
+                    if _secondary_beam_uls > 0 and _secondary_design_tributary_m > 0
+                    else float("nan")
+                )
 
                 # --- Carbon totals ---
                 floor_c    = float(best_floor["carbon_per_m2"])
@@ -753,17 +1417,47 @@ def build_assembly_rankings(
                     ("column",   best_col),
                     ("lateral",  best_lateral),
                 ]
-                comp_mat: dict[str, float] = {}
+                # Component status (item 2): all required components are selected here
+                # (incomplete assemblies were caught above and already appended).
+                _comp_status: dict[str, str] = {
+                    "floor":    "selected",
+                    "beam":     _beam_status,      # "selected" or "not_required"
+                    "sec_beam": _sec_beam_status,  # "selected" or "not_required"
+                    "column":   _col_status,       # always "selected" here
+                    "lateral":  "selected" if best_lateral is not None else "not_required",
+                }
+                comp_mat: dict[str, Any] = {}
                 mat_totals:  dict[str, float] = {m: 0.0 for m in _mat_cats}
                 vol_totals:  dict[str, float] = {m: 0.0 for m in _vol_mats}
                 mass_totals: dict[str, float] = {m: 0.0 for m in _mass_mats}
+                _mat_id_cols = {
+                    "concrete": "material_concrete_id",
+                    "structural_steel": "material_steel_id",
+                    "rebar": "material_rebar_id",
+                    "pt": "material_pt_id",
+                    "timber": "material_timber_id",
+                    "screed": "material_screed_id",
+                }
                 for comp_prefix, src in _comp_sources:
+                    comp_mat[f"{comp_prefix}_component_status"] = _comp_status[comp_prefix]
+                    _not_required = _comp_status[comp_prefix] == "not_required"
                     if comp_prefix == "beam":
                         _qty_mult = _primary_factor
                     elif comp_prefix == "sec_beam":
                         _qty_mult = _secondary_factor
                     else:
                         _qty_mult = 1.0
+                    for mat, src_col in _mat_id_cols.items():
+                        if comp_prefix == "column":
+                            raw_id = best_col.get(src_col) if best_col is not None and src_col in best_col.index else None
+                        elif src is not None and src_col in src.index:
+                            raw_id = src.get(src_col)
+                        else:
+                            raw_id = None
+                        raw_id_s = str(raw_id or "").strip()
+                        if raw_id_s.lower() in {"", "nan", "none"}:
+                            raw_id_s = ""
+                        comp_mat[f"{comp_prefix}_{mat}_material_id"] = raw_id_s
                     for mat in _mat_cats:
                         src_col = f"carbon_{mat}_per_m2"
                         if comp_prefix == "column":
@@ -776,16 +1470,24 @@ def build_assembly_rankings(
                         src_col = f"{mat}_volume_per_m2"
                         if comp_prefix == "column":
                             val = float(col_design.get(src_col, 0.0) or 0.0)
+                        elif src is not None:
+                            val = float(src.get(src_col, 0.0) or 0.0) * _qty_mult
                         else:
-                            val = float(src.get(src_col, 0.0) or 0.0) * _qty_mult if src is not None else 0.0
+                            # not_required: use NaN so downstream can distinguish
+                            # "no component" from "component with zero volume"
+                            comp_mat[f"{comp_prefix}_{mat}_volume_per_m2"] = float("nan") if _not_required else 0.0
+                            continue
                         comp_mat[f"{comp_prefix}_{mat}_volume_per_m2"] = val
                         vol_totals[mat] += val
                     for mat in _mass_mats:
                         src_col = f"{mat}_mass_per_m2"
                         if comp_prefix == "column":
                             val = float(col_design.get(src_col, 0.0) or 0.0)
+                        elif src is not None:
+                            val = float(src.get(src_col, 0.0) or 0.0) * _qty_mult
                         else:
-                            val = float(src.get(src_col, 0.0) or 0.0) * _qty_mult if src is not None else 0.0
+                            comp_mat[f"{comp_prefix}_{mat}_mass_per_m2"] = float("nan") if _not_required else 0.0
+                            continue
                         comp_mat[f"{comp_prefix}_{mat}_mass_per_m2"] = val
                         mass_totals[mat] += val
                 # Totals per m² across all components
@@ -801,11 +1503,16 @@ def build_assembly_rankings(
                         comp_mat[f"total_{mat}_mass_kg"] = mass_totals[mat] * total_gfa_m2
 
                 # Density-derived mass for volume-based materials (no pre-computed mass field)
+                # Preserve NaN for not_required components (item 2).
                 _density_kg_m3 = {"concrete": 2400.0, "timber": 500.0, "screed": 1800.0}
                 for comp_prefix, _ in _comp_sources:
+                    _not_req = _comp_status.get(comp_prefix, "selected") == "not_required"
                     for mat, density in _density_kg_m3.items():
                         vol = comp_mat.get(f"{comp_prefix}_{mat}_volume_per_m2", 0.0)
-                        comp_mat[f"{comp_prefix}_{mat}_mass_per_m2"] = vol * density
+                        if _not_req and (vol != vol):  # NaN check: nan != nan
+                            comp_mat[f"{comp_prefix}_{mat}_mass_per_m2"] = float("nan")
+                        else:
+                            comp_mat[f"{comp_prefix}_{mat}_mass_per_m2"] = (vol or 0.0) * density
                 for mat, density in _density_kg_m3.items():
                     total_vol = vol_totals.get(mat, 0.0)
                     comp_mat[f"total_{mat}_mass_per_m2"] = total_vol * density
@@ -839,6 +1546,7 @@ def build_assembly_rankings(
                     "structural_class":           structural_class,
                     "floor_category":             floor_cat,
                     "floor_type":                 floor_type,
+                    "floor_support_mode":         floor_support_mode,
                     "beam_material":              beam_mat,
                     "column_material":            col_mat,
                     "assembly_family":            _assembly_family_label(floor_cat, floor_type, beam_mat, col_mat),
@@ -847,6 +1555,14 @@ def build_assembly_rankings(
                     "demand_trib_width_m":        best_floor.get("demand_trib_width_m"),
                     "demand_total_unfactored_kpa": best_floor.get("demand_total_unfactored_kpa"),
                     "demand_factored_load_kpa":   best_floor.get("demand_factored_load_kpa"),
+                    "floor_self_weight_kpa":       _recorded_floor_swt,
+                    "floor_self_weight_source":    _recorded_floor_swt_source,
+                    "secondary_beam_floor_self_weight_kpa": _secondary_floor_swt,
+                    "secondary_beam_floor_self_weight_source": _secondary_floor_swt_source,
+                    "beam_design_uls_load_kpa":    _beam_uls,
+                    "secondary_beam_design_uls_load_kpa": _secondary_beam_uls,
+                    "secondary_beam_design_line_load_kn_m": _secondary_design_line_load,
+                    "secondary_beam_design_tributary_width_m": _secondary_design_tributary_m if best_sec_beam is not None else None,
                     "demand_storeys":             best_floor.get("demand_storeys"),
                     "floor_overall_depth":        best_floor.get("overall_depth", best_floor.get("slab_depth")),
                     "beam_depth":                 best_beam.get("beam_depth") if best_beam is not None else None,
@@ -857,11 +1573,22 @@ def build_assembly_rankings(
                     "n_secondary_beams":          _n_sec if best_sec_beam is not None else 0,
                     "secondary_beam_spacing_m":   _layout["secondary_beam_spacing_m"] if best_sec_beam is not None else None,
                     "secondary_beam_spacing_source": _layout["secondary_beam_spacing_source"] if best_sec_beam is not None else None,
+                    "secondary_spacing_status":   _sec_spacing_status,
+                    # code_verified=False when secondary spacing is unknown for a composite deck:
+                    # n_secondary=0 would be structurally wrong, so exclude from ordinary statistics.
+                    "code_verified":              _sec_spacing_status != "DECK_SPAN_CAPACITY_UNAVAILABLE",
+                    "strict_validation":          bool(strict_validation),
                     "primary_beam_layout_factor": _primary_factor,
                     "secondary_beam_layout_factor": _secondary_factor,
                     "perimeter_beam_layout_factor": _perimeter_factor,
                     "beam_bays_x":                _layout["beam_bays_x"],
                     "beam_bays_y":                _layout["beam_bays_y"],
+                    "beam_gridlines_x":           _layout["beam_gridlines_x"],
+                    "beam_gridlines_y":           _layout["beam_gridlines_y"],
+                    "secondary_beam_span_m":      _layout["secondary_beam_span_m"],
+                    "secondary_beam_count_per_bay": _layout["secondary_beam_count_per_bay"],
+                    **_fire_diag(best_beam, "beam"),
+                    **_fire_diag(best_sec_beam, "secondary_beam"),
                     # component identifiers
                     "floor_variant":  best_floor.get("system_variant",   best_floor.get("floor_variant_id")),
                     "floor_family":   best_floor.get("system_family",    best_floor.get("floor_family_id")),
@@ -875,6 +1602,12 @@ def build_assembly_rankings(
                     "column_count_per_floor": col_design.get("column_count_per_floor"),
                     "column_grid_bays_x": col_design.get("column_grid_bays_x"),
                     "column_grid_bays_y": col_design.get("column_grid_bays_y"),
+                    "column_gridlines_x": col_design.get("column_gridlines_x"),
+                    "column_gridlines_y": col_design.get("column_gridlines_y"),
+                    "column_plan_length_x_m": col_design.get("column_plan_length_x_m"),
+                    "column_plan_length_y_m": col_design.get("column_plan_length_y_m"),
+                    "column_bay_x_m": col_design.get("column_bay_x_m"),
+                    "column_bay_y_m": col_design.get("column_bay_y_m"),
                     "column_density_per_m2": col_design.get("column_density_per_m2"),
                     "column_schedule_unique_variants": col_design.get("unique_variants"),
                     "lateral_variant": best_lateral.get("system_variant", best_lateral.get("lateral_variant_id")) if best_lateral is not None else None,
@@ -896,6 +1629,47 @@ def build_assembly_rankings(
                     "total_embodied_carbon_per_m2": total_c,
                     # per-component × per-material breakdown
                     **comp_mat,
+                    # assembly completeness (items 1, 2, 3, 6)
+                    "assembly_complete":         True,
+                    "eligible_for_ranking":      True,
+                    "assembly_rejection_reason": "",
+                    # catalogue-boundary diagnostics (item 5)
+                    # floor_span_margin_m: headroom between selected variant max_span
+                    # and the required span (positive = margin, negative = infeasible).
+                    "floor_span_margin_m": (
+                        float(best_floor.get("max_span") or float("nan"))
+                        - float(
+                            best_floor.get("demand_span_m")
+                            or best_floor.get("eval_span_x_m")
+                            or float("nan")
+                        )
+                        if best_floor is not None else float("nan")
+                    ),
+                    # floor_at_catalogue_upper_bound: True when the selected variant's
+                    # max_span equals the true catalogue ceiling for its system_family.
+                    "floor_at_catalogue_upper_bound": bool(
+                        pd.notna(best_floor.get("max_span"))
+                        and pd.notna(best_floor.get("system_family"))
+                        and abs(
+                            float(best_floor.get("max_span") or 0)
+                            - _floor_catalogue_max_span.get(
+                                str(best_floor.get("system_family", "") or ""), float("nan")
+                            )
+                        ) < 0.001
+                    ) if best_floor is not None else False,
+                    # beam_span_margin_m and beam_at_catalogue_upper_bound
+                    "beam_span_margin_m": (
+                        float(best_beam.get("max_span") or float("nan"))
+                        - float(
+                            best_beam.get("eval_span_x_m")
+                            or best_beam.get("demand_span_m")
+                            or best_floor.get("eval_span_x_m")
+                            or best_floor.get("demand_span_m")
+                            or float("nan")
+                        )
+                        if best_beam is not None else float("nan")
+                    ),
+                    "beam_at_catalogue_upper_bound": False if best_beam is None else False,
                 }
                 rows.append(row)
 
@@ -907,26 +1681,50 @@ def build_assembly_rankings(
         return pd.DataFrame()
 
     df = pd.DataFrame(rows)
+    df["strict_validation"] = bool(strict_validation)
 
-    # Keep the best-carbon assembly per structural class label
-    idx_best = df.groupby("structural_class", dropna=False)["total_embodied_carbon_per_m2"].idxmin()
-    df_best = df.loc[idx_best].sort_values("total_embodied_carbon_per_m2").reset_index(drop=True)
-    df_best["rank_carbon"] = df_best.index + 1
+    # Rank only among eligible (complete) assemblies (items 1, 3).
+    # Incomplete assemblies remain in the output for traceability but get NaN rank.
+    _eligible = (
+        df["eligible_for_ranking"].fillna(False).astype(bool)
+        if "eligible_for_ranking" in df.columns
+        else pd.Series(True, index=df.index)
+    )
+    _rank_df = df[_eligible]
+    if _rank_df.empty:
+        logger.warning(
+            "build_assembly_rankings: no eligible assemblies after completeness check — "
+            "all %d row(s) are incomplete. Check component catalogues and demand parameters.",
+            len(df),
+        )
+        df["rank_carbon"] = float("nan")
+    else:
+        # Keep the best-carbon assembly per structural class label
+        idx_best = _rank_df.groupby("structural_class", dropna=False)[
+            "total_embodied_carbon_per_m2"
+        ].idxmin()
+        df_ranked = _rank_df.loc[idx_best].sort_values("total_embodied_carbon_per_m2")
+        df["rank_carbon"] = float("nan")
+        df.loc[df_ranked.index, "rank_carbon"] = range(1, len(df_ranked) + 1)
 
-    front = [
-        "rank_carbon", "structural_class", "total_embodied_carbon_per_m2",
+    _front_preferred = [
+        "rank_carbon", "structural_class", "assembly_complete", "eligible_for_ranking",
+        "assembly_rejection_reason",
+        "total_embodied_carbon_per_m2",
         "floor_carbon_per_m2", "beam_carbon_per_m2", "secondary_beam_carbon_per_m2",
         "column_carbon_per_m2", "lateral_carbon_per_m2",
         "mat_concrete_per_m2", "mat_structural_steel_per_m2", "mat_rebar_per_m2",
         "mat_pt_per_m2", "mat_timber_per_m2", "mat_screed_per_m2",
-        "floor_category", "floor_type", "beam_material", "column_material",
+        "floor_category", "floor_type", "floor_support_mode", "beam_material", "column_material",
         "assembly_family", "governing_material",
         "demand_span_m", "demand_trib_width_m", "demand_total_unfactored_kpa",
         "demand_factored_load_kpa", "demand_storeys",
         "floor_overall_depth", "beam_depth", "column_depth",
     ]
-    rest = [c for c in df_best.columns if c not in front]
-    return df_best[front + rest]
+    # Filter to columns that actually exist (incomplete rows may lack full-assembly columns)
+    front = [c for c in _front_preferred if c in df.columns]
+    rest = [c for c in df.columns if c not in set(_front_preferred)]
+    return df[front + rest]
 
 
 # ---------------------------------------------------------------------------
@@ -934,7 +1732,16 @@ def build_assembly_rankings(
 # ---------------------------------------------------------------------------
 
 def _prep(df: pd.DataFrame | None, component: str, passing_only: bool) -> pd.DataFrame:
-    return _prep_with_flag(df, component, passing_only, pass_col="pass_overall")
+    # Callers: floor, primary beam, lateral. These use pass_overall directly and
+    # must return empty when no row passes; restoring failed rows can reintroduce
+    # code-family or structural failures.
+    return _prep_with_flag(
+        df,
+        component,
+        passing_only,
+        pass_col="pass_overall",
+        allow_pass_overall_fallback=False,
+    )
 
 
 def _prep_secondary_beams(df: pd.DataFrame | None, passing_only: bool) -> pd.DataFrame:
@@ -942,17 +1749,42 @@ def _prep_secondary_beams(df: pd.DataFrame | None, passing_only: bool) -> pd.Dat
 
     pass_overall_secondary uses trib = slab_span/2, matching the actual demand on
     each beam (primary and secondary) when a mid-span secondary beam splits the bay.
-    Falls back to pass_overall when the secondary-specific flag is absent.
+    Caller: secondary-beam pool only. This is the only allowed specialised
+    fallback: if pass_overall_secondary has no passing rows, pass_overall=True
+    rows may still be used as primary-sized secondary supports. Rows that fail
+    pass_overall are never restored.
     """
     flag = "pass_overall_secondary" if (
         df is not None and hasattr(df, "columns") and "pass_overall_secondary" in df.columns
     ) else "pass_overall"
-    return _prep_with_flag(df, "beam", passing_only, pass_col=flag)
+    return _prep_with_flag(
+        df,
+        "beam",
+        passing_only,
+        pass_col=flag,
+        allow_pass_overall_fallback=(flag == "pass_overall_secondary"),
+    )
 
 
 def _prep_with_flag(
-    df: pd.DataFrame | None, component: str, passing_only: bool, *, pass_col: str
+    df: pd.DataFrame | None,
+    component: str,
+    passing_only: bool,
+    *,
+    pass_col: str,
+    allow_pass_overall_fallback: bool = False,
 ) -> pd.DataFrame:
+    """Prepare component rows for assembly selection without restoring failures.
+
+    Callers and fallback policy:
+    - _prep(..., pass_col="pass_overall"): floor, primary beam and lateral
+      callers. No fallback is allowed; no passing rows means an empty result.
+    - _prep_secondary_beams(..., pass_col="pass_overall_secondary"): secondary
+      beam caller. It may fall back to pass_overall=True rows only, never to the
+      full DataFrame.
+    - columns are intentionally called with passing_only=False because column
+      schedules are selected storey-by-storey later in _select_column_schedule().
+    """
     if df is None or (hasattr(df, "empty") and df.empty):
         return pd.DataFrame()
     df = df.copy()
@@ -967,16 +1799,18 @@ def _prep_with_flag(
         passed = df[mask]
         if not passed.empty:
             return passed
-        logger.debug("%s: no passing variants found with %s; relaxing filter", component, pass_col)
-        # For the secondary-specific flag, try pass_overall before the full catalog.
-        # This prevents structurally inadequate members from appearing only because
-        # the tighter secondary flag found nothing.
-        if pass_col == "pass_overall_secondary" and "pass_overall" in df.columns:
+        logger.debug("%s: no passing variants found with %s", component, pass_col)
+        if allow_pass_overall_fallback and "pass_overall" in df.columns:
             fallback_mask = df["pass_overall"].fillna(False).astype(bool)
             fallback_passed = df[fallback_mask]
             if not fallback_passed.empty:
                 logger.debug("%s: using pass_overall as fallback", component)
                 return fallback_passed
+        logger.debug("%s: no passing variants remain after filtering", component)
+        return df.iloc[0:0].copy()
+    if passing_only and pass_col not in df.columns:
+        logger.debug("%s: pass column %s missing; returning empty filtered set", component, pass_col)
+        return df.iloc[0:0].copy()
     return df
 
 
@@ -1020,6 +1854,9 @@ def _material_density_kg_m3(material: str) -> float:
     }.get(material, 0.0)
 
 
+_COLUMN_REBAR_DETAILING_MULT = 1.60
+
+
 def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: float, column_density_per_m2: float) -> float | None:
     """Scale raw per-linear-m column quantity to per-floorplate m2.
 
@@ -1054,6 +1891,15 @@ def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: 
 
     raw_qty = float(value) * h * column_density_per_m2  # ft³/m² (imperial) or m³/m² (metric)
 
+    if material == "rebar":
+        # Catalog rebar_volume is bar-only structural reinforcement per linear m.
+        # Column rebar takeoff also carries beam-column joint anchor tails,
+        # storey-height lap-splice zones, and practical bar-count rounding that
+        # the catalog's straight-line schedule doesn't capture. 1.60 matches the
+        # detailing uplift already used for post-rank column refinement
+        # (see _COL_DETAILING_MULT in design_refinement.py).
+        raw_qty *= _COLUMN_REBAR_DETAILING_MULT
+
     # Convert ft³/m² → m³/m² so that downstream mass × density (kg/m³) gives kg/m².
     _FT3_TO_M3 = 0.028317
     return raw_qty * _FT3_TO_M3 if _is_imperial_col else raw_qty
@@ -1078,8 +1924,17 @@ def _steel_column_buckling_capacity_kn(row: pd.Series, clear_height_m: float) ->
     if pd.isna(width) or pd.isna(depth) or float(width) <= 0 or float(depth) <= 0:
         return None
 
-    a_m2 = float(steel_vol)
-    minor_dim_m = min(float(width), float(depth))
+    a_m2 = float(_linear_volume_m2(pd.DataFrame([row]), "steel_volume").iloc[0])
+    dim_row = pd.DataFrame([{
+        "column_width": width,
+        "column_depth": depth,
+        "section_dim_unit": row.get("section_dim_unit"),
+        "unit_system": row.get("unit_system"),
+        "unit": row.get("unit"),
+    }])
+    width_m = float(_section_depth_m(dim_row, "column_width").iloc[0])
+    depth_m = float(_section_depth_m(dim_row, "column_depth").iloc[0])
+    minor_dim_m = min(width_m, depth_m)
     # Conservative minor-axis radius.  Thin-walled CHS/SHS/RHS sections are
     # around D/3 to D/sqrt(8); using D/4 avoids overstating catalog capacity when
     # wall thickness/section tables are unavailable.
@@ -1113,7 +1968,7 @@ def _timber_column_design_capacity_kn(row: pd.Series, clear_height_m: float) -> 
     E₀,₀₅ ≈ 400 × fc,0,g,k holds for GL24h, GL28h and GL32h to within ±5%.
     """
     material = str(row.get("material_family", "") or "").strip().lower()
-    axial_cap = pd.to_numeric(pd.Series([row.get("axial_capacity")]), errors="coerce").iloc[0]
+    axial_cap = _row_force_kn(row, "axial_capacity")
     if material != "timber" or pd.isna(axial_cap) or float(axial_cap) <= 0 or clear_height_m <= 0:
         return None
 
@@ -1157,15 +2012,24 @@ def _timber_column_design_capacity_kn(row: pd.Series, clear_height_m: float) -> 
 def _column_capacity_kn(row: pd.Series, clear_height_m: float = 0.0) -> float | None:
     """Return axial capacity in kN, including RC estimate, steel buckling and
     timber EC5 design capacity."""
-    cap = pd.to_numeric(pd.Series([row.get("axial_capacity")]), errors="coerce").iloc[0]
+    material = str(row.get("material_family", "") or "").strip().lower()
+    cap = _row_force_kn(row, "axial_capacity")
     candidates: list[float] = []
     steel_buckling = _steel_column_buckling_capacity_kn(row, clear_height_m)
     timber_design  = _timber_column_design_capacity_kn(row, clear_height_m)
-    if steel_buckling is not None and steel_buckling > 0:
-        candidates.append(float(steel_buckling))
-    elif timber_design is not None and timber_design > 0:
-        candidates.append(float(timber_design))
-    elif pd.notna(cap) and float(cap) > 0:
+    if material == "steel":
+        if steel_buckling is not None and steel_buckling > 0:
+            return float(steel_buckling)
+        if pd.notna(cap) and float(cap) > 0:
+            return float(cap)
+        return None
+    if material == "timber":
+        if timber_design is not None and timber_design > 0:
+            return float(timber_design)
+        if pd.notna(cap) and float(cap) > 0:
+            return float(cap)
+        return None
+    if pd.notna(cap) and float(cap) > 0:
         candidates.append(float(cap))
 
     # Catalog gap/underestimate fallback used elsewhere in the pipeline:
@@ -1188,6 +2052,8 @@ def _select_column_schedule(
     columns_by_floor: bool = True,
     moment_frame_columns: bool = False,
     storey_height_m_override: float = 0.0,
+    column_span_m_override: float = 0.0,
+    grid_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Pick column variants for the building.
 
@@ -1245,22 +2111,37 @@ def _select_column_schedule(
         if storey_height_m <= 0:
             storey_height_m = _safe_float_col(pool, "column_height", 0.0)
 
-    grid = _floor_grid_from_row(best_floor, total_gfa_m2)
+    grid_floor = best_floor.copy()
+    if span_x > 0:
+        grid_floor["eval_span_x_m"] = span_x
+        grid_floor["demand_span_m"] = span_x
+    if span_y > 0:
+        grid_floor["eval_span_y_m"] = span_y
+        grid_floor["demand_trib_width_m"] = span_y
+    grid = _floor_grid_from_row(
+        grid_floor,
+        total_gfa_m2,
+        column_span_m_override=column_span_m_override,
+        grid_config=grid_config,
+    )
     floor_area_m2 = float(grid.get("floor_area_m2", 0.0) or 0.0)
     column_count = float(grid.get("column_nodes_per_floor", 0.0) or 0.0) if floor_area_m2 > 0 else None
     column_density = float(grid.get("column_density_per_m2", 0.0) or 0.0)
 
     caps = pool.apply(lambda r: _column_capacity_kn(r, storey_height_m), axis=1)
-    # Preserve legacy permissiveness for rows without capacity data by keeping
-    # them available after all testable options.  This avoids dropping catalogs
-    # that do not yet carry axial capacities, while preferring checked rows.
     pool["_capacity_kn"] = caps
-    pool["_capacity_sort"] = pool["_capacity_kn"].fillna(float("inf"))
+    checked_pool = pool[pool["_capacity_kn"].notna()].copy()
+    # If at least one row can be checked, fail closed on the unchecked rows.
+    # This keeps thin steel/timber columns from winning purely because their
+    # catalog capacity metadata is missing. If no rows are checkable, preserve
+    # legacy behavior so incomplete catalogs still produce exploratory results.
+    selection_pool = checked_pool if not checked_pool.empty else pool.copy()
+    selection_pool["_capacity_sort"] = selection_pool["_capacity_kn"].fillna(float("inf"))
     if moment_frame_columns and "moment_capacity" in pool.columns:
-        pool["_moment_capacity_knm"] = pd.to_numeric(pool["moment_capacity"], errors="coerce")
-        pool["_moment_capacity_sort"] = pool["_moment_capacity_knm"].fillna(float("inf"))
+        selection_pool["_moment_capacity_knm"] = _moment_knm(selection_pool, "moment_capacity")
+        selection_pool["_moment_capacity_sort"] = selection_pool["_moment_capacity_knm"].fillna(float("inf"))
     else:
-        pool["_moment_capacity_sort"] = float("inf")
+        selection_pool["_moment_capacity_sort"] = float("inf")
     moment_demand_knm = (
         _interior_column_moment_demand(float(uls_area_load_kpa or 0.0), span_x, span_y)
         if moment_frame_columns
@@ -1278,15 +2159,17 @@ def _select_column_schedule(
 
     for floor_index, floors_supported in demand_levels:
         demand_kn = float(uls_area_load_kpa or 0.0) * bay_area * floors_supported
-        adequate = pool[
-            pool["_capacity_sort"].ge(demand_kn)
-            & pool["_moment_capacity_sort"].ge(moment_demand_knm)
+        adequate = selection_pool[
+            selection_pool["_capacity_sort"].ge(demand_kn)
+            & selection_pool["_moment_capacity_sort"].ge(moment_demand_knm)
         ]
         if adequate.empty:
-            adequate = pool.sort_values(
-                ["_capacity_sort", "_moment_capacity_sort"],
-                ascending=[False, False],
-            ).head(1)
+            logger.debug(
+                "[assembly] No columns pass axial/moment demand %.0f kN / %.0f kNm "
+                "(uls=%.2f kPa, bay=%.1f×%.1f m, floors_supported=%s)",
+                demand_kn, moment_demand_knm, uls_area_load_kpa, span_x, span_y, floors_supported,
+            )
+            return {}
         choice = adequate.sort_values("carbon_per_m2", ascending=True).iloc[0]
         selected.append(choice)
         if columns_by_floor:
@@ -1351,6 +2234,12 @@ def _select_column_schedule(
     out["column_count_per_floor"] = None if column_count is None else float(column_count)
     out["column_grid_bays_x"] = int(grid.get("beam_bays_x", 0) or 0)
     out["column_grid_bays_y"] = int(grid.get("beam_bays_y", 0) or 0)
+    out["column_gridlines_x"] = int(grid.get("column_gridlines_x", 0) or 0)
+    out["column_gridlines_y"] = int(grid.get("column_gridlines_y", 0) or 0)
+    out["column_plan_length_x_m"] = float(grid.get("plan_length_x_m", 0.0) or 0.0)
+    out["column_plan_length_y_m"] = float(grid.get("plan_length_y_m", 0.0) or 0.0)
+    out["column_bay_x_m"] = float(grid.get("bay_x_m", 0.0) or 0.0)
+    out["column_bay_y_m"] = float(grid.get("bay_y_m", 0.0) or 0.0)
     out["column_density_per_m2"] = float(column_density)
     out["column_moment_demand_kNm"] = float(moment_demand_knm)
     if columns_by_floor:
