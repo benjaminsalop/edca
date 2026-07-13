@@ -1,78 +1,67 @@
 # Continuation checkpoint
 
-**Resume from commit:** `2d1fd7d` plus this checkpoint commit. No code changes this sub-pass —
-root cause for the floor_concrete_mass lead is now definitively isolated, but the fix requires
-catalog data correction, not code, and real EC2 capacity data is needed before touching it.
+**Resume from commit:** `718bf94` plus this checkpoint commit. No code changes this sub-pass —
+scoped the blast radius of the catalogue capacity defect found last sub-pass; it is much larger
+than originally flagged and is now the single highest-leverage remaining item.
 
-## floor_concrete_mass (W01, W33, W53) — ROOT CAUSE FOUND: corrupted catalogue data, not the
-## span bug suspected at the last checkpoint
+## HIGHEST PRIORITY: EC concrete floor catalogue LL/SDL rating cap — affects a 6-row cluster plus
+## 4 more scattered rows, not just the 3 originally flagged
 
-The span-sourcing bug is real (`demand_span_m` does read 6.6 for two-way slab candidates at every
-span variant, confirmed) but is **not causally responsible** for the observed error —
-`pass_span=True` even against the wrong (6.6m) demand, because `max_span` for every candidate depth
-comfortably exceeds 6.6m anyway. The actual reason candidates fail is `pass_total_load=False`, and
-that failure is **structural to the catalogue data**, not a code logic defect:
+Ran the requested cross-family check. Result: `ec_cip_flatplate`, `ec_cip_dropflat`, and
+`ec_pt_flatplate` do NOT show the same non-monotonic/scrambled pattern as `ec_cip_twoway` (their
+`ll`/`sdl` are internally consistent — constant across all depths within each family, a plausible
+rating-class convention). But **all of them are capped at a maximum rated LL of 3.0-4.0 kPa**
+(`ll` = 305.91 or 407.89 kg/m² = 3.0/4.0 kPa), while the Assembly_EC/Laboratory_EC occupancy used
+throughout Warneford demands **5.0 kPa**. So `pass_total_load` fails for every EC poured-concrete
+floor candidate regardless of depth, across ALL of: `ec_cip_flatplate`, `ec_cip_dropflat`,
+`ec_cip_twoway`, `ec_pt_flatplate`. `ec_cip_twoway` additionally has genuinely scrambled/duplicated
+values, but that's a secondary issue on top of the shared rating-cap problem.
 
-```
-inputs/canonical/floor_variants.csv, floor_variant_id starting "ec_cip_twoway":
-slab_depth  max_span  ll (kg/m²)  sdl (kg/m²)
-0.180       6.9       407.89      203.94
-0.200       7.5       254.93      101.97   <- LOWER than 180mm despite being thicker
-0.225       9.0       305.91      152.96
-0.250       9.4       305.91      152.96   <- identical to 225mm
-0.275      10.4       407.89      203.94   <- identical to 180mm
-0.300      11.4       407.89      203.94   <- identical to 275mm
-```
+**Scoped the real impact**: grouped Warneford observations by `design_option` for the RC/PT slab
+family. Found `design_option == "2Way RC Slab 6.6x9.0"` is now **entirely out-of-band across all 6
+of its components** (W53 floor_slab +11.1%, W54 floor_rebar -23.3%, W55 primary_beam +20.0%, W56
+beam_rebar +36.4%, W57 column +11.0%, W58 column_rebar +10.0%) — the floor depth/capacity selection
+cascades into every downstream quantity for that design option since floor self-weight and
+tributary demand feed beam/column sizing. Plus W33 (2-way, 7.5m, floor_slab +25.0%), W60 (PT, 9.0m,
+floor_rebar -28.7%), W62/W63 (PT, 9.0m, column/column_rebar +11.0%/+10.0%) elsewhere. **That's 10
+observations potentially explained by one root cause** — by far the highest-leverage item
+remaining in this whole exercise, well above `beam_steel_mass`'s 5 rows.
 
-`ll` (rated live-load capacity) is **non-monotonic with depth** and has duplicated values across
-different depths (225mm==250mm, 275mm==300mm==180mm). This is corrupted/mis-assigned catalogue
-data, not a bug in the selection logic — no code fix can correct it. Even the thickest available
-option (300mm, 4.0 kPa rated LL) is below the 5.0 kPa Assembly/Laboratory occupancy demand, so
-`pass_total_load` is `False` for every candidate at every depth, and the model falls back to some
-non-obviously-principled default (250mm) rather than a properly ranked "closest to adequate" choice.
+Note: W57, W58, W62, W63 are only marginally outside the band (10.0%-11.0%, i.e. within
+0.005-1.0 percentage points of passing) — these may resolve automatically as a side effect of
+fixing the floor capacity issue without needing separate attention.
 
-**Do not attempt to hand-correct these ll/sdl values without authoritative EC2 two-way slab
-capacity tables** — fabricating replacement numbers here would be exactly the kind of unverified
-catalogue edit this session has consistently avoided (see the glulam column catalogue decision).
-This is a genuine, well-evidenced, documented catalogue defect requiring real source data, not a
-same-session fix. Recommend: (a) source real EC2 two-way slab span/depth/capacity tables (a
-websearch attempt, similar to how UK UB beam Ixx values were sourced earlier this session, may be
-tractable — check `steelforlifebluebook.co.uk`-equivalent EC2 concrete design references), or (b)
-flag to the user that this needs manual catalogue engineer review, since it affects potentially
-more than just `ec_cip_twoway` (the same generation process may have corrupted other EC concrete
-floor family depth series — spot-check `ec_cip_flatplate` similarly before assuming this is isolated
-to two-way slabs specifically, since W01 (RC Flat Slab) shows the same symptom).
+**Still not fixed, and should not be fixed without real source data**: this needs either (a)
+authoritative EC2 two-way/flat-slab span-depth-capacity tables to correct the catalogue `ll`/`sdl`
+values (attempted no websearch yet this sub-pass — unlike the UK UB steel Ixx values sourced
+earlier this session, RC slab capacity depends on reinforcement ratio/concrete grade/EC2 partial
+factors, not a single universal published number, so a naive websearch is less likely to produce a
+directly-usable, verifiable number — evaluate carefully before trusting any source found), or (b)
+implementing an actual EC2 two-way/flat-slab moment-capacity code-check analogous to the existing
+`_rc_beam_code_check_rows` for beams (searched for an equivalent RC slab code-check function this
+sub-pass — none exists; floor slab selection relies entirely on the static catalogue `ll`/`sdl`
+fields with no dynamic calculation). Option (b) is more defensible (a real code check beats
+corrected-but-still-static catalogue numbers) but is a substantially larger implementation than
+anything attempted so far this session.
 
-**Exact next step if resuming this thread:** run the same non-monotonicity check against
-`ec_cip_flatplate_*` (implicated by W01) and any other EC concrete floor family with multiple depth
-variants, to scope how widespread this catalogue defect is before deciding whether/how to fix it.
+**Recommendation for whoever resumes this:** given the leverage (10 rows) versus the effort (a
+real engineering feature, not a quick fix), this is worth dedicating a full focused pass to rather
+than treating as one more item in the family sweep. Do not attempt a partial/rushed version.
 
-```
-cd /Users/benjaminsalop/Desktop/Oxford/Research/edca
-python3 -c "
-import pandas as pd
-df = pd.read_csv('inputs/canonical/floor_variants.csv', low_memory=False)
-for prefix in ['ec_cip_flatplate','ec_cip_dropflat','ec_pt_flatplate']:
-    sub = df[df.floor_variant_id.str.contains('^'+prefix, na=False, regex=True)].drop_duplicates(subset=['slab_depth'])
-    print(prefix)
-    print(sub[['floor_variant_id','slab_depth','max_span','ll','sdl']].sort_values('slab_depth').to_string(index=False))
-    print()
-"
-```
+## Items 1, 2 — unchanged, complete/evidence-exhausted.
 
-## Items 1, 2 — unchanged, complete/evidence-exhausted (see commits 84c8be5, 8c69fb9).
-
-## Item 3 (family sweep) — floor_concrete_mass root-caused (catalogue defect, not fixed this
-session — see above). `beam_steel_mass` (5 rows) still has the untested point-load-vs-UDL
-hypothesis for W18/W21/W49. `floor_rebar_mass` (4 rows) not investigated further. Remaining
-families (`beam_rebar_mass`, `column_concrete_mass`, `column_rebar_mass`, `beam_concrete_mass`,
-`beam_timber_mass`) not yet triaged in detail.
+## Item 3 (family sweep) — floor_concrete_mass fully root-caused and scope-quantified (see above,
+not fixed). `beam_steel_mass` point-load-vs-UDL hypothesis still untested. `floor_rebar_mass`,
+`beam_rebar_mass`, `column_concrete_mass`, `column_rebar_mass`, `beam_concrete_mass`,
+`beam_timber_mass` not triaged in detail (note several of these families' remaining out-of-band
+rows, e.g. W54/W56/W58/W60/W62/W63, ARE the same 2Way-9.0m / PT-9.0m cluster just identified above
+-- re-run the triage query after any floor-capacity fix lands, since fixing that one thing will
+likely clear most of these other "families" too without separate work).
 
 ## Item 4 (secondary-beam residual) — unchanged, deflection ruled out, full reconstruction table
 not assembled.
 
-## Item 5 — all 8 manifests fresh as of commit `84c8be5`. 232 tests pass. No code changes this
-sub-pass so freshness/test status is unchanged.
+## Item 5 — all 8 manifests fresh as of commit `84c8be5`. 232 tests pass. No changes this sub-pass.
 
 ## Metrics (unchanged since commit `8c69fb9`)
 
