@@ -1,75 +1,81 @@
 # Continuation checkpoint
 
-**Resume from commit:** (pending — see bottom of this file for the exact commit hash once this
-checkpoint is committed). Working tree is clean; the last code state on disk matches commit
-`235ee03` (steel-column per-assembly standardization from `5256fba` is live; the cross-floor-option
-attempt described below was implemented, found to regress results, and reverted via `git checkout --`
-before commit, so it does NOT appear in the diff).
+**Resume from commit:** `84c8be5` (steel-column fix, properly scoped, verified working) plus this
+checkpoint commit. A background rerun of ucsb/hawkins/mka/kumar/zeitz was launched to confirm the
+steel-column fix doesn't regress those case studies' own steel-column observations (none currently
+in the comparable set, but MKA/Kumar have steel-frame design options explored in their manifests) —
+check `outputs/final_runs/<case>.log` timestamps; if that finished, verify no MKA/Kumar/UCSB/Hawkins
+metrics changed unexpectedly before trusting the table below.
 
-## This sub-pass: two real findings, one implemented+reverted, one implemented+working
+## Item 1 (steel columns) — COMPLETE
 
-### 1. Primary-beam deflection — CONCLUSIVELY RULED OUT (resolves the ambiguity from the last checkpoint)
+All 6 Warneford steel-column observations (W20, W23, W48, W51, W68, W71) are now in the -20%/+10%
+band. Root cause: steel frames are conventionally reused unchanged across floor-infill options
+being compared (same steel frame, different floor systems), so the column schedule should be sized
+for the worst-case ULS load among steel-compatible floor options (precast/composite/timber material
+families only — explicitly excluding poured-in-place `material_family=="concrete"` floors, which
+the code's exploratory cross-product also technically pairs with steel beams but which are not real
+design options). Implemented in `edca_code/scripts/core/assembly_summary.py`
+(`build_assembly_rankings`, pre-pass computing `_max_sw_uls_steel_floors`, applied in the column
+selection call when `col_mat == "steel"`). See commit `84c8be5` for full detail, including the
+first (over-broad, regressive) attempt in `f6913e9` that this corrects.
 
-Recomputed the 5-row `beam_steel_mass` deflection table (W18, W21, W49, W66, W69) under both
-missing conventions:
-- **Live-load-only, L/360**: all 5 pass comfortably (33%-53% utilization).
-- **Total-load, L/240**: all 5 pass comfortably (69%-85% utilization).
+## Item 2 (timber columns) — CONFIRMED still open, no further lever available this session
 
-Only the non-standard "total-load, L/360" convention tried at the last checkpoint showed failures,
-and that isn't a real code combination (L/360 is paired with live-load-only; total-load uses
-L/240-L/250). **Deflection is not the cause for primary beams, matching the earlier secondary-beam
-finding.** Do not revisit this specific hypothesis again without new evidence.
+Checked whether the same cross-floor-option approach could help W27/W75: `klh_floor_5s_120mm_tl_9`
+(CLT, `material_family=="timber"`) is the ONLY timber-family floor system at each Warneford span —
+there is no heavier timber-family sibling floor to borrow a worse-case demand from, so this lever
+is structurally unavailable for timber (unlike steel, which had hollowcore+CLT+composite as
+siblings). Reference-implied section mass (~137 kg/m average) remains ~5x the heaviest structurally
+plausible standardized member. Real cause (count, built-up/paired members, or a different
+structural system) still not identifiable from available source material. Do not re-attempt
+cross-floor-option standardization for timber without new evidence — this has now been checked and
+ruled out, not just skipped.
 
-**9.0m over-predictions (W66, W69) remain explained by genuine catalogue-step discretization**
-(confirmed last sub-pass: the next-lighter UB fails moment demand by a small margin, forcing the
-jump to the next size, which then has only ~1.6% spare capacity) — Category B, no further action.
+## Item 3 (Warneford family sweep) — still in progress, only beam_steel_mass triaged
 
-**6.6/7.5m under-predictions (W18 -24.7%, W21 -26.0%, W49 -39.5%) remain UNEXPLAINED.** Deflection
-ruled out. Next hypothesis to test (not yet started): primary beams supporting several secondary-
-beam reactions experience point loads, not a uniform line load; the model's UDL-equivalent moment
-coefficient (`_BEAM_SIMPLE_MOMENT_COEFF = 1/8`, see `edca_code/scripts/core/assembly_summary.py`
-line ~36) may understate demand relative to a point-load treatment. Quantify: for W18, recompute
-`M_dem` using a point-load formula (secondary beams reacting at their actual spacing onto the
-primary beam) instead of `w×L²/8`, and check whether the resulting demand forces the same
-catalogue-step jump needed to reach the reference mass (163t needed vs 122.73t predicted → need a
-demand increase of roughly 33%). Do this by hand for 2-3 rows before touching code.
+From the last checkpoint: `beam_steel_mass` (5 rows) — 9.0m over-predictions explained by catalogue
+discretization (Category B, done); 6.6/7.5m under-predictions (W18, W21, W49) have deflection ruled
+out (see item 4 below), next untested hypothesis is point-load-vs-UDL moment coefficient
+(`_BEAM_SIMPLE_MOMENT_COEFF` in assembly_summary.py) — quantify by hand for 1-2 rows before coding.
 
-### 2. Steel-column cross-floor-option standardization — REAL HYPOTHESIS, IMPLEMENTED, REGRESSED, REVERTED
+**Not yet triaged:** `floor_rebar_mass` (4 rows, signs disagree, no single-multiplier fix possible —
+see prior checkpoint), `floor_concrete_mass` (3), `beam_rebar_mass` (2), `column_concrete_mass` (2,
+likely already small/near-band from earlier cycles — verify against current table before spending
+time), `column_rebar_mass` (2), `beam_concrete_mass` (1), `beam_timber_mass` (1). Re-run the triage
+query below against the now-updated table (steel columns moved out of `out_of_band_open` into
+`in_band`, so the family counts will have shifted) before picking the next family.
 
-Hand-verified (correctly) that if the Steel-with-CLT column design reused the SAME section as
-Steel-with-Hollowcore's (already-standardized) column at the same span, all three remaining
-out-of-band steel-column rows (W23, W51, W71) would land in-band (-18.8%, -7.3%, -5.1%).
+```
+cd /Users/benjaminsalop/Desktop/Oxford/Research/edca
+python3 -c "
+import pandas as pd
+df = pd.read_csv('outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/final_corrected_observation_table.csv')
+sub = df[(df.case_study=='Warneford') & (df.corrected_status_category=='out_of_band_open')]
+print(sub['edca_field'].value_counts())
+"
+```
 
-**Implementation attempt (now reverted) was too broadly scoped.** Added a pre-pass in
-`build_assembly_rankings()` (before the main `floors.groupby(...)` loop) computing the max
-SW-adjusted ULS load across every floor group in the whole span, then using
-`max(this_floor's_load, that_max)` for any `col_mat == "steel"` selection. This picked up self-
-weight from floor systems that are NOT part of the named "Steel with X" comparison set (e.g. "2Way
-RC Slab" is also technically explored with `beam_mat == "steel"` in the code's full cross-product,
-per `iter_beam_mats = beam_materials if needs_primary else [None]` and the nested `for beam_mat ...
-for col_mat ...` loop at line ~1172) — its much heavier RC-slab self-weight became the new "worst
-case," pushing ALL steel columns (including the previously-correct W20/W48/W68) up to
-+35%/+47%/+52% overshoot. **Reverted via `git checkout -- edca_code/scripts/core/assembly_summary.py`
-before this commit** (confirmed clean diff, 232 tests pass, Warneford reruns in progress at
-checkpoint time — see below for whether they confirm restoration to the pre-attempt state).
+## Item 4 (secondary-beam residual) — deflection ruled out (see prior checkpoint `f6913e9`), no new
+work this sub-pass. The full residual-reconstruction table the user asked for (perimeter/edge/
+trimmer/splice/fireproofing/standardization/schedule-by-bay quantification for each of the 8 rows)
+has still not been assembled as a single table — most raw numbers exist scattered across this
+session's hand calcs and `warneford_beam_column_quantity_reconstruction.csv`, but they have not
+been consolidated, and only "catalogue discretization" (primary beams, 9m cases) and "deflection
+ruled out" (all beams) have been actually verified among the requested checks. Perimeter beams,
+edge beams, trimmers, doubled members, both-directions, connection/splice steel, and fireproofing
+remain unquantified.
 
-**Correct fix, not yet implemented:** scope the cross-floor-option max to ONLY the floor
-systems that are meant to be compared as steel-frame options for this case study — i.e., the
-floor types actually named in Warneford's "Steel with X" design options (hollowcore, CLT), not
-every floor system the code's exploratory cross-product happens to also try with steel beams.
-The cleanest way to do this without hardcoding floor names: restrict the pre-pass to floor groups
-whose `floor_category`/`floor_type` matches a lightweight/composite-deck-compatible classification
-(there is likely already a `floor_support_mode` or similar tag distinguishing "steel-compatible
-infill" floors from "RC gravity slab" floors — check `_floor_support_mode()` and how
-`_PT_FLOOR_TYPES` is used nearby at line ~1172 for a precedent). Verify the restricted max, applied
-only to hollowcore+CLT floor groups, reproduces the hand-calculated -18.8%/-7.3%/-5.1% results
-before rerunning the full pipeline again.
+## Item 5 (final regeneration) — in progress
 
-## Items 4-5, floor_rebar_mass family — unchanged from last checkpoint, not started.
+Warneford (all 3 spans) is fresh as of commit `84c8be5`. UCSB/Hawkins/MKA/Kumar/Zeitz rerun launched
+at checkpoint time to restore full freshness after the steel-column code change — confirm it
+completed and that none of those case studies' metrics moved before reporting final numbers.
+Consistency-audit script (`scripts/calibration_consistency_audit.py`, authored by Codex earlier in
+this session) has not been re-run this pass — check it still targets the current file locations
+before relying on it.
 
-## Current metrics
+## Metrics as of commit 84c8be5 (Warneford fresh, others pending freshness confirmation)
 
-Unchanged from commit `235ee03` since the attempted fix was reverted: 92 comparable observations,
-MAE 21.8%, in-band 54.3% (50/92). 232 tests pass. Warneford reruns to confirm reversion were
-launched at checkpoint time; if `outputs/final_runs/warneford_*.log` timestamps are newer than this
-file, check they reproduce the known-good W20=-5.3%/W48=+7.0%/W68=-5.1% before trusting the table.
+92 comparable observations, MAE 21.2%, in-band 57.6% (53/92). Warneford: 76 obs, 16.5% MAE, 61%
+in-band. Zeitz 100% in-band. 232 tests pass.
