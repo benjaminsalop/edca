@@ -1,87 +1,88 @@
 # Continuation checkpoint
 
-**Resume from commit:** `8f7bfbd`. Slab code-check item is now genuinely closed (engineering
-scope documented, PT/punching-shear gaps fixed defensively, hand-verified comparison tests added).
-Do not reopen it without new evidence. Next: floor/beam rebar-intensity family (started, one
-hypothesis ruled out this sub-pass, no code change yet).
+**Resume from commit:** `4c0e0b2` plus this checkpoint commit. All 8 manifests fresh, 244 tests
+pass, no regressions. Two-way slab rebar fix is real, verified, and committed.
 
-## Slab code-check item — CLOSED
+## Two-way slab rebar fix — COMPLETE (commit `4c0e0b2`)
 
-All 6 review items addressed and tested (commit `8f7bfbd`):
-1. Slab-specific b_m/cover/bar-diameter confirmed (not beam defaults).
-2. Two-way action representation documented explicitly as a conservative one-way design-strip
-   method against the governing span, NOT direct-design/equivalent-frame/coefficient method.
-3. Punching shear confirmed absent; flat-plate/drop-panel (beamless) systems now explicitly
-   EXCLUDED from the rescue rather than mislabeling a flexure-only check as complete.
-4. As_min/As_max and EC2 7.4.2 deflection confirmed inherited from `check_rc_beam`.
-5. **Found and fixed a real correctness bug**: PT slabs were not excluded (material_family alone
-   doesn't distinguish them from ordinary RC). Now gated on `pt_volume > 0` directly.
-6. Added 3 hand-calculated moment-demand comparison tests at 6.6/7.5/9.0m (independently re-derives
-   CCIP coefficients from the EC2 load combination and checks `check_rc_beam`'s output against
-   them) plus 9 more targeted tests. 12 tests total in `tests/test_rc_slab_code_check.py`, all
-   passing. 244 total tests pass. Verified via fresh Warneford reruns: W33/W53 unchanged (still
-   exact matches), W01/W59-W63 unchanged (confirms the new exclusions don't regress anything in
-   this dataset while closing a real validity gap for future case studies).
+Root cause: catalogue `rebar_volume` represents (at most) one design-strip direction; beam-
+supported two-way slabs genuinely need reinforcement in both span directions. Implemented by
+extending the existing beam/column code-check-override pattern to floors: sum `check_rc_beam`'s
+`rebar_volume_m3_per_m` from both span directions (correctly threading the true governing/longer
+bay dimension through a new `governing_bay_span_m` parameter -- span_x_m/span_y_m are both pinned
+to the floor's own one-way panel-span override in this call context, a real bug found and fixed
+while wiring this in), keep `max(catalogue, computed)`, no extra detailing multiplier. Also fixed a
+NaN-comparison bug in the PT exclusion (`X or 0.0` doesn't catch NaN the way it catches falsy
+zero -- caught only because the fix's numeric effect was verified end-to-end via rerun, not
+assumed from the code diff).
 
-**Do not merge any catalogue-level "monotone envelope" patch for the ll/sdl fields.** The
-production-path check is the authoritative remedy per explicit instruction. `inputs/canonical/
-floor_variants.csv` and `inputs/source/presets/systems/floor_systems.csv` currently have large
-uncommitted changes in the working tree from a parallel process (confirmed not from any commit in
-this session's history) -- do not `git add` or commit these files. Spot-checked the live disk
-values for `ec_cip_twoway` and confirmed they are still the original (uncorrected) non-monotonic
-data, so the production check is still doing the real work, not a patched catalogue underneath it.
+**Verified:** W06 (2-way, 6.6m) +2.3% (was -22.6%, now in-band). W54 (2-way, 9.0m) -11.8% (was
+-31.5%, now in-band). W34 (2-way, 7.5m) -7.9% (was -12.6%, already in-band, improved). W02 (RC flat
+plate) and W60 (PT) confirmed unchanged -- correctly excluded by scope.
 
-## Rebar-intensity family — investigation started, one hypothesis ruled out, no fix yet
+## Current metrics (92 comparable, all 8 manifests fresh, 244 tests pass)
 
-**Current out-of-band Warneford rows by field** (re-triaged post slab-fix; counts have shifted
-from the last checkpoint): `beam_steel_mass` (5), `floor_rebar_mass` (4: W02 +16.9%, W06 -22.6%,
-W54 -31.5%, W60 -28.7%), `beam_rebar_mass` (2), `floor_concrete_mass` (1, likely W01, already
-explained as genuinely-correct-at-250mm), `beam_concrete_mass` (1), `column_concrete_mass` (1),
-`column_rebar_mass` (1), `beam_timber_mass` (1).
+| Metric | Session start | Now |
+|---|---|---|
+| In-band (-20%/+10%) | 39.8% | **64.1% (59/92)** |
+| MAE | 24.2% | 20.3% |
+| Median abs. error | 20.0% | **7.6%** |
 
-**Hypothesis tested and RULED OUT**: reuse `check_rc_beam`'s real `rebar_volume_m3_per_m` output
-(the same production-path-check-replaces-static-catalog-field pattern that fixed slab depth
-selection) for floor rebar mass. Checked for W54 (2-way, 9.0m, now-correct 225mm depth): the real
-check's rebar volume (0.001334 m3/m2) is LOWER than the catalogue's static value (0.001571 m3/m2)
-that's already being used -- using the real-check value would make W54 WORSE (currently -31.5%,
-needs +46% more rebar, not less). This rules out "the static catalogue rebar_volume under-states
-what a basic EC2 flexural calc requires" as the explanation. The catalogue is already more
-conservative than a bare-bones EC2 calc here.
+By case study: Warneford 76 obs, 15.5% MAE, 52/76 in-band (68%). Zeitz 4/4 (100%). Hawkins 1/2,
+UCSB 1/3, MKA 1/6, Kumar 0/1 -- these four case studies remain untouched beyond the earlier
+Hawkins-decomposition and MK04-remapping fixes (commit `86b9a89`).
 
-**Signs still disagree** (W02 +16.9% over, W06/W54/W60 negative/under), ruling out a single
-multiplier fix -- same conclusion as before the slab fix, re-confirmed with the post-fix row set.
+## Remaining Warneford out-of-band rows (re-triage after this fix; counts have shifted again)
 
-**Untested next hypotheses, in order of plausibility:**
-1. **Detailing uplift, like the column rebar fix** (commit `4d8d5b9`, 1.60x multiplier for
-   anchor tails/lap zones/practical bar rounding) -- but that fix worked because ALL affected
-   column rows were consistently under-predicted; floor rebar's mixed signs mean a blanket uplift
-   would fix the negative rows while making W02 (+16.9%, already over) worse. Check whether W02 is
-   a fundamentally different case (different design_option/material) that could be excluded from a
-   targeted uplift, or whether the "over" direction for W02 has its own separate, unrelated cause
-   worth understanding before applying any multiplier to the rest.
-2. **Minimum reinforcement / distribution steel not counted**: EC2 slabs need secondary
-   (distribution) reinforcement perpendicular to the main span direction, typically ~20% of main
-   steel (EC2 9.3.1.1(2)). Check whether the catalogue's rebar_volume already includes this or
-   only counts main-direction steel -- if only main-direction, that's a real, globally-applicable,
-   quantifiable ~20% uplift candidate for slabs specifically (not beams/columns), worth checking
-   against W54/W60's required +46%/+40% gap before assuming it's insufficient on its own.
-3. **Check whether the SAME kind of static-field defect (non-monotonic/scrambled) that corrupted
-   ll/sdl also affected rebar_volume for OTHER families** (ec_cip_flatplate, ec_pt_flatplate,
-   ec_cip_dropflat) even though ec_cip_twoway's rebar_volume itself looked internally consistent
-   (monotonically increasing with depth, checked this sub-pass) -- do not assume the other three
-   families are clean without checking them directly, the way the ll/sdl check was extended across
-   families last session.
+Run this before picking the next item -- do not assume the prior triage still applies:
+```
+python3 -c "
+import pandas as pd
+df = pd.read_csv('outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/final_corrected_observation_table.csv')
+sub = df[(df.case_study=='Warneford') & (df.corrected_status_category=='out_of_band_open')]
+print(sub['edca_field'].value_counts())
+print(sub[['obs_id','design_option','edca_field','after_signed_error_pct']].to_string(index=False))
+"
+```
 
-## Other remaining items, unchanged priority order from last checkpoint
+## Priority order for next continuation (per explicit instruction from the user, unchanged
+where not superseded by this session's fixes)
 
-`beam_steel_mass` (5 rows, point-load-vs-UDL hypothesis untested), secondary-beam residual (8 rows,
-deflection ruled out), timber columns (evidence-exhausted), Hawkins glulam over-prediction (+244%,
-not yet investigated beyond being surfaced), MKA/UCSB/Kumar deeper reconciliation (not started
-beyond the MK04/Hawkins fixes already committed).
+1. **W02 (RC Flat Slab, +16.9%, only remaining flat-plate rebar outlier)** -- now the lone
+   flat-plate rebar row left out of band. Since two-way's fix (both-direction reinforcement) does
+   not apply to flat plates (genuinely different EC2 design method -- flat plates use column/middle
+   strip moment distribution across the full plate, not two independent orthogonal one-way
+   strips), do not naively reuse the two-way approach here. Worth checking whether flat-plate's
+   catalogue rebar_volume has its own separate calibration issue, or whether +16.9% is within
+   normal rebar-detailing uncertainty and should be documented as Category B rather than chased
+   further -- this is the last floor_rebar_mass row and may not be worth a bespoke fix for one row.
+2. **beam_steel_mass** (W18, W21, W49 -- 6.6/7.5m under-predictions) -- point-load-vs-UDL moment
+   coefficient hypothesis still untested (see checkpoint `f6913e9`).
+3. **Secondary-beam residual** (8 rows) -- deflection ruled out, root cause still open, full
+   reconstruction table per the original detailed spec not assembled.
+4. **Timber columns** (W27, W75) -- confirmed evidence-exhausted, no further lever found.
+5. **Hawkins glulam over-prediction** (+244%, H02) -- surfaced but not investigated.
+6. **MKA/UCSB/Kumar deeper reconciliation** -- only MK04 and the Hawkins decomposition have been
+   fixed; the bulk of these case studies (MKA 45% MAE, Kumar 29%, UCSB 39%) remains open.
 
-## Metrics (unchanged since commit `90b864a` -- the PT/beamless scoping fix this sub-pass changed
-no currently-tracked observation's value, confirmed via rerun)
+## Reproduction
 
-92 comparable observations, MAE 20.8%, in-band 62.0% (57/92). 244 tests pass. All 8 manifests
-fresh as of the Warneford rerun at commit `8f7bfbd` (non-Warneford 5 case studies fresh as of
-commit `c2e58c7`/`90b864a` -- no code touching them changed since, so still valid).
+```
+PYTHONPATH=. python3 -m pytest tests/ -q   # 244 passed
+
+for cs in warneford_6.6 warneford_7.5 warneford_9.0 ucsb hawkins mka kumar zeitz; do
+  PYTHONPATH=. python3 edca_code/scripts/run_edca.py \
+    --control setup/control_files/control_file_${cs}.yaml \
+    --systems inputs/canonical/floor_variants.parquet inputs/canonical/beam_variants.parquet \
+               inputs/canonical/column_variants.parquet inputs/canonical/lateral_variants.parquet \
+    --materials inputs/canonical/materials.csv \
+    --occupancies inputs/canonical/occupancies.csv \
+    --no-sweep --out outputs/final_runs/${cs}
+done
+```
+
+## Reminder: do not merge any catalogue-level monotone-envelope patch for floor ll/sdl/rebar
+fields. The production-path EC2 checks are the authoritative remedy per explicit instruction.
+`inputs/canonical/floor_variants.csv` and `inputs/source/presets/systems/floor_systems.csv` still
+have large uncommitted changes in the working tree from a parallel process -- still not from any
+commit in this session, still not staged or touched by any commit above. Do not `git add` them.
