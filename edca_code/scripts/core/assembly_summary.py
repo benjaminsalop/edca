@@ -1301,8 +1301,25 @@ def build_assembly_rankings(
                     })
                     continue
 
+                # _beam_layout_factors needs the primary-direction BAY span (the
+                # dimension the secondary-beam count/spacing scales with), not the
+                # floor system's own intrinsic panel-span rating. best_floor's
+                # eval_span_x_m/demand_span_m is the latter and is constant across
+                # design options for a given floor catalogue row (e.g. always 6.6m
+                # for klh_floor_5s_120mm_tl_9), even when the actual evaluated bay
+                # span is 7.5m or 9.0m. best_beam carries the correct, per-design-
+                # option eval_span_x_m (it varies 6.6/7.5/9.0 across Warneford
+                # spans), so use it to override the floor row's span for layout
+                # purposes only.
+                _layout_floor_row = best_floor
+                if best_beam is not None:
+                    _beam_span_x = _row_float(best_beam, "eval_span_x_m", _row_float(best_beam, "demand_span_m"))
+                    if _beam_span_x > 0:
+                        _layout_floor_row = best_floor.copy()
+                        _layout_floor_row["eval_span_x_m"] = _beam_span_x
+
                 _layout = _beam_layout_factors(
-                    best_floor,
+                    _layout_floor_row,
                     total_gfa_m2,
                     needs_primary=best_beam is not None,
                     needs_secondary=best_sec_beam is not None,
