@@ -4,7 +4,7 @@ W02,Warneford,RC Flat Slab 6.6x6.6,floor_rebar,floor_rebar_mass,rebar,117.0,16.8
 W03,Warneford,RC Flat Slab 6.6x6.6,column,column_concrete_mass,concrete,154.0,0.0172727272727285,154.0266,0.0172727272727285,0.0172727272727285,in_band,ok(n=1),calibration,warneford_6.6
 W04,Warneford,RC Flat Slab 6.6x6.6,column_rebar,column_rebar_mass,rebar,23.0,-33.035899239130444,24.642789080000007,7.142561217391336,7.142561217391336,in_band,ok(n=1),validation_only,warneford_6.6
 W05,Warneford,2Way RC Slab 6.6x6.6,floor_slab,floor_concrete_mass,concrete,2458.0,0.0032546786004852,2458.08,0.0032546786004852,0.0032546786004852,in_band,ok(n=1),validation_only,warneford_6.6
-W06,Warneford,2Way RC Slab 6.6x6.6,floor_rebar,floor_rebar_mass,rebar,79.0,-22.59691329113923,61.14843850000001,-22.596913291139227,22.596913291139227,out_of_band_open,ok(n=1),validation_only,warneford_6.6
+W06,Warneford,2Way RC Slab 6.6x6.6,floor_rebar,floor_rebar_mass,rebar,79.0,-22.59691329113923,80.824,2.3088607594936685,2.3088607594936685,in_band,ok(n=1),validation_only,warneford_6.6
 W07,Warneford,2Way RC Slab 6.6x6.6,primary_beam,beam_concrete_mass,concrete,826.0,5.8342504952672725,874.1909090909078,5.834250495267286,5.834250495267286,in_band,ok(n=1),validation_only,warneford_6.6
 W08,Warneford,2Way RC Slab 6.6x6.6,beam_rebar,beam_rebar_mass,rebar,76.0,19.81414623205742,91.05875113636364,19.81414623205742,19.81414623205742,out_of_band_open,ok(n=1),validation_only,warneford_6.6
 W09,Warneford,2Way RC Slab 6.6x6.6,column,column_concrete_mass,concrete,154.0,0.0172727272727285,154.0266,0.0172727272727285,0.0172727272727285,in_band,ok(n=1),calibration,warneford_6.6
@@ -31,8 +31,8 @@ W29,Warneford,RC Flat Slab 6.6x7.5,floor_slab,floor_concrete_mass,concrete,3755.
 W30,Warneford,RC Flat Slab 6.6x7.5,floor_rebar,floor_rebar_mass,rebar,143.957,0.5296442687747066,144.71946,0.5296442687747066,0.5296442687747066,in_band,ok(n=1),validation_only,warneford_7.5
 W31,Warneford,RC Flat Slab 6.6x7.5,column,column_concrete_mass,concrete,133.0875,-1.3869822485207102,131.2416,-1.3869822485207102,1.3869822485207102,in_band,ok(n=1),calibration,warneford_7.5
 W32,Warneford,RC Flat Slab 6.6x7.5,column_rebar,column_rebar_mass,rebar,19.408594,-32.383670862505554,20.997406080000005,8.186126619991144,8.186126619991144,in_band,ok(n=1),validation_only,warneford_7.5
-W33,Warneford,2Way RC Slab 6.6x7.5,floor_slab,floor_concrete_mass,concrete,2731.2,25.000000000000007,2731.2000000000003,1.665009339801055e-14,1.665009339801055e-14,in_band,ok(n=1),calibration,warneford_7.5
-W34,Warneford,2Way RC Slab 6.6x7.5,floor_rebar,floor_rebar_mass,rebar,89.902,-12.593727848101274,78.57998678999999,-12.593727848101274,12.593727848101274,in_band,ok(n=1),validation_only,warneford_7.5
+W33,Warneford,2Way RC Slab 6.6x7.5,floor_slab,floor_concrete_mass,concrete,2731.2,25.000000000000007,2731.2000000000003,1.6650093398010552e-14,1.6650093398010552e-14,in_band,ok(n=1),calibration,warneford_7.5
+W34,Warneford,2Way RC Slab 6.6x7.5,floor_rebar,floor_rebar_mass,rebar,89.902,-12.593727848101274,82.8,-7.899713020844924,7.899713020844924,in_band,ok(n=1),validation_only,warneford_7.5
 W35,Warneford,2Way RC Slab 6.6x7.5,primary_beam,beam_concrete_mass,concrete,959.816682,-8.921054875882263,874.1909090909078,-8.92105487588225,8.92105487588225,in_band,ok(n=1),validation_only,warneford_7.5
 W36,Warneford,2Way RC Slab 6.6x7.5,beam_rebar,beam_rebar_mass,rebar,87.983196,3.495616522459167,91.05875113636364,3.495616522459167,3.495616522459167,in_band,ok(n=1),validation_only,warneford_7.5
 W37,Warneford,2Way RC Slab 6.6x7.5,column,column_concrete_mass,concrete,133.0875,-1.3869822485207102,131.2416,-1.3869822485207102,1.3869822485207102,in_band,ok(n=1),calibration,warneford_7.5
@@ -52,7 +52,7 @@ W50,Warneford,Steel with CLT Slabs 6.6x7.5,secondary_beam,beam_steel_mass,steel,
 W51,Warneford,Steel with CLT Slabs 6.6x7.5,column,column_steel_mass,steel,30.0,-100.0,27.82,-7.266666666666666,7.266666666666666,in_band,ok(n=1),calibration,warneford_7.5
 W52,Warneford,Steel with CLT Slabs 6.6x7.5,screed,screed_mass,screed,938.85,0.3636363636363623,942.264,0.3636363636363623,0.3636363636363623,in_band,ok(n=1),validation_only,warneford_7.5
 W53,Warneford,2Way RC Slab 6.6x9.0,floor_slab,floor_concrete_mass,concrete,3072.6,11.111111111111114,3072.6,0.0,0.0,in_band,ok(n=1),calibration,warneford_9.0
-W54,Warneford,2Way RC Slab 6.6x9.0,floor_rebar,floor_rebar_mass,rebar,102.42,-23.276716666666676,70.169,-31.48896699863308,31.48896699863308,out_of_band_open,ok(n=1),validation_only,warneford_9.0
+W54,Warneford,2Way RC Slab 6.6x9.0,floor_rebar,floor_rebar_mass,rebar,102.42,-23.276716666666676,90.364,-11.771138449521574,11.771138449521574,in_band,ok(n=1),validation_only,warneford_9.0
 W55,Warneford,2Way RC Slab 6.6x9.0,primary_beam,beam_concrete_mass,concrete,980.675,19.998516791541796,1194.9,21.844647819104203,21.844647819104203,out_of_band_open,ok(n=1),validation_only,warneford_9.0
 W56,Warneford,2Way RC Slab 6.6x9.0,beam_rebar,beam_rebar_mass,rebar,89.895,36.364344822045425,124.471,38.46265087045999,38.46265087045999,out_of_band_open,ok(n=1),validation_only,warneford_9.0
 W57,Warneford,2Way RC Slab 6.6x9.0,column,column_concrete_mass,concrete,120.311,10.992012367946414,110.279,-8.338389673429702,8.338389673429702,in_band,ok(n=1),calibration,warneford_9.0

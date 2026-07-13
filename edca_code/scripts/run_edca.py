@@ -1929,6 +1929,7 @@ def _evaluate_component_carbon(
     trib_width_m: float = 0.0,
     storey_count: int = 1,
     moment_frame_columns: bool = False,
+    governing_bay_span_m: float = 0.0,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     from edca_code.scripts.code_checks.rc_beam   import check_rc_beam
     from edca_code.scripts.code_checks.rc_column import check_rc_column
@@ -2052,6 +2053,77 @@ def _evaluate_component_carbon(
                             _cc_long * _COLUMN_LINK_MULT,
                         )
                         _cc_rebar = (_cc_long + _cc_links) * _REBAR_DETAILING_MULT_COL
+                        _cat = float(row.get("rebar_volume", 0.0) or 0.0)
+                        if _cc_rebar > 0:
+                            row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
+            except Exception:
+                pass  # fall back to catalog rebar unchanged
+
+        # ── RC two-way slab code-check rebar override ──────────────────────────
+        # A beam-supported two-way slab needs real flexural reinforcement in
+        # BOTH span directions (short-direction moment governs and is higher
+        # than the long-direction moment for a rectangular bay), not just the
+        # single design-strip direction used for the depth/capacity rescue in
+        # _rc_slab_code_check_rows. The catalogue's static rebar_volume field
+        # was found to significantly under-state this (see
+        # calibration_prep/NEXT_ACTIONS.md: the real single-direction check
+        # already gives LESS than the catalogue value, ruling out a "catalogue
+        # under-states a basic one-direction calc" explanation -- the gap is
+        # specifically the missing second direction). Sum the same validated
+        # 1m-strip check run against both span_x_m and span_y_m and keep the
+        # larger of that sum and the catalogue value. No detailing multiplier
+        # is applied here (unlike beam/column) -- this is deliberately just
+        # the two-direction structural sum with no additional, unverified
+        # uplift factor stacked on top of it.
+        # Scope: beam-supported (beam_requirements != "none") two-way slabs
+        # only, excluding PT (pt_volume > 0) for the same engineering-
+        # validity reasons documented in _rc_slab_code_check_rows -- ordinary
+        # mild-steel EC2 flexural reinforcement design does not apply to
+        # post-tensioned slabs, and this override must never touch them.
+        elif (
+            _component == "floor"
+            and str(row.get("material_family", "") or "").strip().lower() == "concrete"
+            and str(row.get("beam_requirements", "") or "").strip().lower() != "none"
+            and not (pd.to_numeric(pd.Series([row.get("pt_volume")]), errors="coerce").iloc[0] > 0.0)
+            and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
+        ):
+            try:
+                _h_m = pd.to_numeric(pd.Series([row.get("slab_depth", row.get("overall_depth"))]), errors="coerce").iloc[0]
+                if _h_m and float(_h_m) > 0:
+                    _f_ck, _f_yk = _get_material_props(
+                        str(row.get("material_concrete_id", "") or "").strip(),
+                        str(row.get("material_rebar_id",   "") or "").strip(),
+                    )
+                    _cc_x = check_rc_beam(
+                        h_m=float(_h_m), b_m=1.0, L_m=span_x_m,
+                        g_k=_sdl, q_k=_ll,
+                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
+                        log_messages=False,
+                    )
+                    # span_x_m/span_y_m are both pinned to the floor system's
+                    # own one-way panel-span override in irregular-bay mode
+                    # (see evaluate_and_write_component_catalogs, the "elif
+                    # component == 'floor'" branch a few hundred lines up) --
+                    # they do NOT represent the true rectangular bay's second
+                    # dimension the way they do for beam/column components.
+                    # Use the governing (longer) bay span passed in
+                    # separately for the true second direction, matching
+                    # what _rc_slab_code_check_rows already uses for the
+                    # depth/capacity rescue.
+                    _span_y_for_rebar = max(span_y_m, governing_bay_span_m)
+                    _cc_y = check_rc_beam(
+                        h_m=float(_h_m), b_m=1.0, L_m=_span_y_for_rebar,
+                        g_k=_sdl, q_k=_ll,
+                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
+                        log_messages=False,
+                    )
+                    if _cc_x.get("success") and _cc_y.get("success"):
+                        _cc_rebar = (
+                            float(_cc_x.get("rebar_volume_m3_per_m", 0.0) or 0.0)
+                            + float(_cc_y.get("rebar_volume_m3_per_m", 0.0) or 0.0)
+                        )
                         _cat = float(row.get("rebar_volume", 0.0) or 0.0)
                         if _cc_rebar > 0:
                             row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
@@ -2272,6 +2344,7 @@ def evaluate_and_write_component_catalogs(
                 else int(getattr(cf, "num_floors", 1) or 1)
             ),
             moment_frame_columns=bool(getattr(cf, "moment_frame_columns", False)),
+            governing_bay_span_m=float(_beam_span_override or 0.0),
         )
         evaluated.to_csv(comp_dir / f"candidates_{component}.csv", index=False)
 
