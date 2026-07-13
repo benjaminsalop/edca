@@ -1125,22 +1125,63 @@ def _rc_slab_code_check_rows(
     sdl_kpa: float,
     ll_kpa: float,
 ) -> pd.Series:
-    """Run a real EC2 flexural check on a 1m-wide RC slab design strip.
+    """Rescue beam-supported RC two-way slab rows from a corrupted static
+    catalogue capacity rating, using a real but deliberately LIMITED EC2
+    check. Read this docstring before extending scope -- see also
+    tests/test_rc_slab_code_check.py, which enumerates and tests every
+    limitation named here.
 
-    The catalogue's static sdl/ll "capacity" fields are a per-family rating
-    class (see calibration_prep/NEXT_ACTIONS.md for how this was discovered:
-    every EC poured-concrete floor family is capped at 3.0-4.0 kPa live load,
-    below what some project occupancies demand, causing every candidate depth
-    to fail regardless of whether the section is actually adequate). Rather
-    than hand-correct those catalogue numbers without authoritative EC2
-    span-depth-capacity tables, reuse the existing, already-validated EC2
-    continuous-beam check (edca_code/scripts/code_checks/rc_beam.py) on a
-    1m-wide, 1m-tributary-width design strip of the slab -- the standard
-    textbook approach to two-way/flat-slab flexural design by strip method.
-    Returns a boolean Series (index-aligned to d) that is True when the
-    slab passes this real check, to OR together with the static catalogue
-    check (never used to make an otherwise-adequate catalogue-passing row
-    fail; only to rescue rows the static rating wrongly disqualifies).
+    WHAT THIS IS: an ordinary-reinforcement, one-way design-strip flexural
+    and deflection check (1m-wide strip, reusing the existing validated EC2
+    continuous-beam methodology in edca_code/scripts/code_checks/rc_beam.py)
+    checked against the governing (longer) bay dimension. This is the
+    standard conservative "design as a series of 1m beam strips" textbook
+    simplification, NOT a true two-way slab analysis: it does not implement
+    the direct design method, the equivalent frame method, or an EC2 Annex
+    I / BS8110-style two-way moment-coefficient table that would credit
+    load-sharing between both span directions. Checking against the LONGER
+    of the two bay dimensions (rather than a coefficient-reduced two-way
+    moment) is intentionally conservative -- it should if anything
+    over-estimate demand relative to genuine two-way action, not
+    under-estimate it. The exact-match results obtained for W33/W53 (see
+    commit c2e58c7) are empirical evidence this simplification tracks real
+    designs well for this catalogue's geometry range, not proof it is a
+    general two-way method.
+
+    WHAT THIS DELIBERATELY EXCLUDES, AND WHY:
+    - Flat-plate and drop-panel systems (beam_requirements == "none"):
+      these bear directly on columns without perimeter beam support, so
+      punching shear at the column head is frequently the governing failure
+      mode. This check has NO punching-shear verification (EC2 6.4) --
+      implementing that needs column geometry that is not available in this
+      floor-level check's calling context. Rather than let a flexure-only
+      pass silently stand in for "this flat-plate/drop-panel depth is
+      adequate," beamless systems are excluded from this rescue entirely
+      and remain governed by the static catalogue rating only (more
+      conservative, so this exclusion cannot make an unsafe row appear
+      to pass).
+    - Post-tensioned systems (pt_volume > 0): PT slabs are NOT designed by
+      ordinary mild-steel flexural capacity -- prestress fundamentally
+      changes the design basis. Explicitly excluded by checking pt_volume
+      directly (not by name pattern or beam_requirements, which are not
+      reliable PT indicators on their own -- ec_pt_flatplate rows carry
+      material_family == "concrete" the same as ordinary RC).
+
+    WHAT IS INCLUDED, reused directly from check_rc_beam / EC2:
+    - Minimum and maximum reinforcement ratio (As_min/As_max, same EC2
+      9.2.1.1 formula as beams -- EC2 9.3.1.1 uses the same expression for
+      slabs).
+    - Serviceability: EC2 7.4.2 span/effective-depth deflection check.
+    - Slab-appropriate geometry assumptions, NOT beam defaults: b_m=1.0
+      (1m design strip width, not a beam's actual width), c_nom_mm=25 (thin
+      slab cover, vs. 35 for the beam check), phi_main_mm=12 (typical slab
+      bar diameter, vs. 25 for beams), phi_link_mm=0 (slabs are not
+      link-reinforced the way beams are).
+
+    Returns a boolean Series (index-aligned to d) that is True when the row
+    passes this check, to OR together with the static catalogue check
+    (never used to make an otherwise-passing row fail; only to rescue rows
+    the static rating wrongly disqualifies, and only for the scope above).
     """
     out = pd.Series(False, index=d.index)
     if span_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
@@ -1152,7 +1193,21 @@ def _rc_slab_code_check_rows(
         else pd.Series("", index=d.index)
     )
     is_rc = material.eq("concrete")
-    if not is_rc.any():
+
+    is_pt = (
+        pd.to_numeric(d["pt_volume"], errors="coerce").fillna(0.0).gt(0.0)
+        if "pt_volume" in d.columns
+        else pd.Series(False, index=d.index)
+    )
+
+    is_beamless = (
+        d["beam_requirements"].fillna("").astype(str).str.strip().str.lower().eq("none")
+        if "beam_requirements" in d.columns
+        else pd.Series(False, index=d.index)
+    )
+
+    eligible = is_rc & ~is_pt & ~is_beamless
+    if not eligible.any():
         return out
 
     depth_col = "slab_depth" if "slab_depth" in d.columns else "overall_depth"
@@ -1161,7 +1216,7 @@ def _rc_slab_code_check_rows(
 
     from edca_code.scripts.code_checks.rc_beam import check_rc_beam
 
-    for idx, row in d[is_rc].iterrows():
+    for idx, row in d[eligible].iterrows():
         try:
             h_m = pd.to_numeric(pd.Series([row.get(depth_col)]), errors="coerce").iloc[0]
             if pd.isna(h_m) or float(h_m) <= 0:
