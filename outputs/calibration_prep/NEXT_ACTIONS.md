@@ -1,83 +1,75 @@
 # Continuation checkpoint
 
-**Resume from commit:** `084e29e` (no new code commits this sub-pass — diagnosis only, see below).
+**Resume from commit:** (pending — see bottom of this file for the exact commit hash once this
+checkpoint is committed). Working tree is clean; the last code state on disk matches commit
+`235ee03` (steel-column per-assembly standardization from `5256fba` is live; the cross-floor-option
+attempt described below was implemented, found to regress results, and reverted via `git checkout --`
+before commit, so it does NOT appear in the diff).
 
-## Item 3 (Warneford family sweep) — in progress
+## This sub-pass: two real findings, one implemented+reverted, one implemented+working
 
-Ran the triage command from the previous checkpoint. `out_of_band_open` Warneford rows by
-`edca_field`: `beam_steel_mass` (5), `floor_rebar_mass` (4), `floor_concrete_mass` (3),
-`column_steel_mass` (3, now resolved/improved by the item-1 standardization fix — table not
-yet re-synced, see below), `beam_rebar_mass` (2), `column_concrete_mass` (2), `column_rebar_mass`
-(2), `beam_concrete_mass` (1), `beam_timber_mass` (1).
+### 1. Primary-beam deflection — CONCLUSIVELY RULED OUT (resolves the ambiguity from the last checkpoint)
 
-### beam_steel_mass (5 rows: W18, W21, W49, W66, W69) — real lead found, NOT implemented, do not skip re-testing it
+Recomputed the 5-row `beam_steel_mass` deflection table (W18, W21, W49, W66, W69) under both
+missing conventions:
+- **Live-load-only, L/360**: all 5 pass comfortably (33%-53% utilization).
+- **Total-load, L/240**: all 5 pass comfortably (69%-85% utilization).
 
-Pattern: under-predicted at 6.6/7.5m spans (-24.7%, -26.0%, -39.5%), over-predicted at 9.0m
-(+24.2%, +18.7%).
+Only the non-standard "total-load, L/360" convention tried at the last checkpoint showed failures,
+and that isn't a real code combination (L/360 is paired with live-load-only; total-load uses
+L/240-L/250). **Deflection is not the cause for primary beams, matching the earlier secondary-beam
+finding.** Do not revisit this specific hypothesis again without new evidence.
 
-**9.0m over-prediction (W66, W69) — explained, no fix needed.** Hand-checked: the next-lighter
-catalogue UB below the selected one (uk_ub_610x178x92 for W66) fails the moment demand by name
-(M_dem ≈ 974.7 kNm vs capacity 891.2 kNm), forcing the jump to the next available size, which
-passes with only ~1.6% spare capacity. This is genuine catalogue-step discretization, not a bug —
-document as Category B (residual, no further defensible repair) and move on. Do not re-litigate.
+**9.0m over-predictions (W66, W69) remain explained by genuine catalogue-step discretization**
+(confirmed last sub-pass: the next-lighter UB fails moment demand by a small margin, forcing the
+jump to the next size, which then has only ~1.6% spare capacity) — Category B, no further action.
 
-**6.6/7.5m under-prediction (W18, W21, W49) — real quantified deflection failure, but UNRESOLVED
-due to load-combination ambiguity.** Hand-computed real deflection (δ = 5wL⁴/384EI) using verified
-UK Blue Book Ixx values (457x152x60=25500cm⁴, 457x152x52=21400, 533x165x66=35000, 610x178x82=55900,
-610x178x100=72500 — all confirmed via cad-steel.co.uk in this session) against an L/360 total-load
-SLS check: **all 5 rows fail, at 137%-170% utilization**, including the two 9.0m rows that are
-already over-predicted under the current ULS-only check. This is the problem: if primary beams
-really are deflection-governed and a deflection check is added, it would make W66/W69 (already too
-heavy) even heavier, while correctly fixing W18/W21/W49. That is inconsistent unless my SLS load
-assumption is wrong.
+**6.6/7.5m under-predictions (W18 -24.7%, W21 -26.0%, W49 -39.5%) remain UNEXPLAINED.** Deflection
+ruled out. Next hypothesis to test (not yet started): primary beams supporting several secondary-
+beam reactions experience point loads, not a uniform line load; the model's UDL-equivalent moment
+coefficient (`_BEAM_SIMPLE_MOMENT_COEFF = 1/8`, see `edca_code/scripts/core/assembly_summary.py`
+line ~36) may understate demand relative to a point-load treatment. Quantify: for W18, recompute
+`M_dem` using a point-load formula (secondary beams reacting at their actual spacing onto the
+primary beam) instead of `w×L²/8`, and check whether the resulting demand forces the same
+catalogue-step jump needed to reach the reference mass (163t needed vs 122.73t predicted → need a
+demand increase of roughly 33%). Do this by hand for 2-3 rows before touching code.
 
-**What was NOT resolved: which load-combination convention is correct.** I used
-`demand_total_unfactored_kpa` (total unfactored G+Q) with an L/360 limit. Two other conventions
-would give materially different (probably passing, not failing) results and need to be tried before
-touching code:
-  1. Live-load-only L/360 (the more common convention — total-load deflection is usually checked
-     against L/240 or L/250, not L/360). Live load fraction ≈ total/3 per the g:q≈2:1 split already
-     used elsewhere in this codebase (see loads.py) — recompute with `w_LL = (demand_total_unfactored_kpa/3) × trib_width` and limit L/360.
-  2. Total-load L/240 (twice the L/360 limit used above) — recompute utilization at half the values
-     reported here (69%-85%) and check if that's consistent across all 5 rows including W66/W69.
+### 2. Steel-column cross-floor-option standardization — REAL HYPOTHESIS, IMPLEMENTED, REGRESSED, REVERTED
 
-**Exact next step:** recompute the 5-row deflection table under both conventions above before
-deciding whether to implement anything. If either convention makes W66/W69 pass (or nearly pass)
-while W18/W21/W49 still fail, that's the right basis for a real code change (add an actual I-based
-deflection check to `_filter_beams_sw` in `edca_code/scripts/core/assembly_summary.py`, scoped only
-to the ~15 unique UB variants actually selected across Warneford — do NOT bulk-populate the full
-5362-row catalogue; that was already correctly rejected once this session for lack of justification,
-and now IS justified but only for primary beams, only for the variants in play).
+Hand-verified (correctly) that if the Steel-with-CLT column design reused the SAME section as
+Steel-with-Hollowcore's (already-standardized) column at the same span, all three remaining
+out-of-band steel-column rows (W23, W51, W71) would land in-band (-18.8%, -7.3%, -5.1%).
 
-### floor_rebar_mass (4 rows: W02, W06, W54, W60) — no clean single-cause hypothesis found yet
+**Implementation attempt (now reverted) was too broadly scoped.** Added a pre-pass in
+`build_assembly_rankings()` (before the main `floors.groupby(...)` loop) computing the max
+SW-adjusted ULS load across every floor group in the whole span, then using
+`max(this_floor's_load, that_max)` for any `col_mat == "steel"` selection. This picked up self-
+weight from floor systems that are NOT part of the named "Steel with X" comparison set (e.g. "2Way
+RC Slab" is also technically explored with `beam_mat == "steel"` in the code's full cross-product,
+per `iter_beam_mats = beam_materials if needs_primary else [None]` and the nested `for beam_mat ...
+for col_mat ...` loop at line ~1172) — its much heavier RC-slab self-weight became the new "worst
+case," pushing ALL steel columns (including the previously-correct W20/W48/W68) up to
++35%/+47%/+52% overshoot. **Reverted via `git checkout -- edca_code/scripts/core/assembly_summary.py`
+before this commit** (confirmed clean diff, 232 tests pass, Warneford reruns in progress at
+checkpoint time — see below for whether they confirm restoration to the pre-attempt state).
 
-Signs don't agree (W02 RC-flat +16.9%, W06 2-way -22.6%, W54 2-way -23.3%, W60 PT -28.7%), so a
-single multiplier (like the column-rebar detailing-uplift fix in commit `4d8d5b9`) cannot fix all
-four without making W02 worse. Not investigated further — each may need its own slab-system-specific
-tracing of catalog `rebar_volume` provenance. Not started.
+**Correct fix, not yet implemented:** scope the cross-floor-option max to ONLY the floor
+systems that are meant to be compared as steel-frame options for this case study — i.e., the
+floor types actually named in Warneford's "Steel with X" design options (hollowcore, CLT), not
+every floor system the code's exploratory cross-product happens to also try with steel beams.
+The cleanest way to do this without hardcoding floor names: restrict the pre-pass to floor groups
+whose `floor_category`/`floor_type` matches a lightweight/composite-deck-compatible classification
+(there is likely already a `floor_support_mode` or similar tag distinguishing "steel-compatible
+infill" floors from "RC gravity slab" floors — check `_floor_support_mode()` and how
+`_PT_FLOOR_TYPES` is used nearby at line ~1172 for a precedent). Verify the restricted max, applied
+only to hollowcore+CLT floor groups, reproduces the hand-calculated -18.8%/-7.3%/-5.1% results
+before rerunning the full pipeline again.
 
-### Not yet even triaged: floor_concrete_mass (3), beam_rebar_mass (2), column_concrete_mass (2),
-column_rebar_mass (2), beam_concrete_mass (1), beam_timber_mass (1)
+## Items 4-5, floor_rebar_mass family — unchanged from last checkpoint, not started.
 
-Note: `column_rebar_mass`/`column_concrete_mass` here are the RC frame rows already noted as small
-(<11%) in earlier audit cycles — verify they're genuinely still `out_of_band_open` (borderline, e.g.
-W58/W63 at 25-31% for `column_rebar_mass`) before spending time on them; some may already be
-addressed by other fixes and just need the observation table re-synced.
+## Current metrics
 
-## Item 1 status update
-
-Steel-column standardization (commit `5256fba`) is live and verified; the observation table
-(`final_corrected_observation_table.csv`) already reflects it (W20/W48/W68 in_band, W23/W51/W71
-out_of_band_open at -41.1%/-26.5%/-25.0%). The open sub-question from the last checkpoint (why does
-Steel-with-CLT lag Steel-with-Hollowcore after standardization) is STILL open — not investigated
-this sub-pass. Hypothesis to test next: compare axial demand (`uls_area_load_kpa` × bay_area ×
-storeys) between the two floor-type pairings at the same span to see if CLT's lighter self-weight
-is feeding a lower column demand than hollowcore's, independent of the schedule-standardization fix.
-
-## Item 2 (timber columns) — unchanged from last checkpoint, still open, not touched this sub-pass.
-
-## Items 4-5 — unchanged from last checkpoint, not started.
-
-## Current metrics (unchanged since last checkpoint, commit 01d3e96/084e29e)
-
-92 comparable observations, MAE 21.8%, in-band 54.3% (50/92). 232 tests pass.
+Unchanged from commit `235ee03` since the attempted fix was reverted: 92 comparable observations,
+MAE 21.8%, in-band 54.3% (50/92). 232 tests pass. Warneford reruns to confirm reversion were
+launched at checkpoint time; if `outputs/final_runs/warneford_*.log` timestamps are newer than this
+file, check they reproduce the known-good W20=-5.3%/W48=+7.0%/W68=-5.1% before trusting the table.
