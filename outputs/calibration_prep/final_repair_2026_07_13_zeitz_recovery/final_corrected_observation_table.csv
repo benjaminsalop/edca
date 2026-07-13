@@ -21,7 +21,7 @@ W19,Warneford,Steel with Hollow slabs 6.6x6.6,secondary_beam,beam_steel_mass,ste
 W20,Warneford,Steel with Hollow slabs 6.6x6.6,column,column_steel_mass,steel,30.0,-100.0,28.42,-5.266666666666661,5.266666666666661,in_band,ok(n=1),calibration,warneford_6.6
 W21,Warneford,Steel with CLT Slabs 6.6x6.6,primary_beam,beam_steel_mass,steel,151.0,-35.326350090307045,111.7339265151515,-26.00402217539636,26.00402217539636,out_of_band_open,ok(rematched_after_selfweight_fix),validation_only,warneford_6.6
 W22,Warneford,Steel with CLT Slabs 6.6x6.6,secondary_beam,beam_steel_mass,steel,460.0,-70.60485276679842,135.22,-70.60434782608695,70.60434782608695,unexplained_open,ok(rematched_after_selfweight_fix),calibration,warneford_6.6
-W23,Warneford,Steel with CLT Slabs 6.6x6.6,column,column_steel_mass,steel,35.0,-100.0,20.604201,-41.130854285714285,41.130854285714285,out_of_band_open,ok(rematched_after_selfweight_fix),calibration,warneford_6.6
+W23,Warneford,Steel with CLT Slabs 6.6x6.6,column,column_steel_mass,steel,35.0,-100.0,28.42,-18.799999999999994,18.799999999999994,in_band,ok(rematched_after_selfweight_fix),calibration,warneford_6.6
 W24,Warneford,Steel with CLT Slabs 6.6x6.6,screed,screed_mass,screed,939.0,0.3476038338658158,942.264,0.3476038338658158,0.3476038338658158,in_band,ok(rematched_after_selfweight_fix),validation_only,warneford_6.6
 W25,Warneford,Glulam with CLT  Slabs 6.6x6.6,primary_beam,beam_timber_mass,timber,89.0,-32.838497332879676,74.71717171717158,-16.048121666099348,16.048121666099348,in_band,ok(rematched_after_selfweight_fix),validation_only,warneford_6.6
 W26,Warneford,Glulam with CLT  Slabs 6.6x6.6,secondary_beam,beam_timber_mass,timber,198.0,-33.81695745332131,131.04,-33.81818181818182,33.81818181818182,unexplained_open,ok(rematched_after_selfweight_fix),calibration,warneford_6.6
@@ -49,7 +49,7 @@ W47,Warneford,Steel with Hollow slabs 6.6x7.5,secondary_beam,beam_steel_mass,ste
 W48,Warneford,Steel with Hollow slabs 6.6x7.5,column,column_steel_mass,steel,26.0,-100.0,27.82,7.000000000000001,7.000000000000001,in_band,ok(n=1),calibration,warneford_7.5
 W49,Warneford,Steel with CLT Slabs 6.6x7.5,primary_beam,beam_steel_mass,steel,203.016,-39.54596670840095,122.73136022727272,-39.54596670840095,39.54596670840095,out_of_band_open,ok(n=1),validation_only,warneford_7.5
 W50,Warneford,Steel with CLT Slabs 6.6x7.5,secondary_beam,beam_steel_mass,steel,673.898,-74.78316754976947,199.39,-70.41243630341684,70.41243630341684,unexplained_open,ok(n=1),calibration,warneford_7.5
-W51,Warneford,Steel with CLT Slabs 6.6x7.5,column,column_steel_mass,steel,30.0,-100.0,22.04,-26.533333333333335,26.533333333333335,out_of_band_open,ok(n=1),calibration,warneford_7.5
+W51,Warneford,Steel with CLT Slabs 6.6x7.5,column,column_steel_mass,steel,30.0,-100.0,27.82,-7.266666666666666,7.266666666666666,in_band,ok(n=1),calibration,warneford_7.5
 W52,Warneford,Steel with CLT Slabs 6.6x7.5,screed,screed_mass,screed,938.85,0.3636363636363623,942.264,0.3636363636363623,0.3636363636363623,in_band,ok(n=1),validation_only,warneford_7.5
 W53,Warneford,2Way RC Slab 6.6x9.0,floor_slab,floor_concrete_mass,concrete,3072.6,11.111111111111114,3414.0,11.111111111111114,11.111111111111114,out_of_band_open,ok(n=1),calibration,warneford_9.0
 W54,Warneford,2Way RC Slab 6.6x9.0,floor_rebar,floor_rebar_mass,rebar,102.42,-23.276716666666676,78.57998678999999,-23.276716666666676,23.276716666666676,out_of_band_open,ok(n=1),validation_only,warneford_9.0
@@ -66,10 +66,10 @@ W64,Warneford,Steel with Hollow slabs 6.6x9.0,floor_slab,floor_concrete_mass,con
 W65,Warneford,Steel with Hollow slabs 6.6x9.0,floor_rebar,floor_rebar_mass,rebar,119.7745,-2.5325726840854954,116.7411237305,-2.5325726840855074,2.5325726840855074,in_band,ok(n=1),validation_only,warneford_9.0
 W66,Warneford,Steel with Hollow slabs 6.6x9.0,primary_beam,beam_steel_mass,steel,151.168,24.159567734927588,187.68953535353535,24.159567734927588,24.159567734927588,out_of_band_open,ok(n=1),validation_only,warneford_9.0
 W67,Warneford,Steel with Hollow slabs 6.6x9.0,secondary_beam,beam_steel_mass,steel,393.13,-64.19323086125416,154.84,-60.61353750667718,60.61353750667718,unexplained_open,ok(n=1),calibration,warneford_9.0
-W68,Warneford,Steel with Hollow slabs 6.6x9.0,column,column_steel_mass,steel,27.12,-100.0,25.74,-5.088495575221248,5.088495575221248,in_band,ok(n=1),calibration,warneford_9.0
+W68,Warneford,Steel with Hollow slabs 6.6x9.0,column,column_steel_mass,steel,27.12,-100.0,29.03,7.042772861356933,7.042772861356933,in_band,ok(n=1),calibration,warneford_9.0
 W69,Warneford,Steel with CLT Slabs 6.6x9.0,primary_beam,beam_steel_mass,steel,128.426,18.74367143315798,152.49774747474746,18.74367143315798,18.74367143315798,out_of_band_open,ok(n=1),validation_only,warneford_9.0
 W70,Warneford,Steel with CLT Slabs 6.6x9.0,secondary_beam,beam_steel_mass,steel,947.31,-77.71049315717904,258.07,-72.75759782964396,72.75759782964396,unexplained_open,ok(n=1),calibration,warneford_9.0
-W71,Warneford,Steel with CLT Slabs 6.6x9.0,column,column_steel_mass,steel,27.12,-100.0,20.35,-24.963126843657815,24.963126843657815,out_of_band_open,ok(n=1),calibration,warneford_9.0
+W71,Warneford,Steel with CLT Slabs 6.6x9.0,column,column_steel_mass,steel,27.12,-100.0,29.03,7.042772861356933,7.042772861356933,in_band,ok(n=1),calibration,warneford_9.0
 W72,Warneford,Steel with CLT Slabs 6.6x9.0,screed,screed_mass,screed,938.85,0.3636363636363623,942.264,0.3636363636363623,0.3636363636363623,in_band,ok(n=1),validation_only,warneford_9.0
 W73,Warneford,Glulam with CLT Slabs 6.6x9.0,primary_beam,beam_timber_mass,timber,84.504,19.364978957424167,107.59272727272722,27.322644221252496,27.322644221252496,out_of_band_open,ok(rematched_after_selfweight_fix),validation_only,warneford_9.0
 W74,Warneford,Glulam with CLT Slabs 6.6x9.0,secondary_beam,beam_timber_mass,timber,291.079,-39.97394785497016,213.35,-26.703747092713662,26.703747092713662,unexplained_open,ok(rematched_after_selfweight_fix),calibration,warneford_9.0

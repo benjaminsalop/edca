@@ -1065,6 +1065,46 @@ def build_assembly_rankings(
     floors = floors.copy()
     floors["_floor_support_mode"] = floors.apply(_floor_support_mode, axis=1)
 
+    # ── Worst-case SW-adjusted ULS load across steel-compatible floor options ──
+    # Steel-frame columns are conventionally reused unchanged across the
+    # different floor-infill options being compared in a single design
+    # exercise (the same steel frame carries whichever floor system is
+    # tested), so they should be sized for the heaviest floor option
+    # actually paired with steel framing at this span, not re-optimised down
+    # for each lighter floor system's own self-weight the way per-floor RC
+    # column design already is. Scope this to floor systems whose own
+    # material_family is precast/composite/timber (the lightweight/infill
+    # systems steel frames are practically built to carry -- hollowcore,
+    # composite deck, CLT). Poured-in-place RC floor systems
+    # (material_family == "concrete") are excluded even though the code's
+    # exploratory beam/column cross-product technically also tries them with
+    # steel beams: an RC-native slab paired with a steel frame is not a real
+    # design option and its much heavier self-weight must not set the steel
+    # column's worst case (this over-broad scoping was tried and reverted;
+    # see git history / NEXT_ACTIONS.md).
+    _max_sw_uls_steel_floors = 0.0
+    for _, _grp in floors.groupby(
+        [
+            _col(floors, "floor_category", "category"),
+            _col(floors, "floor_type", "type"),
+            "_floor_support_mode",
+        ],
+        dropna=True,
+    ):
+        _bf = _grp.sort_values("carbon_per_m2").iloc[0]
+        _bf_material = str(_bf.get("material_family", "") or "").strip().lower()
+        if _bf_material not in {"precast", "composite", "timber"}:
+            continue
+        _bf_swt, _ = _floor_self_weight_kpa(_bf)
+        _bf_unit = str(_bf.get("unit", "metric") or "metric").strip()
+        _bf_demand = float(_bf.get("demand_factored_load_kpa", 0.0) or 0.0)
+        _bf_sw_uls = (
+            (_bf_demand + 1.35 * _bf_swt)
+            if (_bf_unit == "metric" and _bf_swt > 0 and _bf_demand > 0)
+            else _bf_demand
+        )
+        _max_sw_uls_steel_floors = max(_max_sw_uls_steel_floors, _bf_sw_uls)
+
     for (floor_cat, floor_type, floor_support_mode), grp in floors.groupby(
         [
             _col(floors, "floor_category", "category"),
@@ -1166,9 +1206,12 @@ def build_assembly_rankings(
                 # --- Column ---
                 col_subset = col_by_mat.get(col_mat, pd.DataFrame())
                 _col_span_override = float(_grid_value(grid_config, "column_span_m") or 0.0)
+                _col_uls_load = _sw_uls if _sw_uls is not None else float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
+                if col_mat == "steel":
+                    _col_uls_load = max(_col_uls_load, _max_sw_uls_steel_floors)
                 col_design = _select_column_schedule(
                     col_subset,
-                    _sw_uls if _sw_uls is not None else float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0),
+                    _col_uls_load,
                     best_floor=best_floor,
                     total_gfa_m2=total_gfa_m2,
                     columns_by_floor=columns_by_floor,
