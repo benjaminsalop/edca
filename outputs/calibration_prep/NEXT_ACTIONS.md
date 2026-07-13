@@ -1,86 +1,83 @@
 # Continuation checkpoint
 
-**Resume from commit:** `01d3e96` (plus a pending rerun of ucsb/hawkins/mka/kumar/zeitz launched
-after this commit to confirm the steel-column standardization fix in `5256fba` doesn't affect
-their non-Warneford steel columns — check `outputs/final_runs/<case>.log` timestamps to see if
-that finished; if not, it's not a code dependency, just a freshness/completeness check).
+**Resume from commit:** `084e29e` (no new code commits this sub-pass — diagnosis only, see below).
 
-## What's done (this pass, commits 5256fba, 01d3e96)
+## Item 3 (Warneford family sweep) — in progress
 
-- **Item 1 (steel columns) — substantially resolved.** `_select_column_schedule()` in
-  `edca_code/scripts/core/assembly_summary.py` now standardizes steel-material column schedules
-  to the ground-storey (worst-case demand) section reused at every level, instead of independently
-  optimizing each floor. RC columns untouched (still per-floor, already accurate). Result: W20, W48,
-  W68 now in-band; W23, W51, W71 (all "Steel with CLT Slabs" specifically) improved a lot but remain
-  outside band (-41.1%, -26.5%, -25.0%). **Open sub-question:** why does the CLT-floor pairing lag
-  the hollowcore-floor pairing by ~15-20 points even after standardization? Hypothesis not yet
-  tested: CLT floor self-weight may still be underfeeding column axial demand relative to hollowcore
-  (check `_column_axial_demand`/whatever computes `demand_kn` in `_select_column_schedule` — does it
-  use the same floor self-weight fallback fixed for beams in an earlier commit, or a different path?).
+Ran the triage command from the previous checkpoint. `out_of_band_open` Warneford rows by
+`edca_field`: `beam_steel_mass` (5), `floor_rebar_mass` (4), `floor_concrete_mass` (3),
+`column_steel_mass` (3, now resolved/improved by the item-1 standardization fix — table not
+yet re-synced, see below), `beam_rebar_mass` (2), `column_concrete_mass` (2), `column_rebar_mass`
+(2), `beam_concrete_mass` (1), `beam_timber_mass` (1).
 
-- **Item 2 (timber columns) — catalogue-gap theory disproved, real cause still open.** Tested the
-  same standardization fix on W27/W75: only -79.8%→-74.5% and -80.6%→-74.2%, nowhere near closing.
-  Reference-implied required average section mass (~137 kg/m) is ~5x any structurally plausible
-  single standardized member at this catalogue's densities. Reclassified `catalogue_gap_open` →
-  `unexplained_open`. **Not yet tested:** whether the real building uses paired/built-up timber
-  columns (2x count), a materially different bracing/core system misattributed as "columns," or
-  whether `column_count_per_floor` (currently 169, same grid as steel/RC options) is itself wrong
-  for a timber-frame building (timber grids are sometimes tighter due to shorter achievable spans).
+### beam_steel_mass (5 rows: W18, W21, W49, W66, W69) — real lead found, NOT implemented, do not skip re-testing it
 
-## Not started (must not be skipped)
+Pattern: under-predicted at 6.6/7.5m spans (-24.7%, -26.0%, -39.5%), over-predicted at 9.0m
+(+24.2%, +18.7%).
 
-- **Item 3 — full Warneford family sweep.** The instruction lists these families explicitly, none
-  investigated yet: slab depth/two-way span logic, PT slab selection, floor rebar, beam rebar,
-  primary-beam sizing, column mass (RC), column rebar. Candidate starting point: the observation
-  table's `out_of_band_open` rows for Warneford (grep `corrected_status_category==out_of_band_open
-  and case_study==Warneford` in `outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/
-  final_corrected_observation_table.csv`) — group by `edca_field` to find the family with the most
-  rows, start there (highest leverage per the user's own instruction to prioritize multi-row causes).
+**9.0m over-prediction (W66, W69) — explained, no fix needed.** Hand-checked: the next-lighter
+catalogue UB below the selected one (uk_ub_610x178x92 for W66) fails the moment demand by name
+(M_dem ≈ 974.7 kNm vs capacity 891.2 kNm), forcing the jump to the next available size, which
+passes with only ~1.6% spare capacity. This is genuine catalogue-step discretization, not a bug —
+document as Category B (residual, no further defensible repair) and move on. Do not re-litigate.
 
-- **Item 4 — secondary-beam full residual reconstruction table.** The user wants, for W19/W22/W26/
-  W47/W50/W67/W70/W74: model count, model total length, model kg/m, predicted mass, reference mass,
-  reference-implied total length AND reference-implied kg/m (two different framings of the same
-  gap, both requested), then a check against each of: perimeter beams, edge beams, trimmers, doubled
-  members, both-directions, connection/splice steel, fireproofing, standardization-to-heavier-
-  sections, section-schedule-by-bay-or-floor. Most of the raw numbers already exist in
-  `outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/warneford_beam_column_quantity_reconstruction.csv`
-  (Codex's file) and in this session's hand calcs (see conversation), but they have not been
-  assembled into the single table the user asked for, and the specific perimeter/trimmer/splice/
-  fireproofing hypotheses have not been individually quantified — only asserted as plausible. To
-  actually quantify "doubled members" or "both directions," rerun the layout-factor logic
-  (`_beam_layout_factors` in assembly_summary.py) with each hypothesis's multiplier applied and
-  compare against the reference-implied requirement number for that row.
+**6.6/7.5m under-prediction (W18, W21, W49) — real quantified deflection failure, but UNRESOLVED
+due to load-combination ambiguity.** Hand-computed real deflection (δ = 5wL⁴/384EI) using verified
+UK Blue Book Ixx values (457x152x60=25500cm⁴, 457x152x52=21400, 533x165x66=35000, 610x178x82=55900,
+610x178x100=72500 — all confirmed via cad-steel.co.uk in this session) against an L/360 total-load
+SLS check: **all 5 rows fail, at 137%-170% utilization**, including the two 9.0m rows that are
+already over-predicted under the current ULS-only check. This is the problem: if primary beams
+really are deflection-governed and a deflection check is added, it would make W66/W69 (already too
+heavy) even heavier, while correctly fixing W18/W21/W49. That is inconsistent unless my SLS load
+assumption is wrong.
 
-- **Item 5 — final full regeneration.** Once items 3-4 land: rerun all 8 manifests fresh (script:
-  none currently exists for a one-command all-8 run other than manually looping
-  `PYTHONPATH=. python3 edca_code/scripts/run_edca.py --control setup/control_files/control_file_<cs>.yaml
-  --systems inputs/canonical/{floor,beam,column,lateral}_variants.parquet --materials
-  inputs/canonical/materials.csv --occupancies inputs/canonical/occupancies.csv --no-sweep --out
-  outputs/final_runs/<cs>` for cs in warneford_6.6/7.5/9.0, ucsb, hawkins, mka, kumar, zeitz), run
-  `PYTHONPATH=. python3 -m pytest tests/ -q`, run `python3 scripts/calibration_consistency_audit.py`
-  (Codex's audit script — check it still points at the right paths after this session's file moves),
-  and regenerate final metrics from `outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/
-  final_corrected_observation_table.csv`.
+**What was NOT resolved: which load-combination convention is correct.** I used
+`demand_total_unfactored_kpa` (total unfactored G+Q) with an L/360 limit. Two other conventions
+would give materially different (probably passing, not failing) results and need to be tried before
+touching code:
+  1. Live-load-only L/360 (the more common convention — total-load deflection is usually checked
+     against L/240 or L/250, not L/360). Live load fraction ≈ total/3 per the g:q≈2:1 split already
+     used elsewhere in this codebase (see loads.py) — recompute with `w_LL = (demand_total_unfactored_kpa/3) × trib_width` and limit L/360.
+  2. Total-load L/240 (twice the L/360 limit used above) — recompute utilization at half the values
+     reported here (69%-85%) and check if that's consistent across all 5 rows including W66/W69.
 
-## Current metrics (as of commit 01d3e96, 92 comparable observations)
+**Exact next step:** recompute the 5-row deflection table under both conventions above before
+deciding whether to implement anything. If either convention makes W66/W69 pass (or nearly pass)
+while W18/W21/W49 still fail, that's the right basis for a real code change (add an actual I-based
+deflection check to `_filter_beams_sw` in `edca_code/scripts/core/assembly_summary.py`, scoped only
+to the ~15 unique UB variants actually selected across Warneford — do NOT bulk-populate the full
+5362-row catalogue; that was already correctly rejected once this session for lack of justification,
+and now IS justified but only for primary beams, only for the variants in play).
 
-MAE 21.8%, in-band (−20%/+10%) 54.3% (50/92). By case study: Warneford 76 obs, 17.3% MAE, 57%
-in-band; Zeitz 4 obs, 5.2% MAE, 100% in-band; Hawkins 2, 126.7% MAE, 50%; UCSB 3, 39.2% MAE, 33%;
-MKA 6, 45.1% MAE, 17%; Kumar 1, 29.2% MAE, 0%. 232 tests pass.
+### floor_rebar_mass (4 rows: W02, W06, W54, W60) — no clean single-cause hypothesis found yet
 
-## Exact next command
+Signs don't agree (W02 RC-flat +16.9%, W06 2-way -22.6%, W54 2-way -23.3%, W60 PT -28.7%), so a
+single multiplier (like the column-rebar detailing-uplift fix in commit `4d8d5b9`) cannot fix all
+four without making W02 worse. Not investigated further — each may need its own slab-system-specific
+tracing of catalog `rebar_volume` provenance. Not started.
 
-```
-cd /Users/benjaminsalop/Desktop/Oxford/Research/edca
-python3 -c "
-import pandas as pd
-df = pd.read_csv('outputs/calibration_prep/final_repair_2026_07_13_zeitz_recovery/final_corrected_observation_table.csv')
-sub = df[(df.case_study=='Warneford') & (df.corrected_status_category=='out_of_band_open')]
-print(sub['edca_field'].value_counts())
-print(sub[['obs_id','design_option','edca_field','ref_mass_t','after_signed_error_pct']].to_string(index=False))
-"
-```
+### Not yet even triaged: floor_concrete_mass (3), beam_rebar_mass (2), column_concrete_mass (2),
+column_rebar_mass (2), beam_concrete_mass (1), beam_timber_mass (1)
 
-Then pick the `edca_field` with the most rows and start item 3 there — trace its live computation
-path in `edca_code/scripts/core/assembly_summary.py`, form one hypothesis, test it against 2-3 of
-that family's rows by hand before writing any code.
+Note: `column_rebar_mass`/`column_concrete_mass` here are the RC frame rows already noted as small
+(<11%) in earlier audit cycles — verify they're genuinely still `out_of_band_open` (borderline, e.g.
+W58/W63 at 25-31% for `column_rebar_mass`) before spending time on them; some may already be
+addressed by other fixes and just need the observation table re-synced.
+
+## Item 1 status update
+
+Steel-column standardization (commit `5256fba`) is live and verified; the observation table
+(`final_corrected_observation_table.csv`) already reflects it (W20/W48/W68 in_band, W23/W51/W71
+out_of_band_open at -41.1%/-26.5%/-25.0%). The open sub-question from the last checkpoint (why does
+Steel-with-CLT lag Steel-with-Hollowcore after standardization) is STILL open — not investigated
+this sub-pass. Hypothesis to test next: compare axial demand (`uls_area_load_kpa` × bay_area ×
+storeys) between the two floor-type pairings at the same span to see if CLT's lighter self-weight
+is feeding a lower column demand than hollowcore's, independent of the schedule-standardization fix.
+
+## Item 2 (timber columns) — unchanged from last checkpoint, still open, not touched this sub-pass.
+
+## Items 4-5 — unchanged from last checkpoint, not started.
+
+## Current metrics (unchanged since last checkpoint, commit 01d3e96/084e29e)
+
+92 comparable observations, MAE 21.8%, in-band 54.3% (50/92). 232 tests pass.
