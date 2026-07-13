@@ -2174,20 +2174,40 @@ def _select_column_schedule(
         else [(None, (storeys + 1) / 2.0)]
     )
 
+    # Steel columns are conventionally fabricated/erected as one repeated
+    # section over the full building height (or a small number of splice
+    # zones), not individually re-optimised every storey the way cast-in-situ
+    # RC columns commonly are (formwork/rebar detailing already varies floor
+    # to floor for RC, so per-floor optimisation matches real practice there).
+    # Standardise steel schedules to the single section that satisfies the
+    # worst-case (ground-storey) demand and reuse it at every level.
+    _pool_material = (
+        selection_pool["material_family"].astype(str).str.strip().str.lower()
+        if "material_family" in selection_pool.columns
+        else pd.Series(dtype=str)
+    )
+    _standardize_steel_schedule = columns_by_floor and _pool_material.eq("steel").any()
+
+    _standard_choice: pd.Series | None = None
     for floor_index, floors_supported in demand_levels:
-        demand_kn = float(uls_area_load_kpa or 0.0) * bay_area * floors_supported
-        adequate = selection_pool[
-            selection_pool["_capacity_sort"].ge(demand_kn)
-            & selection_pool["_moment_capacity_sort"].ge(moment_demand_knm)
-        ]
-        if adequate.empty:
-            logger.debug(
-                "[assembly] No columns pass axial/moment demand %.0f kN / %.0f kNm "
-                "(uls=%.2f kPa, bay=%.1f×%.1f m, floors_supported=%s)",
-                demand_kn, moment_demand_knm, uls_area_load_kpa, span_x, span_y, floors_supported,
-            )
-            return {}
-        choice = adequate.sort_values("carbon_per_m2", ascending=True).iloc[0]
+        if _standardize_steel_schedule and _standard_choice is not None:
+            choice = _standard_choice
+        else:
+            demand_kn = float(uls_area_load_kpa or 0.0) * bay_area * floors_supported
+            adequate = selection_pool[
+                selection_pool["_capacity_sort"].ge(demand_kn)
+                & selection_pool["_moment_capacity_sort"].ge(moment_demand_knm)
+            ]
+            if adequate.empty:
+                logger.debug(
+                    "[assembly] No columns pass axial/moment demand %.0f kN / %.0f kNm "
+                    "(uls=%.2f kPa, bay=%.1f×%.1f m, floors_supported=%s)",
+                    demand_kn, moment_demand_knm, uls_area_load_kpa, span_x, span_y, floors_supported,
+                )
+                return {}
+            choice = adequate.sort_values("carbon_per_m2", ascending=True).iloc[0]
+            if _standardize_steel_schedule:
+                _standard_choice = choice
         selected.append(choice)
         if columns_by_floor:
             schedule.append({
