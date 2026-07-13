@@ -1,0 +1,7 @@
+case_study,n,before_in_band_n,before_in_band_pct,before_MAE,before_median_abs,before_signed_bias,after_in_band_n,after_in_band_pct,after_MAE,after_median_abs,after_signed_bias
+Hawkins,2,1,50.0,126.74,126.74,117.25,1,50.0,126.74,126.74,117.25
+Kumar,1,0,0.0,29.18,29.18,-29.18,0,0.0,29.18,29.18,-29.18
+MKA,6,1,16.7,45.07,32.12,0.63,1,16.7,45.07,32.12,0.63
+UCSB,3,1,33.3,39.24,54.62,2.83,1,33.3,39.24,54.62,2.83
+Warneford,76,52,68.4,15.46,7.14,-7.95,59,77.6,9.97,6.42,-1.47
+Zeitz,4,4,100.0,5.22,5.38,-2.87,4,100.0,5.22,5.38,-2.87
