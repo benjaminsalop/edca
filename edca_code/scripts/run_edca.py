@@ -28,6 +28,10 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+
+class ConfigurationError(ValueError):
+    """Raised when a control file is missing required configuration."""
+
 import pandas as pd
 
 from edca_code.scripts.core.parse import ControlFile, build_floor_area_lookup, parameters_from_control_file
@@ -54,6 +58,110 @@ from typing import Iterable
 _BEAM_SIMPLE_MOMENT_COEFF = 1.0 / 8.0
 _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF = 0.106
 _BEAM_INTERIOR_SHEAR_COEFF = 0.63
+_FT_TO_M = 0.3048
+_IN_TO_M = 0.0254
+_LBFT2_TO_KPA = 0.04788025898
+_KGM2_TO_KPA = 0.00980665
+_LBFFT_TO_KNM = 0.0013558179483314
+_KGFM_TO_KNM = 0.00980665
+_LBF_TO_KN = 0.0044482216152605
+_KGF_TO_KN = 0.00980665
+_LBFFT_TO_KNM_LINE = 0.01459390294
+_KGFM_TO_KNM_LINE = 0.00980665
+
+_PT_FLOOR_TYPES = {"pt_slab", "pt_flat_plate", "pt_banded_slab", "pt_flat_slab_drop_panel", "pt_one_way_slab"}
+_RC_SLAB_TYPES = _PT_FLOOR_TYPES | {"flat_slab", "flat_slab_drop_panel", "two_way_slab", "solid_slab", "waffle_slab", "joist_slab"}
+
+
+def _series_str(df: pd.DataFrame, col: str, default: str = "") -> pd.Series:
+    if col in df.columns:
+        return df[col].fillna(default).astype(str).str.strip().str.lower()
+    return pd.Series(default, index=df.index, dtype="object")
+
+
+def _values_to_m(df: pd.DataFrame, values: pd.Series, unit_col: str, *, legacy_imperial_inches: bool = False) -> pd.Series:
+    unit = _series_str(df, unit_col)
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = values.astype(float)
+    out = out.where(~unit.eq("ft"), values * _FT_TO_M)
+    out = out.where(~unit.eq("in"), values * _IN_TO_M)
+    out = out.where(~unit.eq("mm"), values / 1000.0)
+    out = out.where(~unit.eq("m"), values)
+    missing_unit = unit.eq("")
+    if legacy_imperial_inches:
+        out = out.where(~(missing_unit & system.eq("imperial")), values * _IN_TO_M)
+    else:
+        out = out.where(~(missing_unit & system.eq("imperial")), values * _FT_TO_M)
+    metric_missing = missing_unit & ~system.eq("imperial")
+    out = out.where(~metric_missing, values.where(values.le(10.0), values / 1000.0))
+    return out
+
+
+def _span_capacity_m(df: pd.DataFrame, col: str = "max_span") -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    return _values_to_m(df, raw, "length_unit", legacy_imperial_inches=False)
+
+
+def _section_depth_m(df: pd.DataFrame, col: str = "beam_depth") -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    return _values_to_m(df, raw, "section_dim_unit", legacy_imperial_inches=True)
+
+
+def _floor_depth_m(df: pd.DataFrame, col: str = "overall_depth") -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    return _values_to_m(df, raw, "depth_unit", legacy_imperial_inches=True)
+
+
+def _floor_load_kpa(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "floor_load_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lb/ft2", "psf", "lbf/ft2"}), raw * _LBFT2_TO_KPA)
+    out = out.where(~unit.isin({"kg/m2", "kgf/m2"}), raw * _KGM2_TO_KPA)
+    out = out.where(~unit.isin({"kn/m2", "kpa"}), raw)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _LBFT2_TO_KPA)
+    return out
+
+
+def _line_load_kn_m(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "line_load_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lbf/ft", "lb/ft"}), raw * _LBFFT_TO_KNM_LINE)
+    out = out.where(~unit.isin({"kgf/m", "kg/m"}), raw * _KGFM_TO_KNM_LINE)
+    out = out.where(~unit.isin({"kn/m"}), raw)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _LBFFT_TO_KNM_LINE)
+    return out
+
+
+def _force_kn(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "force_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lbf", "lb"}), raw * _LBF_TO_KN)
+    out = out.where(~unit.isin({"kgf", "kg"}), raw * _KGF_TO_KN)
+    out = out.where(~unit.isin({"kn"}), raw)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _LBF_TO_KN)
+    return out
+
+
+def _moment_knm(df: pd.DataFrame, col: str) -> pd.Series:
+    raw = pd.to_numeric(df[col], errors="coerce")
+    unit = _series_str(df, "moment_unit")
+    system = _series_str(df, "unit_system", "").where(_series_str(df, "unit_system", "").ne(""), _series_str(df, "unit", "metric"))
+    out = raw.copy()
+    out = out.where(~unit.isin({"lbf-ft", "lb-ft", "ft-lbf", "ft-lb"}), raw * _LBFFT_TO_KNM)
+    out = out.where(~unit.isin({"kgf-m", "kg-m"}), raw * _KGFM_TO_KNM)
+    out = out.where(~unit.isin({"knm", "kn-m"}), raw)
+    missing = unit.eq("")
+    out = out.where(~(missing & system.eq("imperial")), raw * _LBFFT_TO_KNM)
+    return out
 
 def _row_is_imperial_rc(row: pd.Series) -> bool:
     """Return True for ACI/US concrete rows even if unit metadata is missing."""
@@ -66,12 +174,73 @@ def _row_is_imperial_rc(row: pd.Series) -> bool:
     return unit == "imperial" or "ksi" in rebar_id or "aci_" in variant_id
 
 
+def _is_aci_row_series(d: pd.DataFrame) -> "pd.Series":
+    """Identify ACI/US-code rows in a DataFrame, using the most authoritative signal first.
+
+    Priority (highest to lowest):
+      1. Explicit ``code_family`` column (if present) — overrides all heuristics.
+         Values "EC", "Eurocode", "EN" → definitely NOT ACI.
+         Values "ASCE", "ACI", "US"   → definitely ACI.
+         Missing/empty → fall through to heuristics.
+      2. Unit-system heuristic: unit == "imperial".
+      3. Rebar-ID heuristic: "ksi" in material_rebar_id.
+      4. Variant-ID prefix heuristic: starts with "aci_".
+
+    This ordering prevents misleadingly named rows (e.g. an EC variant whose
+    name happens to contain "aci_") from being misclassified.
+    """
+    index = d.index
+
+    # ── 1. Explicit code_family column (most authoritative) ──────────────────
+    if "code_family" in d.columns:
+        cf_raw = d["code_family"].fillna("").astype(str).str.strip().str.lower()
+        _EC_FAMILIES  = {"ec", "eurocode", "en", "en1992", "en1993", "en1994", "en1995"}
+        _ACI_FAMILIES = {"aci", "asce", "us", "usa", "imperial"}
+        explicit_ec  = cf_raw.isin(_EC_FAMILIES)   # definitely NOT ACI
+        explicit_aci = cf_raw.isin(_ACI_FAMILIES)  # definitely ACI
+        unknown      = ~explicit_ec & ~explicit_aci  # fall through to heuristics
+    else:
+        explicit_ec  = pd.Series(False, index=index)
+        explicit_aci = pd.Series(False, index=index)
+        unknown      = pd.Series(True,  index=index)
+
+    # ── 2-4. Heuristics for rows without explicit code_family ────────────────
+    unit = (
+        d["unit"].fillna("").astype(str).str.strip().str.lower()
+        if "unit" in d.columns
+        else pd.Series("", index=index)
+    )
+    rebar_id = (
+        d["material_rebar_id"].fillna("").astype(str).str.lower()
+        if "material_rebar_id" in d.columns
+        else pd.Series("", index=index)
+    )
+    variant_parts = [
+        d[c].fillna("").astype(str).str.lower()
+        for c in ("beam_variant_id", "column_variant_id", "system_variant", "variant_id")
+        if c in d.columns
+    ]
+    variant_id = (
+        variant_parts[0].str.cat(variant_parts[1:], sep=" ")
+        if variant_parts
+        else pd.Series("", index=index)
+    )
+    heuristic_aci = (
+        unit.eq("imperial")
+        | rebar_id.str.contains("ksi", na=False)
+        | variant_id.str.contains(r"\baci_", na=False, regex=True)
+    )
+
+    # Explicit EC rows are never ACI regardless of heuristics.
+    return explicit_aci | (unknown & heuristic_aci)
+
+
 def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
     """Convert a concrete catalog dimension to metres.
 
     EC concrete rows may appear either as mm (500) or already-normalized metres
-    (0.5), while ACI rows use inches. This keeps direct code-check call sites
-    from accidentally creating 24 mm beams or 0.35 mm columns.
+    (0.5), while ACI legacy rows use inches. Normalized catalogs now carry
+    explicit section_dim_unit metadata, which takes precedence.
     """
     try:
         if value is None or pd.isna(value):
@@ -81,6 +250,18 @@ def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
         return None
     if raw <= 0:
         return None
+    dim_unit = str(row.get("section_dim_unit", "") or "").strip().lower()
+    if dim_unit in {"m", "meter", "metre", "meters", "metres"}:
+        # "m" is set by loaders.py to indicate metric unit system, not that the
+        # value is already in metres. Apply same heuristic as fallback: values
+        # > 10 are in mm (e.g. 350, 750 for EC beams), <= 10 are already metres.
+        return raw / 1000.0 if raw > 10.0 else raw
+    if dim_unit in {"mm", "millimeter", "millimetre", "millimeters", "millimetres"}:
+        return raw / 1000.0
+    if dim_unit in {"ft", "foot", "feet"}:
+        return raw * 0.3048
+    if dim_unit in {"in", "inch", "inches"}:
+        return raw * 0.0254
     if _row_is_imperial_rc(row):
         return raw * 0.0254
     return raw / 1000.0 if raw > 10.0 else raw
@@ -157,15 +338,65 @@ def configure_logging(verbose: bool) -> None:
     logger.setLevel(level)
 
 
-def default_code_standard_if_missing(cf: Any) -> None:
-    """Add cf.code_standard if not present; helps loads combos pick Eurocode when metric."""
-    if getattr(cf, "code_standard", None):
+def resolve_code_family(cf: Any) -> None:
+    """Resolve cf.code_standard and cf.resolved_code_family.
+
+    Resolution priority (rules applied in order):
+      1. Explicit CODE_FAMILY in control file → authoritative.
+      2. Explicit CODE_STANDARD in control file → derive resolved_code_family from it.
+      3. UNIT=metric/si → infer Eurocode (backward-compat for projects without CODE_FAMILY).
+      4. Otherwise → raise ConfigurationError; UNIT alone cannot resolve code family.
+
+    UNIT is NOT used as the sole signal between ASCE and EC. Imperial projects
+    without CODE_FAMILY cannot be resolved and must declare CODE_FAMILY explicitly.
+
+    Sets two fields:
+      resolved_code_family: "ASCE" | "EC"  — authoritative two-value field
+      code_standard:        human-readable label used for downstream string checks
+    """
+    code_family = (getattr(cf, "code_family", None) or "").strip()
+    existing_cs  = (getattr(cf, "code_standard", None) or "").strip()
+
+    # Rule 1: explicit CODE_FAMILY wins.
+    if code_family == "ASCE":
+        setattr(cf, "resolved_code_family", "ASCE")
+        if not existing_cs:
+            setattr(cf, "code_standard", "ASCE family")
         return
+    if code_family == "EC":
+        setattr(cf, "resolved_code_family", "EC")
+        if not existing_cs:
+            setattr(cf, "code_standard", "Eurocode")
+        return
+
+    # Rule 2: explicit CODE_STANDARD already present → derive resolved family.
+    if existing_cs:
+        if "euro" in existing_cs.lower() or existing_cs.upper() in ("EC", "EN", "EN1990"):
+            setattr(cf, "resolved_code_family", "EC")
+        else:
+            setattr(cf, "resolved_code_family", "ASCE")
+        return
+
+    # Rule 3: UNIT=metric/si → infer Eurocode (backward-compat for EC projects).
     unit_lower = (getattr(cf, "unit", "") or "").strip().lower()
     if unit_lower in ("metric", "si", "eu", "euro", "european"):
+        setattr(cf, "resolved_code_family", "EC")
         setattr(cf, "code_standard", "Eurocode")
-    else:
-        setattr(cf, "code_standard", "Default")
+        return
+
+    # Rule 4: cannot resolve — UNIT alone is not sufficient for imperial projects.
+    project = getattr(cf, "project_name", "<unknown>")
+    raise ConfigurationError(
+        f"Cannot resolve code family for project '{project}': "
+        "no CODE_FAMILY or CODE_STANDARD declared in control file, "
+        "and UNIT=imperial cannot be resolved without an explicit CODE_FAMILY. "
+        "Add 'CODE_FAMILY: ASCE' or 'CODE_FAMILY: EC' to the control file."
+    )
+
+
+# Keep backward-compatible alias used by tests and external callers.
+def default_code_standard_if_missing(cf: Any) -> None:
+    resolve_code_family(cf)
 
 
 def collapse_floor_loads_to_cases(loads_df_floor: pd.DataFrame, code_standard: str) -> pd.DataFrame:
@@ -661,6 +892,82 @@ def _read_component_table(canonical_dir: Path, name: str) -> Optional[pd.DataFra
     return None
 
 
+def _add_pt_slab_primary_beam_options(d: pd.DataFrame, cfg: Dict[str, Any]) -> pd.DataFrame:
+    """Derive PT slab options that span to primary beams instead of columns.
+
+    The source catalog stores PT slab rows as column-supported flat plates
+    (beam_requirements="none").  Assembly generation can already pair pt_slab
+    floors with RC or steel primary beams, but it needs a distinct floor family
+    whose beam requirement is explicit.  This clones the PT rows with stable
+    IDs and metadata so the original beamless PT flat plates remain available.
+    """
+    family_id_col = cfg.get("family_id")
+    variant_id_col = cfg.get("variant_id")
+    required_cols = {"floor_type", "beam_requirements", family_id_col, variant_id_col}
+    if not required_cols.issubset(d.columns):
+        return d
+
+    floor_type = d["floor_type"].fillna("").astype(str).str.strip().str.lower()
+    beam_req = d["beam_requirements"].fillna("").astype(str).str.strip().str.lower()
+    already_primary = d[family_id_col].fillna("").astype(str).str.endswith("_primary_beams")
+    source_mask = floor_type.isin(_PT_FLOOR_TYPES) & beam_req.isin({"", "none", "none_or_edge", "edge", "edge_only", "no beams required", "no beams"}) & ~already_primary
+    if not source_mask.any():
+        return d
+
+    derived = d.loc[source_mask].copy()
+    derived[family_id_col] = derived[family_id_col].astype(str) + "_primary_beams"
+    derived[variant_id_col] = derived[variant_id_col].astype(str) + "_primary_beams"
+    if "system_family" in derived.columns:
+        derived["system_family"] = derived[family_id_col].astype(str)
+    if "system_variant" in derived.columns:
+        derived["system_variant"] = derived[variant_id_col].astype(str)
+
+    derived["beam_requirements"] = "primary"
+    if "support_condition" in derived.columns:
+        derived["support_condition"] = "beam_supported"
+    if "can_span_to_columns" in derived.columns:
+        derived["can_span_to_columns"] = False
+    if "can_span_to_walls" in derived.columns:
+        derived["can_span_to_walls"] = True
+
+    unit = derived["unit"].fillna("metric").astype(str).str.strip().str.lower() if "unit" in derived.columns else pd.Series("metric", index=derived.index)
+    depth = pd.to_numeric(derived.get("slab_depth"), errors="coerce")
+    depth_ratio = pd.Series(1.0, index=derived.index, dtype="float64")
+    valid_depth = depth.gt(0.0)
+    depth_unit = derived["depth_unit"].fillna("").astype(str).str.strip().str.lower() if "depth_unit" in derived.columns else pd.Series("", index=derived.index)
+    imperial = unit.isin({"imperial", "ft"})
+    metric = ~imperial
+    target_depth = depth.copy()
+    # Early-design allowance: PT slabs spanning between primary beams avoid the
+    # flat-plate punching/shear premium. Keep practical/fire minima and reduce
+    # the catalog span in proportion to the reduced slab depth.
+    imperial_ft = imperial & depth_unit.eq("ft")
+    metric_m = metric & depth_unit.eq("m")
+    target_depth.loc[valid_depth & imperial_ft] = (depth[valid_depth & imperial_ft] * 0.80).clip(lower=7.0 / 12.0)
+    target_depth.loc[valid_depth & imperial & ~imperial_ft] = (depth[valid_depth & imperial & ~imperial_ft] * 0.80).clip(lower=7.0)
+    target_depth.loc[valid_depth & metric_m] = (depth[valid_depth & metric_m] * 0.80).clip(lower=0.180)
+    target_depth.loc[valid_depth & metric & ~metric_m] = (depth[valid_depth & metric & ~metric_m] * 0.80).clip(lower=180.0)
+    depth_ratio.loc[valid_depth] = (target_depth[valid_depth] / depth[valid_depth]).clip(lower=0.01, upper=1.0)
+    for col in ["slab_depth", "overall_depth"]:
+        if col in derived.columns:
+            raw = pd.to_numeric(derived[col], errors="coerce")
+            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
+    for col in ["concrete_volume", "rebar_volume", "pt_volume", "swt", "max_span"]:
+        if col in derived.columns:
+            raw = pd.to_numeric(derived[col], errors="coerce")
+            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
+
+    source_note = "Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row."
+    if "source" in derived.columns:
+        derived["source"] = derived["source"].fillna("").astype(str).str.strip()
+        derived["source"] = derived["source"].where(derived["source"].ne(""), "Derived PT primary-beam catalog")
+    if "notes" in derived.columns:
+        notes = derived["notes"].fillna("").astype(str).str.strip()
+        derived["notes"] = notes.where(notes.eq(""), notes + " ") + source_note + " Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
+
+    return pd.concat([d, derived], ignore_index=True, sort=False)
+
+
 def _load_component_catalog(
     *,
     canonical_dir: Path,
@@ -755,6 +1062,9 @@ def _load_component_catalog(
     if type_col in d.columns:
         d["type"] = d[type_col]
 
+    if component == "floor":
+        d = _add_pt_slab_primary_beam_options(d, cfg)
+
     if unit_filter and "unit" in d.columns:
         def _unit_family(value: Any) -> str:
             s = str(value or "").strip().lower()
@@ -766,8 +1076,10 @@ def _load_component_catalog(
                 return "imperial"
             return s
 
-        requested = _unit_family(unit_filter)
-        allowed = {requested, "unitless"}
+        # Project unit controls input interpretation, but catalog rows now carry
+        # explicit unit metadata. Keep both metric and imperial systems in the
+        # optimization pool so valid options are not discarded up front.
+        allowed = {"metric", "imperial", "unitless"}
         d = d[d["unit"].map(_unit_family).isin(allowed)].copy()
 
     for material_col, quantity_col, default_material in [
@@ -804,6 +1116,68 @@ def _interior_column_moment_demand(load_kpa: float, span_x_m: float, span_y_m: f
     m_x = _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF * (load_kpa * span_y_m) * span_x_m ** 2
     m_y = _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF * (load_kpa * span_x_m) * span_y_m ** 2
     return max(m_x, m_y)
+
+
+def _rc_slab_code_check_rows(
+    d: pd.DataFrame,
+    *,
+    span_m: float,
+    sdl_kpa: float,
+    ll_kpa: float,
+) -> pd.Series:
+    """Run a real EC2 flexural check on a 1m-wide RC slab design strip.
+
+    The catalogue's static sdl/ll "capacity" fields are a per-family rating
+    class (see calibration_prep/NEXT_ACTIONS.md for how this was discovered:
+    every EC poured-concrete floor family is capped at 3.0-4.0 kPa live load,
+    below what some project occupancies demand, causing every candidate depth
+    to fail regardless of whether the section is actually adequate). Rather
+    than hand-correct those catalogue numbers without authoritative EC2
+    span-depth-capacity tables, reuse the existing, already-validated EC2
+    continuous-beam check (edca_code/scripts/code_checks/rc_beam.py) on a
+    1m-wide, 1m-tributary-width design strip of the slab -- the standard
+    textbook approach to two-way/flat-slab flexural design by strip method.
+    Returns a boolean Series (index-aligned to d) that is True when the
+    slab passes this real check, to OR together with the static catalogue
+    check (never used to make an otherwise-adequate catalogue-passing row
+    fail; only to rescue rows the static rating wrongly disqualifies).
+    """
+    out = pd.Series(False, index=d.index)
+    if span_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
+        return out
+
+    material = (
+        d["material_family"].fillna("").astype(str).str.strip().str.lower()
+        if "material_family" in d.columns
+        else pd.Series("", index=d.index)
+    )
+    is_rc = material.eq("concrete")
+    if not is_rc.any():
+        return out
+
+    depth_col = "slab_depth" if "slab_depth" in d.columns else "overall_depth"
+    if depth_col not in d.columns:
+        return out
+
+    from edca_code.scripts.code_checks.rc_beam import check_rc_beam
+
+    for idx, row in d[is_rc].iterrows():
+        try:
+            h_m = pd.to_numeric(pd.Series([row.get(depth_col)]), errors="coerce").iloc[0]
+            if pd.isna(h_m) or float(h_m) <= 0:
+                continue
+            result = check_rc_beam(
+                h_m=float(h_m), b_m=1.0, L_m=span_m,
+                g_k=sdl_kpa, q_k=ll_kpa,
+                c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
+                log_messages=False,
+            )
+        except Exception:
+            logger.debug("[components] RC slab code check failed for row %s", idx, exc_info=True)
+            continue
+        if result and bool(result.get("success")) and bool(result.get("deflection_pass", True)):
+            out.loc[idx] = True
+    return out
 
 
 def _rc_beam_code_check_rows(
@@ -920,6 +1294,54 @@ def _component_pass_flags(
     lateral: pass_story_count — maximum_story_count >= storeys
     """
     d = df.copy()
+
+    # ── EC code-family filter (item 1) ──────────────────────────────────────
+    # For Eurocode runs, exclude ACI/imperial-origin rows before any structural
+    # checks. If all rows are ACI-only, record no_feasible_candidate rather than
+    # silently falling back to ACI variants.
+    _resolved_code_family = str(getattr(cf, "resolved_code_family", "") or "")
+    _early_span_req = max([float(s) for s in span_values], default=0.0)
+    if _resolved_code_family == "EC" and not d.empty:
+        _is_aci = _is_aci_row_series(d)
+        if _is_aci.any():
+            _ec_rows = d[~_is_aci]
+            if _ec_rows.empty:
+                logger.warning(
+                    "[code_family_filter] EC run: all %d %s candidates are ACI/imperial — "
+                    "no EC candidates available. Setting pass_overall=False for all rows "
+                    "(fallback_used=False, status=no_feasible_candidate).",
+                    len(d), component,
+                )
+                d["pass_overall"] = False
+                d["fallback_used"] = False
+                d["fallback_reason"] = "no_ec_candidates_aci_excluded"
+                d["requested_code"] = "EC"
+                d["selected_code"] = "none"
+                d["diag_code_match"] = False
+                # Return early — no point running structural checks on rows that
+                # are already disqualified by code-family mismatch.
+                d["demand_span_m"] = _early_span_req
+                d["demand_storeys"] = max(int(getattr(cf, "num_floors", 0) or 0), 1)
+                d["diag_passes_full_span"] = False
+                d["diag_passes_half_span"] = False
+                d["diag_secondary_beam_permitted"] = False
+                d["diag_rejection_reason"] = "code_mismatch"
+                return d
+            # ACI rows present but EC rows also exist — drop ACI rows silently.
+            d = _ec_rows.copy()
+            logger.debug(
+                "[code_family_filter] EC run: dropped %d ACI %s rows, %d EC rows remain.",
+                _is_aci.sum(), component, len(d),
+            )
+    if "requested_code" not in d.columns:
+        d["requested_code"] = _resolved_code_family or "unknown"
+    if "selected_code" not in d.columns:
+        d["selected_code"] = _resolved_code_family or "unknown"
+    if "fallback_used" not in d.columns:
+        d["fallback_used"] = False
+    if "fallback_reason" not in d.columns:
+        d["fallback_reason"] = ""
+
     span_req = max([float(s) for s in span_values], default=0.0)
     storeys_req = int(getattr(cf, "num_floors", 0) or 0)
     column_storeys_req = max(storeys_req, 1)  # base column must support all num_floors stacks
@@ -935,30 +1357,44 @@ def _component_pass_flags(
 
     # ── span check (floors and beams) ──────────────────────────────────────
     if "max_span" in d.columns and span_req > 0 and component in {"floor", "beam"}:
-        max_span = pd.to_numeric(d["max_span"], errors="coerce")
+        max_span = _span_capacity_m(d, "max_span")
         if component == "floor" and beam_span_m > span_req and "beam_requirements" in d.columns:
             # Two-way beamless floors must span the full bay in both directions.
             # When the bay is rectangular (beam_span > slab_span), use the longer
             # dimension as the effective span requirement for variants that carry
             # load in both directions without support beams (beam_requirements="none").
-            beamless = d["beam_requirements"].fillna("").str.strip().str.lower() == "none"
+            br_lower = d["beam_requirements"].fillna("").str.strip().str.lower()
             eff_span = pd.Series(span_req, index=d.index)
-            eff_span[beamless] = beam_span_m
+            eff_span[br_lower.ne("secondary")] = beam_span_m
             passes_full = max_span.isna() | (max_span >= eff_span)
-            passes_half = ~passes_full & (max_span >= eff_span / 2.0)
+            # Only secondary-supported deck systems can have their panel span
+            # shortened by intermediate secondary beams. Primary-supported and
+            # beamless slabs must satisfy the full calibrated bay span.
+            passes_half = ~passes_full & (max_span >= eff_span / 2.0) & br_lower.eq("secondary")
         else:
             passes_full = max_span.isna() | max_span.ge(span_req)
-            passes_half = ~passes_full & max_span.ge(span_req / 2.0) if component == "floor" else pd.Series(False, index=d.index)
+            if component == "floor":
+                if "beam_requirements" in d.columns:
+                    _br_col = d["beam_requirements"].fillna("").str.strip().str.lower()
+                    # Same logic as the rectangular-bay branch: only secondary
+                    # deck systems benefit from intermediate secondary beams.
+                    passes_half = ~passes_full & max_span.ge(span_req / 2.0) & _br_col.eq("secondary")
+                else:
+                    passes_half = ~passes_full & max_span.ge(span_req / 2.0)
+            else:
+                passes_half = pd.Series(False, index=d.index)
         if component == "floor":
             d["pass_span"] = passes_full | passes_half
             d["needs_secondary_beam"] = passes_half.fillna(False)
-            # Composite deck variants with beam_requirements="secondary" are always span-adequate:
-            # secondary beams are placed at max_span intervals so the deck panel never exceeds
-            # max_span, regardless of bay size.  Bypass the full/half-span check for these,
-            # but leave needs_secondary_beam unchanged so full-span variants (e.g. ComFlor100
-            # with max_span >= bay span) remain in the preferred pool.
+            # Composite deck / CLT / hollowcore variants with beam_requirements="secondary" are
+            # always span-adequate: secondary beams are placed at max_span intervals so the deck
+            # panel never exceeds max_span, regardless of bay size.  Bypass the full/half-span
+            # check for these, but leave needs_secondary_beam unchanged so full-span variants
+            # (e.g. ComFlor100 with max_span >= bay span) remain in the preferred pool.
+            #
             if "beam_requirements" in d.columns:
-                is_sec_deck = d["beam_requirements"].fillna("").str.strip().str.lower() == "secondary"
+                br_lower = d["beam_requirements"].fillna("").str.strip().str.lower()
+                is_sec_deck = br_lower == "secondary"
                 d.loc[is_sec_deck & max_span.gt(0), "pass_span"] = True
         else:
             d["pass_span"] = passes_full
@@ -978,20 +1414,38 @@ def _component_pass_flags(
         # independently maximised SDL and LL (which can overstate demand by ~15%).
         total_req = float(required_loads.get("max_total") or (sdl_req + ll_req))
         if "sdl" in d.columns and "ll" in d.columns and total_req > 0:
-            cap_sdl = pd.to_numeric(d["sdl"], errors="coerce").fillna(0.0)
-            cap_ll  = pd.to_numeric(d["ll"],  errors="coerce").fillna(0.0)
+            cap_sdl = _floor_load_kpa(d, "sdl").fillna(0.0)
+            cap_ll  = _floor_load_kpa(d, "ll").fillna(0.0)
             cap_total = cap_sdl + cap_ll
             # NaN in both → assume acceptable
             both_nan = d["sdl"].isna() & d["ll"].isna()
             d["pass_total_load"] = both_nan | cap_total.ge(total_req)
         elif "ll" in d.columns and ll_req > 0:
             # Only LL column present — check LL alone
-            cap = pd.to_numeric(d["ll"], errors="coerce")
+            cap = _floor_load_kpa(d, "ll")
             d["pass_total_load"] = cap.isna() | cap.ge(ll_req)
 
         # Note: no load bypass for secondary-beam-supported floors — slab panels
         # must still satisfy SDL+LL capacity even though their span check is
         # bypassed (the panel spans secondary beam spacing, not the full bay).
+
+        # ── RC slab real code-check rescue ──────────────────────────────────
+        # The static sdl/ll catalogue rating check above is known to wrongly
+        # disqualify every depth in several EC poured-concrete floor families
+        # (rating-capped at 3.0-4.0 kPa LL, below some project occupancy
+        # demands) -- see _rc_slab_code_check_rows docstring. Rescue RC rows
+        # that fail the static rating but pass a real EC2 flexural check on a
+        # 1m design strip, checked against the governing (longer) bay
+        # dimension so two-way slabs are evaluated against the actual bay
+        # geometry, not whichever fixed panel-span convention span_req holds
+        # for this component.
+        if "pass_total_load" in d.columns and (sdl_req > 0 or ll_req > 0):
+            _governing_span = max(span_req, beam_span_m)
+            if _governing_span > 0:
+                rc_slab_pass = _rc_slab_code_check_rows(
+                    d, span_m=_governing_span, sdl_kpa=sdl_req, ll_kpa=ll_req,
+                )
+                d["pass_total_load"] = d["pass_total_load"] | rc_slab_pass
 
     # ── beam: moment and shear demand ──────────────────────────────────────
     if component == "beam" and load_req > 0 and span_req > 0 and trib > 0:
@@ -1009,10 +1463,10 @@ def _component_pass_flags(
         shear_col_ok  = "shear_capacity"  in d.columns and moment_col_ok
 
         if moment_col_ok:
-            cap = pd.to_numeric(d["moment_capacity"], errors="coerce")
+            cap = _moment_knm(d, "moment_capacity")
             d["pass_moment"] = cap.isna() | cap.ge(M_demand)
         if shear_col_ok:
-            cap = pd.to_numeric(d["shear_capacity"], errors="coerce")
+            cap = _force_kn(d, "shear_capacity")
             d["pass_shear"] = cap.isna() | cap.ge(V_demand)
         if "rc_beam_checked" in d.columns:
             checked = d["rc_beam_checked"].fillna(False).astype(bool)
@@ -1024,12 +1478,7 @@ def _component_pass_flags(
                 if "material_family" in d.columns
                 else pd.Series("", index=d.index)
             )
-            depth = pd.to_numeric(d["beam_depth"], errors="coerce")
-            unit_col = d["unit"].fillna("metric").str.strip().str.lower() if "unit" in d.columns else pd.Series("metric", index=d.index)
-            depth_m = pd.Series(index=d.index, dtype=float)
-            imp_mask = unit_col.isin(["imperial", "ft"])
-            depth_m[imp_mask]  = depth[imp_mask] * 0.0254          # inches → m
-            depth_m[~imp_mask] = depth[~imp_mask].where(depth[~imp_mask].le(10.0), depth[~imp_mask] / 1000.0)
+            depth_m = _section_depth_m(d, "beam_depth")
             min_depth = span_req / max(float(rc_beam_max_span_depth_ratio or 12.0), 1.0)
             d["pass_rc_beam_span_depth"] = ~material.eq("concrete") | depth_m.isna() | depth_m.ge(min_depth)
         if steel_beam_sls_checks and "beam_depth" in d.columns:
@@ -1038,12 +1487,7 @@ def _component_pass_flags(
                 if "material_family" in d.columns
                 else pd.Series("", index=d.index)
             )
-            depth = pd.to_numeric(d["beam_depth"], errors="coerce")
-            unit_col = d["unit"].fillna("metric").str.strip().str.lower() if "unit" in d.columns else pd.Series("metric", index=d.index)
-            depth_m = pd.Series(index=d.index, dtype=float)
-            imp_mask = unit_col.isin(["imperial", "ft"])
-            depth_m[imp_mask]  = depth[imp_mask] * 0.0254
-            depth_m[~imp_mask] = depth[~imp_mask].where(depth[~imp_mask].le(10.0), depth[~imp_mask] / 1000.0)
+            depth_m = _section_depth_m(d, "beam_depth")
             min_depth = span_req / max(float(steel_beam_max_span_depth_ratio or 16.0), 1.0)
             d["pass_steel_beam_sls"] = ~material.eq("steel") | depth_m.isna() | depth_m.ge(min_depth)
 
@@ -1051,7 +1495,7 @@ def _component_pass_flags(
         # Use it only when no moment/shear capacity is available.
         if "pass_moment" not in d.columns and "pass_shear" not in d.columns:
             if "load_capacity" in d.columns:
-                cap = pd.to_numeric(d["load_capacity"], errors="coerce")
+                cap = _line_load_kn_m(d, "load_capacity")
                 # load_capacity (kN/m) must exceed the beam's actual line load demand
                 d["pass_load_capacity"] = cap.isna() | cap.ge(line_load)
 
@@ -1072,7 +1516,7 @@ def _component_pass_flags(
             d[col] = values
 
         if moment_col_ok:
-            cap = pd.to_numeric(d["moment_capacity"], errors="coerce")
+            cap = _moment_knm(d, "moment_capacity")
             # Apply timber capacity factor (kmod/γM) so the secondary-beam pre-filter
             # is consistent with the assembly-level _filter_beams_sw check.
             if timber_beam_moment_capacity_factor > 0 and "material_family" in d.columns:
@@ -1082,7 +1526,7 @@ def _component_pass_flags(
                 eff_cap = cap
             d["pass_moment_secondary"] = eff_cap.isna() | eff_cap.ge(M_sec)
         if shear_col_ok:
-            cap = pd.to_numeric(d["shear_capacity"], errors="coerce")
+            cap = _force_kn(d, "shear_capacity")
             d["pass_shear_secondary"] = cap.isna() | cap.ge(V_sec)
         if "secondary_rc_beam_checked" in d.columns:
             checked = d["secondary_rc_beam_checked"].fillna(False).astype(bool)
@@ -1094,12 +1538,7 @@ def _component_pass_flags(
                 if "material_family" in d.columns
                 else pd.Series("", index=d.index)
             )
-            depth = pd.to_numeric(d["beam_depth"], errors="coerce")
-            unit_col = d["unit"].fillna("metric").str.strip().str.lower() if "unit" in d.columns else pd.Series("metric", index=d.index)
-            depth_m = pd.Series(index=d.index, dtype=float)
-            imp_mask = unit_col.isin(["imperial", "ft"])
-            depth_m[imp_mask]  = depth[imp_mask] * 0.0254
-            depth_m[~imp_mask] = depth[~imp_mask].where(depth[~imp_mask].le(10.0), depth[~imp_mask] / 1000.0)
+            depth_m = _section_depth_m(d, "beam_depth")
             min_depth = span_req / max(float(rc_secondary_beam_max_span_depth_ratio or 12.0), 1.0)
             d["pass_rc_beam_span_depth_secondary"] = ~material.eq("concrete") | depth_m.isna() | depth_m.ge(min_depth)
         if steel_beam_sls_checks and "beam_depth" in d.columns:
@@ -1108,16 +1547,11 @@ def _component_pass_flags(
                 if "material_family" in d.columns
                 else pd.Series("", index=d.index)
             )
-            depth = pd.to_numeric(d["beam_depth"], errors="coerce")
-            unit_col = d["unit"].fillna("metric").str.strip().str.lower() if "unit" in d.columns else pd.Series("metric", index=d.index)
-            depth_m = pd.Series(index=d.index, dtype=float)
-            imp_mask = unit_col.isin(["imperial", "ft"])
-            depth_m[imp_mask]  = depth[imp_mask] * 0.0254
-            depth_m[~imp_mask] = depth[~imp_mask].where(depth[~imp_mask].le(10.0), depth[~imp_mask] / 1000.0)
+            depth_m = _section_depth_m(d, "beam_depth")
             min_depth = span_req / max(float(steel_secondary_beam_max_span_depth_ratio or 16.0), 1.0)
             d["pass_steel_beam_sls_secondary"] = ~material.eq("steel") | depth_m.isna() | depth_m.ge(min_depth)
         if "pass_load_capacity" in d.columns:
-            cap = pd.to_numeric(d.get("load_capacity"), errors="coerce")
+            cap = _line_load_kn_m(d, "load_capacity")
             d["pass_load_capacity_secondary"] = cap.isna() | cap.ge(line_load_sec)
 
         sec_flag_cols = [c for c in [
@@ -1132,7 +1566,7 @@ def _component_pass_flags(
     if component == "column":
         if "axial_capacity" in d.columns and load_req > 0 and bay > 0 and column_storeys_req > 0:
             N_demand = load_req * bay * column_storeys_req          # kN
-            cap = pd.to_numeric(d["axial_capacity"], errors="coerce")
+            cap = _force_kn(d, "axial_capacity")
 
             # For rows with no recorded capacity (catalog gap), estimate from section
             # geometry using a simplified Eurocode interaction:
@@ -1150,7 +1584,7 @@ def _component_pass_flags(
 
         M_col_demand = _interior_column_moment_demand(load_req, bay_span_x_m or span_req, trib) if moment_frame_columns else 0.0
         if moment_frame_columns and "moment_capacity" in d.columns and M_col_demand > 0:
-            cap_m = pd.to_numeric(d["moment_capacity"], errors="coerce")
+            cap_m = _moment_knm(d, "moment_capacity")
             d["pass_moment_column"] = cap_m.isna() | cap_m.ge(M_col_demand)
 
         # Fallback: storey-count proxy when axial_capacity is not populated
@@ -1178,7 +1612,7 @@ def _component_pass_flags(
             "hollowcore":{30: 0.100, 60: 0.150, 90: 0.200, 120: 0.260, 180: 0.320, 240: 0.400},
             "timber":    {30: 0.054, 60: 0.079, 90: 0.104, 120: 0.128, 180: 0.177, 240: 0.226},
         }
-        ft_col = d["floor_type"]
+        ft_col = d["floor_type"].fillna("").astype(str).str.strip().str.lower()
         unit_col = d["unit"].str.lower() if "unit" in d.columns else pd.Series("metric", index=d.index)
         pass_fire = pd.Series(True, index=d.index)
 
@@ -1193,18 +1627,13 @@ def _component_pass_flags(
 
         # RC / precast concrete floors — depth stored in mm (metric RC slabs),
         # inches (imperial RC slabs), feet (imperial double_tee), or metres (beam_block).
-        _RC_SLABS = {"flat_slab", "flat_slab_drop_panel", "pt_slab", "two_way_slab",
-                     "solid_slab", "waffle_slab", "joist_slab"}
+        _RC_SLABS = _RC_SLAB_TYPES
         _RC_ALL   = _RC_SLABS | {"beam_block", "double_tee"}
         is_rc = ft_col.isin(_RC_ALL)
         if is_rc.any() and "overall_depth" in d.columns:
-            raw = pd.to_numeric(d["overall_depth"], errors="coerce")
-            dm = raw.copy().astype(float)
-            # RC slab types: metric values >2 are in mm; imperial are in inches
-            slab_m = ft_col.isin(_RC_SLABS)
-            dm = dm.where(~(slab_m & (unit_col == "metric") & (raw > 2.0)), raw / 1000.0)
-            dm = dm.where(~(slab_m & (unit_col == "imperial")), raw * 0.0254)
+            dm = _floor_depth_m(d, "overall_depth")
             # double_tee imperial values are in feet
+            raw = pd.to_numeric(d["overall_depth"], errors="coerce")
             dm = dm.where(~((ft_col == "double_tee") & (unit_col == "imperial")), raw * 0.3048)
             thr = _FIRE["rc"].get(fire_period, 0.0)
             pass_fire = pass_fire.where(~is_rc, dm.isna() | dm.ge(thr))
@@ -1228,12 +1657,29 @@ def _component_pass_flags(
 
         d["pass_fire"] = pass_fire
 
+    # ── beam volume sanity — exclude catalog rows with no beam volume data ──
+    # Column products (e.g. Roseburg LVL) sometimes appear in the beam catalog
+    # with all volume fields NaN.  They pass all structural checks (max_span=NaN)
+    # and produce zero carbon, so they always "win" the optimizer.  Exclude them.
+    if component == "beam":
+        _vol_check_cols = [c for c in ["concrete_volume", "steel_volume", "rebar_volume",
+                                        "pt_volume", "timber_volume"] if c in d.columns]
+        if _vol_check_cols:
+            _any_positive = (
+                d[_vol_check_cols]
+                .apply(pd.to_numeric, errors="coerce")
+                .gt(0)
+                .any(axis=1)
+            )
+            d["pass_has_volume"] = _any_positive
+
     # ── combine ────────────────────────────────────────────────────────────
     _pass_flag_cols = [
         "pass_span", "pass_total_load",
         "pass_moment", "pass_shear", "pass_load_capacity", "pass_steel_beam_sls",
         "pass_rc_beam_deflection", "pass_rc_beam_span_depth",
         "pass_axial", "pass_moment_column", "pass_story_count", "pass_fire",
+        "pass_has_volume",
     ]
     pass_cols = [c for c in _pass_flag_cols if c in d.columns]
     d["pass_overall"] = d[pass_cols].all(axis=1) if pass_cols else True
@@ -1264,7 +1710,49 @@ def _component_pass_flags(
             else 0.0
         )
     d["demand_storeys"] = column_storeys_req if component == "column" else storeys_req
+
+    # ── candidate-level diagnostics (item 5) ──────────────────────────────
+    # These columns are read-only audit fields — they do NOT affect selection.
+    if component == "floor":
+        d["diag_passes_full_span"] = d.get("pass_span", pd.Series(True, index=d.index)) & ~d.get("needs_secondary_beam", pd.Series(False, index=d.index)).fillna(False)
+        d["diag_passes_half_span"] = d.get("needs_secondary_beam", pd.Series(False, index=d.index)).fillna(False)
+        if "beam_requirements" in d.columns:
+            _br = d["beam_requirements"].fillna("").str.strip().str.lower()
+            d["diag_secondary_beam_permitted"] = _br != "none"
+        else:
+            d["diag_secondary_beam_permitted"] = True
+    else:
+        d["diag_passes_full_span"] = d.get("pass_span", pd.Series(True, index=d.index))
+        d["diag_passes_half_span"] = False
+        d["diag_secondary_beam_permitted"] = False
+    d["diag_code_match"] = True  # updated to False when EC filter excludes rows (item 1)
+    # First failing filter → diag_rejection_reason
+    _rejection = pd.Series("", index=d.index, dtype="object")
+    for _flag, _reason in [
+        ("pass_span",         "span_too_short"),
+        ("pass_total_load",   "load_too_low"),
+        ("pass_axial",        "axial_too_low"),
+        ("pass_fire",         "fire_depth_too_low"),
+        ("pass_moment",       "moment_too_low"),
+        ("pass_shear",        "shear_too_low"),
+        ("pass_has_volume",   "no_volume_data"),
+    ]:
+        if _flag in d.columns:
+            _failing = ~d[_flag].fillna(True).astype(bool) & (_rejection == "")
+            _rejection = _rejection.where(~_failing, _reason)
+    d["diag_rejection_reason"] = _rejection
+
     return d
+
+
+def _cfg_bool(raw: Any, default: bool = False) -> bool:
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, (int, float)):
+        return bool(raw)
+    return str(raw).strip().lower() in {"1", "true", "yes", "y", "on"}
 
 
 _LINEAR_M_VOLUME_COLS = [
@@ -1304,11 +1792,13 @@ def _scale_row_to_per_m2(row: pd.Series, span_x_m: float, span_y_m: float, store
     _is_imperial = _row_unit in ("imperial", "ft")
 
     if component == "beam":
-        scale = 1.0 / span_y_m
+        metric_scale = 1.0 / span_y_m
+        scale = metric_scale
         if _is_imperial:
             scale *= 0.3048   # 1/span_y_ft = 0.3048/span_y_m
     elif component == "column":
-        scale = storey_height_m / bay_area
+        metric_scale = storey_height_m / bay_area
+        scale = metric_scale
         if _is_imperial:
             scale *= 0.3048   # h_ft/area_ft2 = h_m×0.3048 / area_m2
     else:
@@ -1322,6 +1812,17 @@ def _scale_row_to_per_m2(row: pd.Series, span_x_m: float, span_y_m: float, store
                 scaled[col] = float(v) * scale if v and not pd.isna(v) else v
             except (TypeError, ValueError):
                 pass
+
+    timber_volume = pd.to_numeric(pd.Series([scaled.get("timber_volume")]), errors="coerce").iloc[0] if "timber_volume" in scaled.index else float("nan")
+    material_family = str(scaled.get("material_family", "") or "").strip().lower()
+    if (pd.isna(timber_volume) or float(timber_volume) <= 0.0) and material_family == "timber":
+        width_col = "beam_width" if component == "beam" else "column_width"
+        depth_col = "beam_depth" if component == "beam" else "column_depth"
+        width_m = _rc_section_dim_to_m(scaled.get(width_col), scaled)
+        depth_m = _rc_section_dim_to_m(scaled.get(depth_col), scaled)
+        if width_m and depth_m and width_m > 0.0 and depth_m > 0.0:
+            scaled["timber_volume"] = width_m * depth_m * metric_scale
+            scaled["volume_unit"] = "m3"
     return scaled
 
 
@@ -1409,7 +1910,7 @@ def _evaluate_component_carbon(
         # catalog and code-check quantities.
         if (
             _component == "beam"
-            and str(row.get("material_concrete_id", "") or "").strip()
+            and str(row.get("material_concrete_id", "") or "").strip().lower() not in {"", "nan", "none"}
             and span_x_m > 0 and _trib > 0 and (_sdl > 0 or _ll > 0)
         ):
             try:
@@ -1445,7 +1946,7 @@ def _evaluate_component_carbon(
         # above (worst case = ground-floor column carrying all floors).
         elif (
             _component == "column"
-            and str(row.get("material_concrete_id", "") or "").strip()
+            and str(row.get("material_concrete_id", "") or "").strip().lower() not in {"", "nan", "none"}
             and _bay_area > 0 and _factored > 0 and storey_count > 0
         ):
             try:
@@ -1602,6 +2103,20 @@ def _evaluate_component_carbon(
                     out[_vol_col] += _qty_vol
                 if _density_kg_m3 > 0 and _mass_col in out:
                     out[_mass_col] += _qty_vol * _density_kg_m3
+
+        # Regression guard: rebar mass >500 kg/m² is physically impossible for any
+        # beam or column. If this fires, quantity_basis was not scaled from per-linear-m.
+        _rebar_mass_out = out.get("rebar_mass_per_m2", 0.0) or 0.0
+        _comp_type_out = str(out.get("component_type", "") or "")
+        if _rebar_mass_out > 500.0 and _comp_type_out in ("beam", "sec_beam", "column", "lateral"):
+            logger.error(
+                "[invariant] IMPOSSIBLE rebar_mass_per_m2=%.1f for %s variant=%s"
+                " — rebar_volume was likely not scaled from per_linear_m to per_m2."
+                " Check that quantity_basis='per_linear_m' is set and span is nonzero.",
+                _rebar_mass_out,
+                _comp_type_out,
+                out.get("system_variant", "?"),
+            )
 
         rows.append(out)
 
@@ -1862,6 +2377,11 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     cf = ControlFile.from_path(args.control)
     default_code_standard_if_missing(cf)
+
+    # Warn on intra-standard contradictions (e.g. CODE_FAMILY=ASCE + CODE_STANDARD=EN1990).
+    # UNIT vs CODE_FAMILY combinations are NOT flagged (metric+ASCE is a valid combination).
+    for _w in cf.validate_unit_code_consistency():
+        logger.warning("[parse] Code-standard contradiction in control file: %s", _w)
 
     # Resolve --systems: may be one combined file or multiple per-component files.
     # Normalise to a single merged DataFrame path stored in a temp attribute so
@@ -2314,16 +2834,41 @@ def main(argv: Optional[List[str]] = None) -> None:
         )
 
         comp_dir = out_dir / "components"
+        _asm_unit_filter: str | None = getattr(cf, "unit", None)
 
         def _load_comp(name: str) -> pd.DataFrame:
             p = comp_dir / name / "summary_ranked_all.csv"
             if p.exists():
-                return pd.read_csv(p)
+                df = pd.read_csv(p)
+                if _asm_unit_filter and "unit" in df.columns:
+                    _metric_aliases = {"metric", "m", "meter", "metre", "meters", "metres", "si", "eu"}
+                    _imperial_aliases = {"imperial", "ft", "foot", "feet", "us", "usa"}
+                    _target = "metric" if _asm_unit_filter.strip().lower() in _metric_aliases else "imperial"
+                    _allowed = _metric_aliases if _target == "metric" else _imperial_aliases
+                    _allowed.add("unitless")
+                    unit_ok = df["unit"].astype(str).str.strip().str.lower().isin(_allowed)
+                    # Timber products are unit-agnostic: structural checks convert to SI internally
+                    _timber_vol = pd.to_numeric(
+                        df["timber_volume"] if "timber_volume" in df.columns else pd.Series(0, index=df.index),
+                        errors="coerce",
+                    ).fillna(0)
+                    df = df[unit_ok | (_timber_vol > 0)].copy()
+                return df
             return pd.DataFrame()
 
         _total_gfa_m2 = (
             float(getattr(cf, "area_per_floor", 0.0) or 0.0)
             * int(getattr(cf, "num_floors", 1) or 1)
+        )
+        _raw_cf = getattr(cf, "_raw", {}) or {}
+        _strict_validation = _cfg_bool(
+            _raw_cf.get("STRICT_VALIDATION", _raw_cf.get("VALIDATION_STRICT")),
+            True,
+        )
+        _timber_fire_minutes = (
+            float(getattr(cf, "fire_resistance_period", 60) or 60)
+            if bool(getattr(cf, "fire_resistance_minima", True))
+            else 0.0
         )
 
         df_assemblies = build_assembly_rankings(
@@ -2342,15 +2887,64 @@ def main(argv: Optional[List[str]] = None) -> None:
             steel_secondary_beam_moment_capacity_factor = float(getattr(cf, "steel_secondary_beam_moment_capacity_factor", 1.0) or 1.0),
             steel_beam_include_self_weight = bool(getattr(cf, "steel_beam_include_self_weight", True)),
             timber_beam_moment_capacity_factor = float(getattr(cf, "timber_beam_moment_capacity_factor", 0.75) or 0.75),
+            timber_fire_resistance_minutes = _timber_fire_minutes,
             rc_beam_span_depth_checks = bool(getattr(cf, "rc_beam_span_depth_checks", True)),
             rc_beam_max_span_depth_ratio = float(getattr(cf, "rc_beam_max_span_depth_ratio", 12.0) or 12.0),
             rc_secondary_beam_max_span_depth_ratio = float(getattr(cf, "rc_secondary_beam_max_span_depth_ratio", 12.0) or 12.0),
+            grid_config = (
+                getattr(cf, "_raw", {}).get("STRUCTURAL_GRID")
+                or getattr(cf, "_raw", {}).get("GRID")
+                or {}
+            ),
+            include_lateral_system = _cfg_bool(
+                getattr(cf, "_raw", {}).get("INCLUDE_LATERAL_SYSTEM"),
+                True,
+            ),
+            strict_validation = _strict_validation,
         )
 
         if not df_assemblies.empty:
             asm_path = out_dir / "summary_assemblies_ranked.csv"
             df_assemblies.to_csv(asm_path, index=False)
             logger.info("[assembly] Wrote summary_assemblies_ranked.csv (%d rows)", len(df_assemblies))
+
+            try:
+                from edca_code.scripts.core.assembly_mass_summary import write_assembly_mass_summary
+
+                df_assembly_mass = write_assembly_mass_summary(
+                    df_assemblies,
+                    out_dir / "summary_assemblies_ranked_mass.csv",
+                    total_gfa_m2=_total_gfa_m2,
+                    case_id=out_dir.name,
+                )
+                logger.info(
+                    "[assembly] Wrote summary_assemblies_ranked_mass.csv (%d rows)",
+                    len(df_assembly_mass),
+                )
+            except Exception:
+                logger.exception("[assembly] Failed to write summary_assemblies_ranked_mass.csv")
+
+            try:
+                from edca_code.scripts.core.validation_line_items import (
+                    load_validation_profile,
+                    write_validation_line_items,
+                )
+
+                _profile_raw = (
+                    _raw_cf.get("VALIDATION_PROFILE")
+                    or _raw_cf.get("VALIDATION_PROFILE_PATH")
+                    or _raw_cf.get("VALIDATION")
+                )
+                _profile = load_validation_profile(_profile_raw, base_dir=Path(args.control).parent) if _profile_raw else {}
+                df_validation_items = write_validation_line_items(
+                    df_assemblies,
+                    out_dir / "validation_line_items.csv",
+                    total_gfa_m2=_total_gfa_m2,
+                    profile=_profile,
+                )
+                logger.info("[validation] Wrote validation_line_items.csv (%d rows)", len(df_validation_items))
+            except Exception:
+                logger.exception("[validation] Failed to write validation_line_items.csv")
 
             try:
                 _write_diagnostic_txt(cf, span_values, loads_df_cases, df_assemblies, out_dir)
@@ -2496,14 +3090,21 @@ def _write_diagnostic_txt(
     n_floors = getattr(cf, "num_floors", None)
     gfa = (float(area) * int(n_floors)) if (area and n_floors) else None
     depth_lim = getattr(cf, "depth_limit_enabled", False)
+    _raw_cf = getattr(cf, "_raw", {}) or {}
+    strict_validation = _cfg_bool(
+        _raw_cf.get("STRICT_VALIDATION", _raw_cf.get("VALIDATION_STRICT")),
+        True,
+    )
     lines += [
         f"Storeys:             {_cf('num_floors')}",
         f"Floor-to-floor:      {_cf('floor_to_floor_height')} m",
         f"Floor plate area:    {float(area):.0f} m²/floor" if area else "Floor plate area:    —",
         f"Total GFA:           {gfa:.0f} m²" if gfa else "Total GFA:           —",
         f"Typology:            {_cf('typology_id')}",
+        f"Resolved code family:{_cf('resolved_code_family')}",
         f"Code standard:       {_cf('code_standard')}",
         f"Unit system:         {_cf('unit')}",
+        f"Strict validation:   {strict_validation}",
         f"Depth limit:         " + (
             f"{_cf('depth_limit')} m" if depth_lim else "Disabled"
         ),
