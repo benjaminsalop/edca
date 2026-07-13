@@ -1,76 +1,79 @@
 # Continuation checkpoint
 
-**Resume from commit:** `8c69fb9` plus this checkpoint commit (working tree has no code changes
-pending — this sub-pass was diagnosis-only on a new lead, nothing implemented yet).
+**Resume from commit:** `2d1fd7d` plus this checkpoint commit. No code changes this sub-pass —
+root cause for the floor_concrete_mass lead is now definitively isolated, but the fix requires
+catalog data correction, not code, and real EC2 capacity data is needed before touching it.
 
-## New lead found this sub-pass: floor slab depth selection stuck at 250mm regardless of span
+## floor_concrete_mass (W01, W33, W53) — ROOT CAUSE FOUND: corrupted catalogue data, not the
+## span bug suspected at the last checkpoint
 
-Triaged `floor_concrete_mass` (3 Warneford rows: W01, W33, W53). All three predict **exactly
-3414.0t**, regardless of floor system (RC flat slab vs 2-way) or span (6.6m, 7.5m, 9.0m):
-- W01 (RC Flat Slab, 6.6m): ref 3073.0t, pred 3414.0t, +11.1%
-- W33 (2-Way RC Slab, 7.5m): ref 2731.2t, pred 3414.0t, +25.0%
-- W53 (2-Way RC Slab, 9.0m): ref 3072.6t, pred 3414.0t, +11.1%
+The span-sourcing bug is real (`demand_span_m` does read 6.6 for two-way slab candidates at every
+span variant, confirmed) but is **not causally responsible** for the observed error —
+`pass_span=True` even against the wrong (6.6m) demand, because `max_span` for every candidate depth
+comfortably exceeds 6.6m anyway. The actual reason candidates fail is `pass_total_load=False`, and
+that failure is **structural to the catalogue data**, not a code logic defect:
 
-This matches the **P04 "two-way slab span dimension"** item flagged in the very first audit of this
-whole engagement (original `final_calibration_report.md`, before any of this session's fixes) —
-apparently never actually resolved despite being identified early on.
+```
+inputs/canonical/floor_variants.csv, floor_variant_id starting "ec_cip_twoway":
+slab_depth  max_span  ll (kg/m²)  sdl (kg/m²)
+0.180       6.9       407.89      203.94
+0.200       7.5       254.93      101.97   <- LOWER than 180mm despite being thicker
+0.225       9.0       305.91      152.96
+0.250       9.4       305.91      152.96   <- identical to 225mm
+0.275      10.4       407.89      203.94   <- identical to 180mm
+0.300      11.4       407.89      203.94   <- identical to 275mm
+```
 
-**Root cause candidate identified but NOT fixed — traces into a large, shared span-check function.**
-Checked `outputs/final_runs/warneford_7.5/components/floor/candidates_floor.csv`: the catalogue
-genuinely HAS thinner options that should fit (`ec_cip_twoway_200_*` rated `max_span=7.5`,
-`ec_cip_twoway_225_*` rated `max_span=9.0` — see `inputs/canonical/floor_variants.csv`, filter
-`floor_variant_id` starting `ec_cip_twoway`). All candidate depths (200/225/250/275/300mm) ARE
-present in the candidate pool at 7.5m, but `demand_span_m` / `eval_span_x_m` / `eval_span_y_m` on
-EVERY one of them reads **6.6**, not 7.5 — i.e. the same class of bug already fixed twice this
-session (secondary-beam layout in `assembly_summary.py`, commit `1c2699d`) is present a third time,
-in a different module, for floor candidate generation itself.
+`ll` (rated live-load capacity) is **non-monotonic with depth** and has duplicated values across
+different depths (225mm==250mm, 275mm==300mm==180mm). This is corrupted/mis-assigned catalogue
+data, not a bug in the selection logic — no code fix can correct it. Even the thickest available
+option (300mm, 4.0 kPa rated LL) is below the 5.0 kPa Assembly/Laboratory occupancy demand, so
+`pass_total_load` is `False` for every candidate at every depth, and the model falls back to some
+non-obviously-principled default (250mm) rather than a properly ranked "closest to adequate" choice.
 
-`pass_overall` is `False` for all three depths at this span (200/225/250mm all fail — checked via
-`pass_total_load=False` for all), which is why the selection falls back to something else (250mm)
-rather than correctly picking 200mm. Need to determine why `pass_total_load` fails even at the
-(wrong) 6.6m span before fixing the span-sourcing bug, since fixing span alone might not restore a
-passing candidate if load capacity is a separate, also-broken check.
+**Do not attempt to hand-correct these ll/sdl values without authoritative EC2 two-way slab
+capacity tables** — fabricating replacement numbers here would be exactly the kind of unverified
+catalogue edit this session has consistently avoided (see the glulam column catalogue decision).
+This is a genuine, well-evidenced, documented catalogue defect requiring real source data, not a
+same-session fix. Recommend: (a) source real EC2 two-way slab span/depth/capacity tables (a
+websearch attempt, similar to how UK UB beam Ixx values were sourced earlier this session, may be
+tractable — check `steelforlifebluebook.co.uk`-equivalent EC2 concrete design references), or (b)
+flag to the user that this needs manual catalogue engineer review, since it affects potentially
+more than just `ec_cip_twoway` (the same generation process may have corrupted other EC concrete
+floor family depth series — spot-check `ec_cip_flatplate` similarly before assuming this is isolated
+to two-way slabs specifically, since W01 (RC Flat Slab) shows the same symptom).
 
-**Exact code location traced so far:** `edca_code/scripts/run_edca.py`, the big per-component
-candidate-filtering function (search for `d["demand_span_m"] = bay_span_x_m if (component ==
-"column" ...` around line 1611 — this correctly reads `span_req`, computed at line 1283 as
-`max([float(s) for s in span_values], default=0.0)`). `span_req` SHOULD be 7.5 for this run (control
-file `setup/control_files/control_file_warneford_7.5.yaml` has `SPANS: range: [7.5]`, confirmed by
-the run log showing `[INFO] [span] Evaluating spans: [7.5]`), but the observed `demand_span_m=6.6`
-on floor candidates says otherwise. **Not yet determined:** whether this function is called once per
-span value from a caller that's iterating a STALE/wrong span list specifically for the floor
-component, or whether `span_values`/`span_req` is being overwritten somewhere between
-computation and use, or whether there's a *different* code path entirely for two-way/flat-slab
-floor candidate generation that doesn't go through this shared function at all (there is a separate,
-older `edca_code/scripts/core/gravity_systems.py::filter_systems` with its own `max_span` handling
-and a "panel-span bypass" for `beam_requirements=="secondary"` rows at line ~296-307 that fully
-skips the span check for two-way slabs — this may be the ACTUAL path taken, not the run_edca.py one
-traced above; check which one candidates_floor.csv actually reflects by adding a temporary debug
-print / checking call order in run_edca.py before assuming either one is "the" bug).
+**Exact next step if resuming this thread:** run the same non-monotonicity check against
+`ec_cip_flatplate_*` (implicated by W01) and any other EC concrete floor family with multiple depth
+variants, to scope how widespread this catalogue defect is before deciding whether/how to fix it.
 
-**Exact next step:** before writing any code, add a one-line debug print (or use an existing debug
-flag) in both `run_edca.py`'s span-check block (~line 1297) and
-`gravity_systems.py::filter_systems`'s span-check block (~line 290) to determine which one actually
-executes for `ec_cip_twoway_*` / `ec_cip_flatplate_*` rows during a `warneford_7.5` run, and what
-`span_req`/`min_span_required` value each one sees at that point. Do not guess; the two candidate
-call sites disagree in this file's analysis and only one can be authoritative.
+```
+cd /Users/benjaminsalop/Desktop/Oxford/Research/edca
+python3 -c "
+import pandas as pd
+df = pd.read_csv('inputs/canonical/floor_variants.csv', low_memory=False)
+for prefix in ['ec_cip_flatplate','ec_cip_dropflat','ec_pt_flatplate']:
+    sub = df[df.floor_variant_id.str.contains('^'+prefix, na=False, regex=True)].drop_duplicates(subset=['slab_depth'])
+    print(prefix)
+    print(sub[['floor_variant_id','slab_depth','max_span','ll','sdl']].sort_values('slab_depth').to_string(index=False))
+    print()
+"
+```
 
-## Item 1 (steel columns) — COMPLETE, unchanged from last checkpoint.
+## Items 1, 2 — unchanged, complete/evidence-exhausted (see commits 84c8be5, 8c69fb9).
 
-## Item 2 (timber columns) — confirmed evidence-exhausted, unchanged from last checkpoint.
+## Item 3 (family sweep) — floor_concrete_mass root-caused (catalogue defect, not fixed this
+session — see above). `beam_steel_mass` (5 rows) still has the untested point-load-vs-UDL
+hypothesis for W18/W21/W49. `floor_rebar_mass` (4 rows) not investigated further. Remaining
+families (`beam_rebar_mass`, `column_concrete_mass`, `column_rebar_mass`, `beam_concrete_mass`,
+`beam_timber_mass`) not yet triaged in detail.
 
-## Item 3 (family sweep) — floor_concrete_mass now actively being traced (see above, not yet fixed).
-`beam_steel_mass` (5 rows) still has the untested point-load-vs-UDL hypothesis for W18/W21/W49 (see
-checkpoint `f6913e9`). `floor_rebar_mass` (4 rows, mixed signs, no single fix) not investigated
-further.
+## Item 4 (secondary-beam residual) — unchanged, deflection ruled out, full reconstruction table
+not assembled.
 
-## Item 4 (secondary-beam residual) — unchanged, deflection ruled out, full reconstruction table not
-assembled.
+## Item 5 — all 8 manifests fresh as of commit `84c8be5`. 232 tests pass. No code changes this
+sub-pass so freshness/test status is unchanged.
 
-## Item 5 (final regeneration) — all 8 manifests are fresh as of commit `84c8be5`
-(no code changes since then to invalidate freshness). 232 tests pass.
+## Metrics (unchanged since commit `8c69fb9`)
 
-## Current metrics (unchanged since commit `8c69fb9`, no code changes this sub-pass)
-
-92 comparable observations, MAE 21.2%, in-band 57.6% (53/92). Warneford: 76 obs, 16.5% MAE, 61%
-in-band.
+92 comparable observations, MAE 21.2%, in-band 57.6% (53/92).
