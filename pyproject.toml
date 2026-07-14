@@ -19,7 +19,8 @@ dependencies = [
     "pyyaml",
     "pydantic",
     "pyarrow",
-    "matplotlib"
+    "matplotlib",
+    "plotly"
 ]
 
 [project.scripts]
