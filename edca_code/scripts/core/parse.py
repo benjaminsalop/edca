@@ -242,6 +242,7 @@ class ControlFile:
     typology_id: Optional[str] = None
     region: Optional[str] = None
     code_family: Optional[str] = None
+    resolved_code_family: Optional[str] = None
     occupancy_id: Optional[str] = None
     material_set: Optional[str] = None
     design_options_extra: Dict[str, Any] = field(default_factory=dict)
@@ -262,6 +263,7 @@ class ControlFile:
         object.__setattr__(self, "typology_id", _strip_or_none(raw.get("TYPOLOGY")) or _strip_or_none(raw.get("TYPOLOGY_ID")))
         object.__setattr__(self, "region", _strip_or_none(raw.get("REGION")))
         object.__setattr__(self, "code_family", _normalize_code_family(raw.get("CODE_FAMILY")))
+        object.__setattr__(self, "resolved_code_family", None)  # set by resolve_code_family() in run_edca.py
         object.__setattr__(self, "occupancy_id", _strip_or_none(raw.get("OCCUPANCY")) or _strip_or_none(raw.get("OCCUPANCY_ID")))
         object.__setattr__(self, "material_set", _strip_or_none(raw.get("MATERIAL_SET")) or _strip_or_none(raw.get("MATERIAL_SET_ID")))
 
@@ -365,6 +367,38 @@ class ControlFile:
     @classmethod
     def from_path(cls, path: PathLike) -> "ControlFile":
         return cls(parameters_from_control_file(path))
+
+    def validate_unit_code_consistency(self) -> list[str]:
+        """Return warning strings for contradictions among declared code standards.
+
+        UNIT controls geometry conversion only (ft→m when imperial) and is
+        independent of design-code family.  UNIT=metric with CODE_FAMILY=ASCE is
+        valid (metric m² inputs, ASCE 7 design basis).
+
+        Warn only when CODE_FAMILY and CODE_STANDARD are both declared and
+        unambiguously imply different design families — e.g. CODE_FAMILY=ASCE
+        with CODE_STANDARD=EN1990, or CODE_FAMILY=EC with CODE_STANDARD=ACI318.
+        """
+        warnings: list[str] = []
+        explicit_cf = self.code_family  # "EC" | "ASCE" | None, already normalised
+        cs = (self.code_standard or "").strip()
+        if not explicit_cf or not cs:
+            return warnings
+        # Determine the family implied by CODE_STANDARD without falling back to unit.
+        cs_lower = cs.lower()
+        if "asce" in cs_lower or "aci" in cs_lower or "aisc" in cs_lower or "ibc" in cs_lower:
+            inferred_cf: Optional[str] = "ASCE"
+        elif "euro" in cs_lower or "en1990" in cs_lower or cs_lower == "ec":
+            inferred_cf = "EC"
+        else:
+            inferred_cf = None  # ambiguous — do not warn
+        if inferred_cf and inferred_cf != explicit_cf:
+            warnings.append(
+                f"Contradictory standards: CODE_FAMILY={explicit_cf!r} but "
+                f"CODE_STANDARD={cs!r} implies {inferred_cf!r}.  "
+                "Declare consistent CODE_FAMILY and CODE_STANDARD."
+            )
+        return warnings
 
     def to_project_context(self) -> ProjectContext:
         region = _infer_region(self.region, self.unit, self.location)

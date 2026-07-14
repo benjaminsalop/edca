@@ -30,6 +30,7 @@ FLOOR_PLATE:
   width:                                                  
 FLOOR_TO_FLOOR_HEIGHT: 3.5                                # m or ft
 NUM_FLOORS: 6                                             # total number of floorplates in building (including roof)
+INCLUDE_LATERAL_SYSTEM: false                             # validation: compare gravity frame only (lateral catalog has no core_area_ratio scaling)
 IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (used only if no SPANS information below) 
 DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
 DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT

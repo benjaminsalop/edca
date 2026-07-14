@@ -1,5 +1,7 @@
 material_id,family,standard_grade,concrete_f_ck,steel_fy,steel_fu,timber_fm,timber_e,density,unit,ec_a1a3_volumetric,ec_a1a3_mass,ec_a4_ton_km,transport_distance,ec_a4_volumetric,ec_a4_mass,ec_a5_volumetric,ec_a5_mass,cost_volumetric,cost_mass
 concrete,concrete,,40.0,,,,,2400.0,metric,196.0,0.081666667,0.06,50.0,,,,0.005,120.0,0.05
+concrete_40mpa,concrete,,40.0,,,,,2400.0,metric,196.0,0.081666667,0.06,50.0,,,,0.005,120.0,0.05
+concrete_30mpa,concrete,,30.0,,,,,2400.0,metric,196.0,0.081666667,0.06,50.0,,,,0.005,120.0,0.05
 concrete_3000psi,concrete,,3000.0,,,,,145.0,imperial,196.0,0.08441,0.06,50.0,,,,0.005,120.0,0.05
 concrete_3500psi,concrete,,3500.0,,,,,145.0,imperial,196.0,0.08441,0.06,50.0,,,,0.005,120.0,0.05
 concrete_4000psi,concrete,,4000.0,,,,,145.0,imperial,196.0,0.08441,0.06,50.0,,,,0.005,120.0,0.05
@@ -78,3 +80,4 @@ element5_clt,timber,,,,,24.0,12000.0,471.0,metric,98.0,0.208067941,0.092,,54.0,0
 fireproofing,other,,,,,,,1350.0,m3,9450.0,7.0,,,,,,,,
 west_fraser_lvl,timber,,,,,,,510.0,metric,121.0,0.237254902,,614.0,272.0,0.533333333,6.08,0.011921569,,
 amish_lvl,timber,,,,,,,510.0,metric,121.0,0.237254902,,614.0,272.0,0.533333333,6.08,0.011921569,,
+pt_270ksi,steel,270 ksi strand,,1670.0,1860.0,,,7850.0,metric,19625.0,2.5,0.06,200.0,,,,0.02,0.000318471,2.5

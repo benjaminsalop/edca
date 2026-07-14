@@ -1,5 +1,5 @@
 name: column_variants
-description: Auto-generated schema for column_variants on 2026-06-25T14:53:36.472039+00:00
+description: Auto-generated schema for column_variants on 2026-07-14T09:18:18.875662+00:00
 columns:
 - name: column_variant_id
   type: string
@@ -71,5 +71,44 @@ columns:
   type: string
   units: null
 - name: notes
+  type: string
+  units: null
+- name: unit_system
+  type: string
+  units: null
+- name: length_unit
+  type: string
+  units: null
+- name: depth_unit
+  type: string
+  units: null
+- name: section_dim_unit
+  type: string
+  units: null
+- name: area_unit
+  type: string
+  units: null
+- name: volume_unit
+  type: string
+  units: null
+- name: floor_load_unit
+  type: string
+  units: null
+- name: line_load_unit
+  type: string
+  units: null
+- name: force_unit
+  type: string
+  units: null
+- name: moment_unit
+  type: string
+  units: null
+- name: mass_unit
+  type: string
+  units: null
+- name: quantity_basis
+  type: string
+  units: null
+- name: conversion_warnings
   type: string
   units: null

@@ -1,5 +1,5 @@
 name: beam_families
-description: Auto-generated schema for beam_families on 2026-06-25T14:53:36.262438+00:00
+description: Auto-generated schema for beam_families on 2026-07-14T09:18:18.299491+00:00
 columns:
 - name: beam_family_id
   type: string

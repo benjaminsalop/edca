@@ -1,5 +1,5 @@
 name: materials
-description: Auto-generated schema for materials on 2026-06-25T14:53:29.391381+00:00
+description: Auto-generated schema for materials on 2026-07-14T09:17:58.195634+00:00
 columns:
 - name: material_id
   type: string

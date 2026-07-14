@@ -30,6 +30,7 @@ FLOOR_PLATE:
   width: 100                                              # (optional); m or ft (blank => square plate)     
 FLOOR_TO_FLOOR_HEIGHT: 4                                  # m or ft
 NUM_FLOORS: 10                                            # total number of floorplates in building (including roof)
+INCLUDE_LATERAL_SYSTEM: true                              # include lateral/core system in assembly totals; set false for gravity-only validation
 IDEAL_COLUMN_SPACING: 8                                   # (optional);m or ft (used only if no SPANS information below) 
 DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
 DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT 
@@ -50,6 +51,20 @@ ONE_WAY_IRREGULAR: true
 ONE_WAY_SLAB_MIN_SPAN: 8.0                                # If blank, defaults to SPANS min value or IDEAL_COLUMN_SPACING
 ONE_WAY_BEAM_MIN_SPAN: 12.0                               # If blank, defaults to SPANS min value or IDEAL_COLUMN_SPACING
 ONE_WAY_ORIENTATION: LENGTHWISE                           # LENGTHWISE | WIDTHWISE
+
+# Optional explicit reference grid. Use this for validation/reference projects
+# when the real bay count is known; otherwise EDCA estimates it from floor area.
+STRUCTURAL_GRID:
+  bays_x:                                                  # primary beam span direction
+  bays_y:                                                  # perpendicular bay count
+  secondary_beams_per_bay:                                 # intermediate secondary beams inside one primary bay
+  include_primary_perimeter_beams: true
+  include_secondary_perimeter_beams: true
+
+# Optional row-matched validation profile. This can be an inline mapping or a
+# path to a YAML file with line_items that map reference rows to EDCA fields.
+VALIDATION_PROFILE:
+  line_items: []
 
 #╓───────────╖
 #║  PROGRAM  ║

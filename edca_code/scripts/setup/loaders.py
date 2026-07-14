@@ -26,6 +26,27 @@ from .schemas import (
 CANONICAL = Path("inputs/canonical")
 SOURCE_PRESETS = Path("inputs/source/presets")
 
+UNIT_METADATA_COLS = [
+    "unit_system",
+    "length_unit",
+    "depth_unit",
+    "section_dim_unit",
+    "area_unit",
+    "volume_unit",
+    "floor_load_unit",
+    "line_load_unit",
+    "force_unit",
+    "moment_unit",
+    "mass_unit",
+    "quantity_basis",
+    "conversion_warnings",
+]
+
+LBF_PER_KN = 224.808943
+LBFFT_PER_KNM = 737.562149
+LBF_PER_FT_PER_KN_PER_M = LBF_PER_KN / 3.280839895
+KGF_PER_KN = 101.971621
+
 
 @dataclass(frozen=True)
 class ComponentConfig:
@@ -472,9 +493,12 @@ def normalize_material_ref(value: Any) -> Any:
     if not text or text.lower() in {"nan", "none", "null", "false", "0"}:
         return None
 
+    # Legacy uppercase IDs from older catalogue exports.
+    # concrete_30mpa and concrete_40mpa are the canonical IDs; "concrete" is kept
+    # as a deprecated fallback for any remaining generic C40 references.
     aliases = {
-        "CONC_30MPA": "concrete",
-        "CONC_40MPA": "concrete",
+        "CONC_30MPA": "concrete_30mpa",   # F1: was "concrete" (wrong grade)
+        "CONC_40MPA": "concrete_40mpa",   # F5: explicit grade ID
         "CONC_4000PSI": "concrete_4000psi",
         "CONC_5000PSI": "concrete_5000psi",
         "SCREED_GENERIC": "screed",
@@ -553,18 +577,26 @@ def df_to_objects(df: pd.DataFrame, model_cls: Type[BaseModel], key_attr: str) -
 def load_component_source_df(component: str, systems_source: Union[str, Path, pd.DataFrame, None] = None) -> pd.DataFrame:
     cfg = SYSTEM_CONFIG[component]
 
+    def _finalize(df: pd.DataFrame) -> pd.DataFrame:
+        df = repair_shifted_component_units(normalize_df(df, rename_map=cfg.rename_map), component)
+        df = normalize_component_unit_metadata(df, component)
+        if component == "floor":
+            df = add_pt_slab_primary_beam_options(df, cfg)
+        return df
+
     if isinstance(systems_source, pd.DataFrame):
-        return repair_shifted_component_units(normalize_df(systems_source, rename_map=cfg.rename_map), component)
+        return _finalize(systems_source)
 
     if systems_source is not None:
         path = Path(systems_source)
         if not path.exists():
             raise FileNotFoundError(f"Provided systems_source not found: {systems_source}")
         if path.suffix == ".parquet":
-            return repair_shifted_component_units(normalize_df(pd.read_parquet(path), rename_map=cfg.rename_map), component)
-        return repair_shifted_component_units(normalize_df(pd.read_csv(path), rename_map=cfg.rename_map), component)
+            return _finalize(pd.read_parquet(path))
+        return _finalize(pd.read_csv(path))
 
     source_candidates = [
+        SOURCE_PRESETS / "systems" / f"{cfg.source_name}_units_normalized.csv",
         SOURCE_PRESETS / "systems" / f"{cfg.source_name}.csv",
         SOURCE_PRESETS / cfg.source_name / f"{cfg.source_name}.csv",
         Path(f"{cfg.source_name}.csv"),
@@ -575,10 +607,222 @@ def load_component_source_df(component: str, systems_source: Union[str, Path, pd
         if not candidate.exists():
             continue
         if candidate.suffix == ".parquet":
-            return repair_shifted_component_units(normalize_df(pd.read_parquet(candidate), rename_map=cfg.rename_map), component)
-        return repair_shifted_component_units(normalize_df(pd.read_csv(candidate, low_memory=False), rename_map=cfg.rename_map), component)
+            return _finalize(pd.read_parquet(candidate))
+        return _finalize(pd.read_csv(candidate, low_memory=False))
 
     raise FileNotFoundError(f"Could not find source data for {cfg.source_name}")
+
+
+def _text_series(df: pd.DataFrame, col: str, default: str = "") -> pd.Series:
+    if col in df.columns:
+        return df[col].fillna(default).astype(str).str.strip()
+    return pd.Series(default, index=df.index, dtype=object)
+
+
+def _lower_series(df: pd.DataFrame, col: str, default: str = "") -> pd.Series:
+    return _text_series(df, col, default).str.lower()
+
+
+def _numeric(df: pd.DataFrame, col: str) -> pd.Series:
+    return pd.to_numeric(df[col], errors="coerce") if col in df.columns else pd.Series(np.nan, index=df.index)
+
+
+def _metadata_missing(df: pd.DataFrame) -> pd.Series:
+    valid_system = _lower_series(df, "unit_system").isin({"metric", "imperial"})
+    valid_volume = _lower_series(df, "volume_unit").isin({"m3", "ft3"})
+    return ~(valid_system & valid_volume)
+
+
+def normalize_component_unit_metadata(df: pd.DataFrame, component: str) -> pd.DataFrame:
+    """Populate unit metadata and normalize legacy source capacity units.
+
+    Source catalog files intentionally stay human-readable.  When they do not
+    already carry valid unit metadata, this function converts legacy capacity
+    magnitudes into the loader convention: imperial rows use feet/pounds, metric
+    rows use metres/kilograms.
+    """
+    if df is None or df.empty:
+        return df
+
+    out = df.copy()
+    for col in UNIT_METADATA_COLS:
+        if col not in out.columns:
+            out[col] = None
+
+    needs_meta = _metadata_missing(out)
+    if not needs_meta.any():
+        return out
+
+    unit = _lower_series(out, "unit")
+    source = _lower_series(out, "source")
+    variant_text = (
+        _lower_series(out, f"{component}_system_id")
+        + " "
+        + _lower_series(out, f"{component}_type")
+        + " "
+        + _lower_series(out, "material_family")
+    )
+
+    aisc = source.str.contains("aisc", na=False) | variant_text.str.contains(r"\baisc_", regex=True, na=False)
+    aci = source.str.contains("aci", na=False) | variant_text.str.contains(r"\baci_", regex=True, na=False)
+    imperial = unit.isin({"imperial", "ft"}) | aisc | aci
+    metric = ~imperial
+
+    def set_col(col: str, imperial_value: str, metric_value: str) -> None:
+        blank = out[col].isna() | (_text_series(out, col).eq(""))
+        out.loc[needs_meta & imperial & blank, col] = imperial_value
+        out.loc[needs_meta & metric  & blank, col] = metric_value
+
+    set_col("unit_system", "imperial", "metric")
+    set_col("length_unit", "ft", "m")
+    set_col("mass_unit", "lb", "kg")
+    set_col("force_unit", "lbf", "kgf")
+    set_col("moment_unit", "lbf-ft", "kgf-m")
+    set_col("volume_unit", "ft3", "m3")
+
+    if component == "floor":
+        set_col("depth_unit", "ft", "m")
+        set_col("floor_load_unit", "lb/ft2", "kg/m2")
+        set_col("area_unit", "ft2", "m2")
+        out.loc[needs_meta, "quantity_basis"] = out.loc[needs_meta, "quantity_basis"].where(
+            _text_series(out.loc[needs_meta], "quantity_basis").ne(""),
+            "floor volumes per m2/ft2 of floor area as declared by unit metadata",
+        )
+    elif component == "beam":
+        set_col("section_dim_unit", "ft", "m")
+        set_col("line_load_unit", "lbf/ft", "kgf/m")
+        out.loc[needs_meta, "quantity_basis"] = out.loc[needs_meta, "quantity_basis"].where(
+            _text_series(out.loc[needs_meta], "quantity_basis").ne(""),
+            "beam concrete/timber/steel volumes per length or cross-section-equivalent as declared by unit metadata",
+        )
+    elif component == "column":
+        set_col("section_dim_unit", "ft", "m")
+        out.loc[needs_meta, "quantity_basis"] = out.loc[needs_meta, "quantity_basis"].where(
+            _text_series(out.loc[needs_meta], "quantity_basis").ne(""),
+            "column volumes per height or cross-section-equivalent as declared by unit metadata",
+        )
+
+    # ACI source rows are inches and kip/kip-ft. Convert to feet and lbf/lbf-ft.
+    if component == "beam":
+        aci_mask = needs_meta & aci
+        for col in ["beam_width", "beam_depth", "flange_width", "web_thickness", "fireproofing_depth"]:
+            if col in out.columns:
+                raw = _numeric(out, col)
+                out.loc[aci_mask & raw.notna(), col] = raw[aci_mask & raw.notna()] / 12.0
+        if "load_capacity" in out.columns:
+            raw = _numeric(out, "load_capacity")
+            out.loc[aci_mask & raw.notna(), "load_capacity"] = raw[aci_mask & raw.notna()] * 1000.0
+        if "shear_capacity" in out.columns:
+            raw = _numeric(out, "shear_capacity")
+            out.loc[aci_mask & raw.notna(), "shear_capacity"] = raw[aci_mask & raw.notna()] * 1000.0
+        if "moment_capacity" in out.columns:
+            raw = _numeric(out, "moment_capacity")
+            out.loc[aci_mask & raw.notna(), "moment_capacity"] = raw[aci_mask & raw.notna()] * 1000.0
+
+        si_mask = needs_meta & ~aci
+        if "load_capacity" in out.columns:
+            raw = _numeric(out, "load_capacity")
+            out.loc[si_mask & imperial & raw.notna(), "load_capacity"] = raw[si_mask & imperial & raw.notna()] * LBF_PER_FT_PER_KN_PER_M
+            out.loc[si_mask & metric & raw.notna(), "load_capacity"] = raw[si_mask & metric & raw.notna()] * KGF_PER_KN
+        if "shear_capacity" in out.columns:
+            raw = _numeric(out, "shear_capacity")
+            out.loc[si_mask & imperial & raw.notna(), "shear_capacity"] = raw[si_mask & imperial & raw.notna()] * LBF_PER_KN
+            out.loc[si_mask & metric & raw.notna(), "shear_capacity"] = raw[si_mask & metric & raw.notna()] * KGF_PER_KN
+        if "moment_capacity" in out.columns:
+            raw = _numeric(out, "moment_capacity")
+            out.loc[si_mask & imperial & raw.notna(), "moment_capacity"] = raw[si_mask & imperial & raw.notna()] * LBFFT_PER_KNM
+            out.loc[si_mask & metric & raw.notna(), "moment_capacity"] = raw[si_mask & metric & raw.notna()] * KGF_PER_KN
+
+    elif component == "column":
+        aci_mask = needs_meta & aci
+        for col in ["column_width", "column_depth"]:
+            if col in out.columns:
+                raw = _numeric(out, col)
+                out.loc[aci_mask & raw.notna(), col] = raw[aci_mask & raw.notna()] / 12.0
+        if "axial_capacity" in out.columns:
+            raw = _numeric(out, "axial_capacity")
+            out.loc[aci_mask & raw.notna(), "axial_capacity"] = raw[aci_mask & raw.notna()] * 1000.0
+        if "moment_capacity" in out.columns:
+            raw = _numeric(out, "moment_capacity")
+            out.loc[aci_mask & raw.notna(), "moment_capacity"] = raw[aci_mask & raw.notna()] * 1000.0
+
+        si_mask = needs_meta & ~aci
+        if "axial_capacity" in out.columns:
+            raw = _numeric(out, "axial_capacity")
+            out.loc[si_mask & imperial & raw.notna(), "axial_capacity"] = raw[si_mask & imperial & raw.notna()] * LBF_PER_KN
+            out.loc[si_mask & metric & raw.notna(), "axial_capacity"] = raw[si_mask & metric & raw.notna()] * KGF_PER_KN
+        if "moment_capacity" in out.columns:
+            raw = _numeric(out, "moment_capacity")
+            out.loc[si_mask & imperial & raw.notna(), "moment_capacity"] = raw[si_mask & imperial & raw.notna()] * LBFFT_PER_KNM
+            out.loc[si_mask & metric & raw.notna(), "moment_capacity"] = raw[si_mask & metric & raw.notna()] * KGF_PER_KN
+
+    warnings = out.loc[needs_meta, "conversion_warnings"].fillna("").astype(str).str.strip()
+    note = "unit metadata and legacy capacity units normalized by loader"
+    out.loc[needs_meta, "conversion_warnings"] = warnings.where(warnings.eq(""), warnings + "; ") + note
+    return out
+
+
+def add_pt_slab_primary_beam_options(df: pd.DataFrame, cfg: ComponentConfig) -> pd.DataFrame:
+    """Derive PT slab source rows that require primary support beams."""
+    family_id_col = cfg.raw_id
+    required_cols = {"floor_type", "beam_requirements", family_id_col}
+    if not required_cols.issubset(df.columns):
+        return df
+
+    floor_type = df["floor_type"].fillna("").astype(str).str.strip().str.lower()
+    beam_req = df["beam_requirements"].fillna("").astype(str).str.strip().str.lower()
+    already_primary = df[family_id_col].fillna("").astype(str).str.endswith("_primary_beams")
+    pt_types = {"pt_slab", "pt_flat_plate", "pt_banded_slab", "pt_flat_slab_drop_panel", "pt_one_way_slab"}
+    source_mask = floor_type.isin(pt_types) & beam_req.isin({"", "none", "none_or_edge", "edge", "edge_only", "no beams required", "no beams"}) & ~already_primary
+    if not source_mask.any():
+        return df
+
+    derived = df.loc[source_mask].copy()
+    derived[family_id_col] = derived[family_id_col].astype(str) + "_primary_beams"
+    derived["beam_requirements"] = "primary"
+    if "support_condition" in derived.columns:
+        derived["support_condition"] = "beam_supported"
+    if "can_span_to_columns" in derived.columns:
+        derived["can_span_to_columns"] = False
+    if "can_span_to_walls" in derived.columns:
+        derived["can_span_to_walls"] = True
+
+    unit = derived["unit"].fillna("metric").astype(str).str.strip().str.lower() if "unit" in derived.columns else pd.Series("metric", index=derived.index)
+    depth = pd.to_numeric(derived.get("slab_depth"), errors="coerce")
+    depth_ratio = pd.Series(1.0, index=derived.index, dtype="float64")
+    valid_depth = depth.gt(0.0)
+    depth_unit = derived["depth_unit"].fillna("").astype(str).str.strip().str.lower() if "depth_unit" in derived.columns else pd.Series("", index=derived.index)
+    imperial = unit.isin({"imperial", "ft"})
+    metric = ~imperial
+    target_depth = depth.copy()
+    # Early-design allowance: PT slabs spanning between primary beams avoid the
+    # flat-plate punching/shear premium. Keep practical/fire minima and reduce
+    # the catalog span in proportion to the reduced slab depth.
+    imperial_ft = imperial & depth_unit.eq("ft")
+    metric_m = metric & depth_unit.eq("m")
+    target_depth.loc[valid_depth & imperial_ft] = (depth[valid_depth & imperial_ft] * 0.80).clip(lower=7.0 / 12.0)
+    target_depth.loc[valid_depth & imperial & ~imperial_ft] = (depth[valid_depth & imperial & ~imperial_ft] * 0.80).clip(lower=7.0)
+    target_depth.loc[valid_depth & metric_m] = (depth[valid_depth & metric_m] * 0.80).clip(lower=0.180)
+    target_depth.loc[valid_depth & metric & ~metric_m] = (depth[valid_depth & metric & ~metric_m] * 0.80).clip(lower=180.0)
+    depth_ratio.loc[valid_depth] = (target_depth[valid_depth] / depth[valid_depth]).clip(lower=0.01, upper=1.0)
+    for col in ["slab_depth", "overall_depth"]:
+        if col in derived.columns:
+            raw = pd.to_numeric(derived[col], errors="coerce")
+            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
+    for col in ["concrete_volume", "rebar_volume", "pt_volume", "swt", "max_span"]:
+        if col in derived.columns:
+            raw = pd.to_numeric(derived[col], errors="coerce")
+            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
+
+    source_note = "Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row."
+    if "source" in derived.columns:
+        derived["source"] = derived["source"].fillna("").astype(str).str.strip()
+        derived["source"] = derived["source"].where(derived["source"].ne(""), "Derived PT primary-beam catalog")
+    if "notes" in derived.columns:
+        notes = derived["notes"].fillna("").astype(str).str.strip()
+        derived["notes"] = notes.where(notes.eq(""), notes + " ") + source_note + " Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
+
+    return pd.concat([df, derived], ignore_index=True, sort=False)
 
 
 def regenerate_component_tables(
@@ -587,6 +831,8 @@ def regenerate_component_tables(
 ) -> Tuple[Path, Path]:
     cfg = SYSTEM_CONFIG[component]
     df = load_component_source_df(component, systems_source=systems_source)
+    df = normalize_linear_timber_quantities(df, component)
+    df = normalize_lateral_rebar_quantities(df, component)
     df = default_material_refs_from_quantities(df)
 
     # Fill blank material_family from the component's category field so that
@@ -609,6 +855,9 @@ def regenerate_component_tables(
 
     family_cols = [col for col in cfg.family_cols if col in df.columns]
     variant_cols = [col for col in cfg.variant_cols if col in df.columns]
+    for col in UNIT_METADATA_COLS:
+        if col in df.columns and col not in family_cols and col not in variant_cols:
+            variant_cols.append(col)
 
     families = (
         df[family_cols]
@@ -647,6 +896,75 @@ def regenerate_component_tables(
     write_simple_schema_yaml(variants, CANONICAL / f"{cfg.variants_name}_schema.yaml", cfg.variants_name)
 
     return families_csv, variants_csv
+
+
+def normalize_linear_timber_quantities(df: pd.DataFrame, component: str) -> pd.DataFrame:
+    """Normalize timber beam/column volume fields to m3 per linear metre.
+
+    Several timber source tables store the volume of a stock-length beam or a
+    whole storey-height column in ``timber_volume``. Downstream takeoff code
+    treats beam and column catalog quantities as cross-sectional area per metre,
+    so those rows must be reduced to width × depth.
+    """
+    if component not in {"beam", "column"} or df is None or df.empty:
+        return df
+
+    width_col = "beam_width" if component == "beam" else "column_width"
+    depth_col = "beam_depth" if component == "beam" else "column_depth"
+    required = {width_col, depth_col, "timber_volume", "material_family"}
+    if not required.issubset(df.columns):
+        return df
+
+    out = df.copy()
+    material = out["material_family"].fillna("").astype(str).str.strip().str.lower()
+    unit = (
+        out["unit"].fillna("metric").astype(str).str.strip().str.lower()
+        if "unit" in out.columns
+        else pd.Series("metric", index=out.index)
+    )
+    width = pd.to_numeric(out[width_col], errors="coerce")
+    depth = pd.to_numeric(out[depth_col], errors="coerce")
+    volume = pd.to_numeric(out["timber_volume"], errors="coerce")
+    geometric_volume = width * depth
+    ratio = volume / geometric_volume
+
+    # Leave imperial rows alone: their dimensions/volumes can be in feet and
+    # already normalize correctly in the existing conversion path.
+    anomalous_metric_timber = (
+        material.eq("timber")
+        & unit.eq("metric")
+        & width.gt(0.0)
+        & depth.gt(0.0)
+        & volume.gt(0.0)
+        & (ratio.lt(0.75) | ratio.gt(1.25))
+    )
+    out.loc[anomalous_metric_timber, "timber_volume"] = geometric_volume[anomalous_metric_timber]
+    return out
+
+
+def normalize_lateral_rebar_quantities(df: pd.DataFrame, component: str) -> pd.DataFrame:
+    """Fill missing screening-level RC wall rebar where a rebar material exists."""
+    if component != "lateral" or df is None or df.empty:
+        return df
+
+    required = {"concrete_volume", "rebar_volume", "material_rebar_id", "material_family"}
+    if not required.issubset(df.columns):
+        return df
+
+    out = df.copy()
+    material = out["material_family"].fillna("").astype(str).str.strip().str.lower()
+    rebar_id = out["material_rebar_id"].fillna("").astype(str).str.strip().str.lower()
+    concrete_volume = pd.to_numeric(out["concrete_volume"], errors="coerce")
+    rebar_volume = pd.to_numeric(out["rebar_volume"], errors="coerce")
+    missing_rc_wall_rebar = (
+        material.eq("concrete")
+        & rebar_id.ne("")
+        & ~rebar_id.isin({"nan", "none"})
+        & concrete_volume.gt(0.0)
+        & (rebar_volume.isna() | rebar_volume.le(0.0))
+    )
+    out.loc[missing_rc_wall_rebar, "rebar_volume"] = concrete_volume[missing_rc_wall_rebar] * 0.006
+    return out
 
 
 def regenerate_all_system_tables() -> Dict[str, Tuple[Path, Path]]:

@@ -20,9 +20,18 @@ DATA_DIR: "inputs"                    # Path to directory containing CSV files
 #║  PROJECT DATA  ║
 #╙────────────────╜
 
-PROJECT_NAME: Kumar/Mendeley IBC Type IV-B best-effort validation                    # 
-LOCATION: "validation case study; source geometry approximate"                       # 
-UNIT:   imperial                                            # metric | imperial
+PROJECT_NAME: Kumar/Mendeley IBC Type IV-B best-effort validation                    #
+LOCATION: "validation case study; source geometry approximate"                       #
+UNIT:   metric                                              # metric | imperial
+# CHANGELOG 2026-07-05:
+#   Added CODE_FAMILY and REGION to prevent silent Eurocode inference.
+#   UNIT=metric is correct (geometry already in m/m²; no ft→m conversion needed).
+#   CODE_FAMILY=ASCE is needed for ASCE 7 loads and ACI 318 / AISC design checks.
+#   REGION=US is needed to override the EU fallback when UNIT=metric.
+#   Without these, _infer_code_family(None, "metric") returns "EC" and
+#   _infer_region(None, "metric", ...) falls through to "EU".
+CODE_FAMILY: ASCE                                           # ASCE 7 loads; ACI 318 concrete; AISC steel
+REGION: US                                                  # explicit US override (metric UNIT does not imply EU design)
 FLOOR_PLATE:
   mode: area                                              # dims | area
   area_per_floor: 1010                                    # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below
@@ -30,6 +39,7 @@ FLOOR_PLATE:
   width:                                                  
 FLOOR_TO_FLOOR_HEIGHT: 3.2                                # m or ft
 NUM_FLOORS: 12                                             # total number of floorplates in building (including roof)
+INCLUDE_LATERAL_SYSTEM: false                             # validation: compare gravity frame only (lateral catalog has no core_area_ratio scaling)
 IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (used only if no SPANS information below) 
 DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
 DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT

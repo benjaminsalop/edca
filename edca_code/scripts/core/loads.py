@@ -791,7 +791,12 @@ def _legacy_resolve_occupancy_key(
     cs = (code_standard or "").lower()
     u = (unit or "").lower()
 
-    prefer_ec = ("euro" in cs) or (u in {"metric", "si"})
+    # code_standard takes priority over unit so that metric projects with an
+    # explicit ASCE code standard do not resolve to _EC occupancy rows.
+    if cs:
+        prefer_ec = "euro" in cs
+    else:
+        prefer_ec = u in {"metric", "si"}
     preferred = "_EC" if prefer_ec else "_ASCE"
     alternate = "_ASCE" if preferred == "_EC" else "_EC"
 

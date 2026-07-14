@@ -438,6 +438,10 @@ def extract_rows(workbook: Path, sheet: str, raw: pd.DataFrame) -> pd.DataFrame:
     opt_mask = df["is_option_total"]
     raw_w = df["raw_delta_weight_t"].notna()
     df.loc[opt_mask & raw_w, "delta_weight_t"] = df.loc[opt_mask & raw_w, "raw_delta_weight_t"]
+    df.loc[opt_mask & raw_w & df["ref_weight_t"].notna(), "tool_weight_t"] = (
+        df.loc[opt_mask & raw_w & df["ref_weight_t"].notna(), "ref_weight_t"]
+        + df.loc[opt_mask & raw_w & df["ref_weight_t"].notna(), "raw_delta_weight_t"]
+    )
     df.loc[opt_mask & raw_w & df["ref_weight_t"].notna() & (df["ref_weight_t"] != 0), "pct_error_weight_t"] = (
         100 * df.loc[opt_mask & raw_w & df["ref_weight_t"].notna() & (df["ref_weight_t"] != 0), "raw_delta_weight_t"]
         / df.loc[opt_mask & raw_w & df["ref_weight_t"].notna() & (df["ref_weight_t"] != 0), "ref_weight_t"]

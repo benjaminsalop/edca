@@ -93,16 +93,21 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
         if not wants_screed:
             return 0.0
 
+        # If screed_volume is explicitly set in the catalog, trust it directly.
+        # Do NOT cap by (overall - slab): overall_depth may represent the structural
+        # depth only (e.g. CLT + services void) while screed sits on top independently.
+        if explicit_volume > 0.0:
+            return explicit_volume
+
         if overall > 0.0 and slab > 0.0:
             structural_depth = slab + (rib if floor_type in {"beam_block", "joist_slab", "waffle_slab"} else 0.0)
             implied = overall - structural_depth
             if implied > 0.0:
-                declared = max(screed, explicit_volume)
-                if declared > 0.0:
-                    return min(declared, implied)
+                if screed > 0.0:
+                    return min(screed, implied)
                 return implied
 
-        return explicit_volume if explicit_volume > 0.0 else screed
+        return screed
 
     def _add_steel_like(
         *,
@@ -126,7 +131,8 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
             return
 
     _row_unit = str(system_row.get("unit", "metric") or "metric").strip().lower()
-    _vol_scale = 0.3048 if _row_unit == "imperial" else 1.0
+    _volume_unit = str(system_row.get("volume_unit", "") or "").strip().lower()
+    _vol_scale = 0.3048 if (_volume_unit == "ft3" or (_volume_unit == "" and _row_unit in ("imperial", "ft"))) else 1.0
 
     # --- concrete volume (explicit)
     conc_m3_per_m2 = _safe_float_bom(system_row.get("concrete_volume", 0.0)) * _vol_scale
@@ -143,7 +149,7 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
             or _clean_mat_id(system_row.get("material_topping_id"))
             or "screed"
         )
-        bom[f"screed:{screed_mat}"] = bom.get(f"screed:{screed_mat}", 0.0) + screed_m
+        bom[f"screed:{screed_mat}"] = bom.get(f"screed:{screed_mat}", 0.0) + screed_m * _vol_scale
 
     # --- structural steel
     _add_steel_like(
@@ -165,14 +171,17 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
         vol_scale=_vol_scale,
     )
 
-    # --- PT steel / tendons (PT volumes are metric regardless of system unit)
+    # --- PT steel / tendons
+    # Legacy PT rows stored metric PT volumes even for imperial systems. The
+    # normalized catalogs declare volume_unit, so use that when present.
+    _pt_vol_scale = _vol_scale if _volume_unit else 1.0
     _add_steel_like(
         category_base="pt",
         material_id_col="material_pt_id",
         default_mat_id="pt",
         mass_cols=["pt_mass_per_m2", "pt_kg_per_m2", "pt_mass", "pt_kg"],
         vol_cols=["pt_volume", "pt_m3_per_m2", "pt_m3"],
-        vol_scale=1.0,  # already m³/m²; never apply imperial ft²/m² multiplier
+        vol_scale=_pt_vol_scale,
     )
 
     # --- timber

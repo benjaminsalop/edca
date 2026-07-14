@@ -14,10 +14,11 @@ TYPOLOGY_ID:
 FLOOR_PLATE:
   mode: area
   area_per_floor: 5690
-FLOOR_TO_FLOOR_HEIGHT: 4.0
-NUM_FLOORS: 4
+FLOOR_TO_FLOOR_HEIGHT: 3.1
+NUM_FLOORS: 3
+INCLUDE_LATERAL_SYSTEM: false
 DEPTH_LIMIT_ENABLED: false
-NOTES: "Warneford reference case; 4 storeys; 5690 m²/floor; 6.6x7.5 m bay; Assembly_EC + Laboratory_EC occupancies."
+NOTES: "Warneford validation reference case; 3 structural levels; 5690 m²/floor; 6.6x7.5 m bay; Assembly_EC + Laboratory_EC occupancies; gravity system only."
 
 SPANS:
   mode: list
@@ -44,7 +45,7 @@ LOAD_BASIS_BY_CATEGORY:
 PROGRAM:
   - floors: [0, 1]
     occupancy: Assembly_EC
-  - floors: [2, 3]
+  - floors: [2]
     occupancy: Laboratory_EC
 
 PROGRAM_DEFAULT: Assembly_EC

@@ -1,0 +1,48 @@
+#╔══════════════════════════════════════════════════════════════════════════════╗
+#║  EARLYSTRUCT CONTROL FILE — Span Sweep 6.0–9.5 m (EC2 regression check)     ║
+#╚══════════════════════════════════════════════════════════════════════════════╝
+#  Based on Warneford 6.6 geometry/occupancy.
+#  Purpose: EC2 serviceability filter regression; section and mass discontinuity audit.
+
+USE_CSV: false
+DATA_DIR: "inputs"
+PROJECT_NAME: "Span Sweep EC2 Regression"
+LOCATION: "Oxford, UK"
+REGION: UK
+UNIT: metric
+CODE_STANDARD: Eurocode
+TYPOLOGY_ID:
+FLOOR_PLATE:
+  mode: area
+  area_per_floor: 5690
+FLOOR_TO_FLOOR_HEIGHT: 4.0
+NUM_FLOORS: 3
+INCLUDE_LATERAL_SYSTEM: false
+DEPTH_LIMIT_ENABLED: false
+NOTES: "EC2 span sweep 6.6-9.5m; Warneford geometry; Assembly_EC + Laboratory_EC; gravity only."
+SPANS:
+  mode: range
+  min: 6.6
+  max: 9.5
+  step: 0.5
+  sweep: true
+  edge_cantilever_max: 0
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN: 6.6
+ONE_WAY_BEAM_MIN_SPAN: 6.6
+ONE_WAY_ORIENTATION: LENGTHWISE
+FACTORED_LOADS: false
+LOAD_BASIS_BY_CATEGORY:
+  cast_in_place: factored
+  composite:     factored
+  pt:            factored
+  precast:       unfactored
+  timber:        unfactored
+  other:         factored
+PROGRAM:
+  - floors: [0]
+    occupancy: Assembly_EC
+  - floors: [1, 2]
+    occupancy: Laboratory_EC
+PROGRAM_DEFAULT: Assembly_EC
+RESULTS_SCOPE: PER_SYSTEM

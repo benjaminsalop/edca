@@ -20,17 +20,25 @@ DATA_DIR: "inputs"                                        # Path to directory co
 #║  PROJECT DATA  ║
 #╙────────────────╜
 
-PROJECT_NAME: UCSB San Benito Building 1                  # 
-LOCATION: "Santa Barbara, CA"                             # 
+PROJECT_NAME: UCSB San Benito Building 1                  #
+LOCATION: "Santa Barbara, CA"                             #
 UNIT:   imperial                                            # metric | imperial
+CODE_FAMILY: ASCE                                          # explicit: ASCE 7 loads, ACI 318 concrete, AISC steel; US building
 FLOOR_PLATE:
-  mode: dims                                              # dims | area
-  area_per_floor:                                         # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below
-  length: 104.75                                          # (optional); m or ft (blank => square plate)       
-  width: 108.0                                            # (optional); m or ft (blank => square plate)     
+  mode: area                                              # dims | area
+  area_per_floor: 9700                                    # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below
+  length:                                                 # (optional); m or ft (blank => square plate)
+  width:                                                  # (optional); m or ft (blank => square plate)
 FLOOR_TO_FLOOR_HEIGHT: 19.125                             # m or ft
-NUM_FLOORS: 3                                             # total number of floorplates in building (including roof)
-IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (used only if no SPANS information below) 
+NUM_FLOORS: 2                                             # total number of floorplates in building (including roof)
+INCLUDE_LATERAL_SYSTEM: true                              # UCSB reference includes wall concrete/rebar quantities
+IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (used only if no SPANS information below)
+
+# Structural grid override: the UCSB PT flat plate uses slab bays of 13.42 ft
+# but columns are spaced at ~32.8 ft (~3 bays). Without this override, EDCA
+# computes 64 columns from the slab span; the reference building has 16.
+STRUCTURAL_GRID:
+  column_span_m: 10.0                                     # actual column-to-column spacing in metres (~32.8 ft)
 DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
 DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT
 FIRE_RESISTANCE_PERIOD: 60                                # (optional); fire resistance period in minutes (30|60|90|120|180|240); default 60
@@ -42,7 +50,7 @@ NOTES:                                                    # (optional); Structur
 
 SPANS:                                                    # Defining the range of spans to consider
   mode: list                                              # list | range
-  range: [13.42]                                           # (if mode=range) min and max span values
+  range: [13.42]                                          # UCSB reference bay in ft for imperial control file
   sweep: false                                            # (if mode=range) true|false; if true, we sweep through span values in 1m or 1ft increments
   step: 1.0                                               # (optional); interpreted in UNIT (ft if imperial, m if metric)
   edge_cantilever_max: 6.5                                # (optional); max edge cantilever (m or ft)       
@@ -79,7 +87,7 @@ FACTORED_LOADS: false   # true = export ULS/LRFD loads downstream; false = expor
 
 # The program can be defined in any of the following ways:
 PROGRAM:                                                  # (optional) — dict mapping floor ranges to occupancy types. Floors not specified default to "office".
-  - floors: [0, 3] # interpreted as floor 0 inclusive
+  - floors: [0, 1] # interpreted as floor 0 inclusive
     occupancy: residential
 
 PROGRAM_DEFAULT: residential
