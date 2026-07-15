@@ -4,6 +4,7 @@ import pandas as pd
 
 from scripts.locked_candidate_evaluation import (
     assert_authoritative_release,
+    install_dependencies,
     locate_observation_table,
     metrics,
     read_table,
@@ -118,3 +119,28 @@ def test_candidate_observation_lookup_does_not_fall_back_to_locked_reference(tmp
     (locked / "uncalibrated_row_results.csv").write_text("not,a,candidate\n")
 
     assert locate_observation_table(tmp_path, explicit=None) is None
+
+
+def test_install_dependencies_uses_offline_editable_install(monkeypatch, tmp_path):
+    captured = {}
+
+    class Result:
+        returncode = 0
+        stderr = ""
+
+    def fake_run(cmd, *, cwd, check=False, env=None):
+        captured["cmd"] = cmd
+        captured["cwd"] = cwd
+        captured["env"] = env
+        return Result()
+
+    monkeypatch.setattr("scripts.locked_candidate_evaluation.run", fake_run)
+
+    result = install_dependencies(tmp_path)
+
+    assert result["exit_status"] == 0
+    assert "--no-build-isolation" in captured["cmd"]
+    assert "--no-deps" in captured["cmd"]
+    assert captured["cwd"] == tmp_path
+    assert captured["env"]["PIP_NO_INDEX"] == "1"
+    assert captured["env"]["PYTHONUSERBASE"] == str(tmp_path / ".audit_userbase")

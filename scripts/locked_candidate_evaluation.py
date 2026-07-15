@@ -332,8 +332,13 @@ def manifest_level_report(manifests: dict[str, Any], candidate_root: Path, basel
 
 
 def install_dependencies(worktree: Path) -> dict[str, Any]:
-    cmd = [sys.executable, "-m", "pip", "install", "-e", str(worktree)]
-    result = run(cmd, cwd=worktree, check=False)
+    # Offline check: the committed environment already contains runtime deps.
+    # Avoid build isolation/dependency resolution so pip never attempts network
+    # access while still validating that the local package installs/editable-loads.
+    cmd = [sys.executable, "-m", "pip", "install", "--no-build-isolation", "--no-deps", "-e", str(worktree)]
+    install_base = worktree / ".audit_userbase"
+    env = {**os.environ, "PIP_NO_INDEX": "1", "PYTHONUSERBASE": str(install_base)}
+    result = run(cmd, cwd=worktree, check=False, env=env)
     return {"command": " ".join(cmd), "exit_status": result.returncode, "stderr_tail": result.stderr[-4000:]}
 
 
