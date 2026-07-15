@@ -38,6 +38,10 @@ model_mass_t = model_output_column_kg / 1000 / NUM_FLOORS
 
 Overridden only where `outputs/calibration_v1/boundary_transformations.csv` already documents a different, specific normalization for a specific obs_id (8 rows, all pre-existing and reused verbatim, none newly invented this session).
 
+## Audit-artifact fields (added 2026-07-15, mapping artifact repair)
+
+Every row in `resolved_mapping.csv` additionally persists, when a candidate row exists: `case_id`, `assembly_id` (`manifest_row_ids`), `floor_variant`, `beam_variant`, `secondary_beam_variant`, `column_variant`, `normalization_area_m2`, `gfa_m2`. These are read directly off whichever assembly row(s) survived the `structural_class` filter — they do not participate in resolution logic and their addition does not alter any selection (verified: `resolution`, `model_mass_t`, `signed_pct_error`, and `in_band` are byte-identical before and after this change for all 98 rows). Populated for `uniquely_mapped` and `deterministically_tied` rows only; left blank for `ambiguous`/`unavailable`/`excluded_noncomparable` rows, where no single candidate row exists to read them from.
+
 ## Non-goals honored
 
 - No obs_id ever appears as a literal string inside a filter condition — every filter keys off `(case_study, design_option)` or a `(component, edca_field)` pair, both far coarser than any single observation.

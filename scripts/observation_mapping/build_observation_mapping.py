@@ -172,6 +172,21 @@ def main() -> None:
             "model_mass_t": None,
             "signed_pct_error": None,
             "in_band": None,
+            # Audit-artifact fields (Mapping artifact repair, 2026-07-15): persisted
+            # for every resolved row so the selected manifest row(s) and variant
+            # identity can be independently verified without re-running the
+            # filter. Populated only where a candidate row(s) actually exist;
+            # left blank for ambiguous/unavailable/excluded rows. Does not alter
+            # any selection made above -- read-only audit trail.
+            "case_id": "",
+            "assembly_id": "",
+            "manifest_row_ids": "",
+            "floor_variant": "",
+            "beam_variant": "",
+            "secondary_beam_variant": "",
+            "column_variant": "",
+            "normalization_area_m2": "",
+            "gfa_m2": "",
         }
 
         # 1. Already-dispositioned rows: excluded/noncomparable per the pre-existing,
@@ -268,6 +283,29 @@ def main() -> None:
             row["resolution"] = "deterministically_tied" if len(candidates) > 1 else "uniquely_mapped"
             model_raw_kg = float(unique_vals[0])
             row["model_raw_kg"] = model_raw_kg
+
+            # Audit-artifact fields only (does not affect selection above):
+            # persist which manifest row(s) and variant IDs the mass value was
+            # read from, so the mapping can be independently spot-checked
+            # without re-deriving the structural_class filter each time.
+            audit_cols = ["case_id", "assembly_id", "floor_variant", "beam_variant",
+                          "secondary_beam_variant", "column_variant",
+                          "normalization_area_m2", "gfa_m2"]
+            present = [c for c in audit_cols if c in candidates.columns]
+            uniq = candidates[present].drop_duplicates()
+            if len(uniq) == 1:
+                for c in present:
+                    v = uniq.iloc[0][c]
+                    row[c] = "" if pd.isna(v) else v
+                row["manifest_row_ids"] = str(uniq.iloc[0].get("assembly_id", ""))
+            else:
+                # len(candidates) > 1 with tied mass but differing variant
+                # identity (e.g. multiple column materials for a beamless
+                # floor-only observation) -- record every contributing row
+                # rather than picking one arbitrarily.
+                for c in present:
+                    row[c] = "; ".join(sorted(set(str(v) for v in uniq[c] if pd.notna(v))))
+                row["manifest_row_ids"] = "; ".join(str(v) for v in uniq.get("assembly_id", pd.Series(dtype=object)))
 
         # Boundary transformation / normalization.
         nf = num_floors.get(manifest)
