@@ -2088,7 +2088,20 @@ def _evaluate_component_carbon(
             and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
         ):
             try:
-                _h_m = pd.to_numeric(pd.Series([row.get("slab_depth", row.get("overall_depth"))]), errors="coerce").iloc[0]
+                _h_m_raw = pd.to_numeric(pd.Series([row.get("slab_depth", row.get("overall_depth"))]), errors="coerce").iloc[0]
+                # Catalog slab depths are recorded in millimetres for metric rows
+                # (e.g. slab_depth=275 for a 275 mm slab, matching concrete_volume
+                # =0.275 m3/m2 -- volume-per-m2 numerically equals depth-in-metres).
+                # The row's own depth_unit metadata is not reliable here (defaults
+                # to "m" regardless of the catalog's actual mm convention), so this
+                # uses the same unambiguous magnitude threshold already established
+                # in _values_to_m's metric fallback: no real slab is >10 m thick and
+                # none are <10 mm, so values above 10 are mm and must be divided by
+                # 1000 before use as a check_rc_beam h_m (metres) argument.
+                _h_m = (
+                    float(_h_m_raw) / 1000.0 if _h_m_raw and float(_h_m_raw) > 10.0
+                    else (float(_h_m_raw) if _h_m_raw else None)
+                )
                 if _h_m and float(_h_m) > 0:
                     _f_ck, _f_yk = _get_material_props(
                         str(row.get("material_concrete_id", "") or "").strip(),
