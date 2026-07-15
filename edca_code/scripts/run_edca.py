@@ -1420,7 +1420,7 @@ def _component_pass_flags(
             # load in both directions without support beams (beam_requirements="none").
             br_lower = d["beam_requirements"].fillna("").str.strip().str.lower()
             eff_span = pd.Series(span_req, index=d.index)
-            eff_span[br_lower.ne("secondary")] = beam_span_m
+            eff_span[br_lower.eq("none")] = beam_span_m
             passes_full = max_span.isna() | (max_span >= eff_span)
             # Only secondary-supported deck systems can have their panel span
             # shortened by intermediate secondary beams. Primary-supported and

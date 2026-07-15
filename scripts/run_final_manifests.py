@@ -8,8 +8,11 @@ control file and every catalogue/input file used.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -43,7 +46,24 @@ def git_commit() -> str:
 
 
 def main() -> int:
-    out_root = REPO / "outputs" / "final_runs"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--out-root", default="outputs/final_runs",
+        help="Output directory (relative to repo root) for the 8 case manifests. "
+             "Defaults to outputs/final_runs (the frozen release location).",
+    )
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="Remove --out-root before running so stale files cannot satisfy the audit.",
+    )
+    args = parser.parse_args()
+
+    out_root = Path(args.out_root)
+    if not out_root.is_absolute():
+        out_root = REPO / out_root
+    if args.clean and out_root.exists():
+        shutil.rmtree(out_root)
     out_root.mkdir(parents=True, exist_ok=True)
     commit = git_commit()
 
@@ -69,7 +89,7 @@ def main() -> int:
         with open(log_path, "w") as logf:
             result = subprocess.run(
                 cmd, cwd=REPO, stdout=logf, stderr=subprocess.STDOUT,
-                env={"PYTHONPATH": str(REPO)},
+                env={**os.environ, "PYTHONPATH": str(REPO)},
             )
         end = time.time()
         end_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end))
