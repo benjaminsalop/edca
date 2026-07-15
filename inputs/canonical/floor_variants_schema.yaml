@@ -1,5 +1,5 @@
 name: floor_variants
-description: Auto-generated schema for floor_variants on 2026-07-14T09:18:18.050650+00:00
+description: Auto-generated schema for floor_variants on 2026-07-15T14:56:09.038744+00:00
 columns:
 - name: floor_variant_id
   type: string

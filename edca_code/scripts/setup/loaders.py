@@ -682,7 +682,7 @@ def normalize_component_unit_metadata(df: pd.DataFrame, component: str) -> pd.Da
 
     if component == "floor":
         set_col("depth_unit", "ft", "m")
-        set_col("floor_load_unit", "lb/ft2", "kg/m2")
+        set_col("floor_load_unit", "lb/ft2", "kn/m2")
         set_col("area_unit", "ft2", "m2")
         out.loc[needs_meta, "quantity_basis"] = out.loc[needs_meta, "quantity_basis"].where(
             _text_series(out.loc[needs_meta], "quantity_basis").ne(""),
