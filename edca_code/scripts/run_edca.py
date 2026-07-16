@@ -1218,9 +1218,18 @@ def _rc_slab_code_check_rows(
 
     for idx, row in d[eligible].iterrows():
         try:
-            h_m = pd.to_numeric(pd.Series([row.get(depth_col)]), errors="coerce").iloc[0]
-            if pd.isna(h_m) or float(h_m) <= 0:
+            h_m_raw = pd.to_numeric(pd.Series([row.get(depth_col)]), errors="coerce").iloc[0]
+            if pd.isna(h_m_raw) or float(h_m_raw) <= 0:
                 continue
+            # Catalog slab depths are recorded in millimetres for metric rows
+            # (e.g. slab_depth=275 for a 275mm slab); the row's own depth_unit
+            # metadata is not reliable here. Same magnitude-threshold
+            # convention already established in this file's _values_to_m
+            # helper and reused for the sibling rebar-quantity override
+            # (commit 096074f): no real slab is >10 m thick and none are
+            # <10 mm, so values above 10 are mm and must be divided by 1000
+            # before use as a check_rc_beam h_m (metres) argument.
+            h_m = float(h_m_raw) / 1000.0 if float(h_m_raw) > 10.0 else float(h_m_raw)
             result = check_rc_beam(
                 h_m=float(h_m), b_m=1.0, L_m=span_m,
                 g_k=sdl_kpa, q_k=ll_kpa,
