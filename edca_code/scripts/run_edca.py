@@ -1456,10 +1456,36 @@ def _component_pass_flags(
             # check for these, but leave needs_secondary_beam unchanged so full-span variants
             # (e.g. ComFlor100 with max_span >= bay span) remain in the preferred pool.
             #
+            # This bypass's premise only holds if secondary beams really are placed at
+            # max_span intervals. The downstream spacing calculation
+            # (_secondary_support_spacing_from_row) actually prefers an explicit
+            # catalog secondary_beam_spacing_m value over max_span when both are
+            # present -- if that spacing exceeds the row's own max_span (e.g. a
+            # cantilever-rated panel with max_span well under the catalog's generic
+            # deck-trough-pitch spacing), the panel would be supported farther apart
+            # than it can safely span, which is not "always span-adequate" and must
+            # not be waved through. Mirror that same preference order here so the
+            # bypass only fires when the spacing it is actually relying on is one the
+            # row can genuinely reach.
             if "beam_requirements" in d.columns:
                 br_lower = d["beam_requirements"].fillna("").str.strip().str.lower()
                 is_sec_deck = br_lower == "secondary"
-                d.loc[is_sec_deck & max_span.gt(0), "pass_span"] = True
+                _explicit_spacing = (
+                    pd.to_numeric(d["secondary_beam_spacing_m"], errors="coerce")
+                    if "secondary_beam_spacing_m" in d.columns
+                    else pd.Series(float("nan"), index=d.index)
+                )
+                _mat_fam_lower = (
+                    d["material_family"].fillna("").astype(str).str.strip().str.lower()
+                    if "material_family" in d.columns
+                    else pd.Series("", index=d.index)
+                )
+                _spacing_cap = pd.Series(4.5, index=d.index)
+                _spacing_cap[_mat_fam_lower.eq("timber")] = float("inf")
+                _fallback_spacing = max_span.clip(upper=_spacing_cap)
+                _actual_spacing = _explicit_spacing.where(_explicit_spacing.gt(0), _fallback_spacing)
+                _span_reaches_actual_spacing = max_span.gt(0) & (max_span >= _actual_spacing.fillna(0.0))
+                d.loc[is_sec_deck & _span_reaches_actual_spacing, "pass_span"] = True
         else:
             d["pass_span"] = passes_full
     else:

@@ -196,6 +196,88 @@ class TestBeamSupportedHalfSpan:
         )
 
 
+class TestSecondaryBypassRespectsActualSpacing:
+    """The beam_requirements='secondary' span bypass must only fire when the
+    spacing it is relying on (an explicit catalog secondary_beam_spacing_m,
+    or max_span itself as a fallback) is one the row's own max_span can
+    actually reach. Found via a real production case: cantilever-rated CLT
+    panels (e.g. sa_pine_clt_floor_088mm_ll4_cantilever, max_span as low as
+    0.79m) carry the catalog's generic secondary_beam_spacing_m=1.65m and,
+    pre-fix, were selected as the winning floor variant in 5 of 8 case-study
+    manifests despite being physically unable to span the 1.65m interval
+    they would be supported at."""
+
+    def test_explicit_spacing_exceeding_max_span_is_not_bypassed(self):
+        """Reproduces the real defect: max_span=0.79 (cantilever-rated CLT)
+        with an explicit secondary_beam_spacing_m=1.65 (the catalog's generic
+        deck-trough-pitch value) must NOT pass -- the panel cannot safely
+        span the interval it would be supported at."""
+        df = _make_floor_df(
+            max_span=0.79,
+            secondary_beam_spacing_m=1.65,
+            beam_requirements="secondary",
+            floor_type="clt_floor",
+            material_family="timber",
+        )
+        cf = _make_cf()
+        out = _component_pass_flags(df, "floor", cf, [6.0], _LOADS_TYPICAL, beam_span_m=6.0)
+        assert not out["pass_span"].iloc[0], (
+            "a panel with max_span=0.79m and an explicit support spacing of 1.65m "
+            "cannot safely span that interval and must not be waved through"
+        )
+
+    def test_explicit_spacing_within_max_span_is_still_bypassed(self):
+        """The bypass must still fire normally when the row's own max_span
+        genuinely reaches the explicit spacing (e.g. real hollowcore:
+        max_span=2.9m, secondary_beam_spacing_m=1.65m) -- this is not a
+        blanket removal of the bypass, only a correction to its condition."""
+        df = _make_floor_df(
+            max_span=2.9,
+            secondary_beam_spacing_m=1.65,
+            beam_requirements="secondary",
+            floor_type="hollowcore",
+        )
+        cf = _make_cf()
+        out = _component_pass_flags(df, "floor", cf, [6.0], _LOADS_TYPICAL, beam_span_m=6.0)
+        assert out["pass_span"].iloc[0], (
+            "a panel whose max_span (2.9m) exceeds the explicit spacing (1.65m) "
+            "must still pass via the bypass"
+        )
+
+    def test_no_explicit_spacing_falls_back_to_max_span_itself(self):
+        """When secondary_beam_spacing_m is absent entirely, the bypass must
+        behave exactly as before (fallback spacing = max_span itself, so the
+        condition is trivially satisfied whenever max_span>0) -- confirms
+        the fix is additive, not a behavior change for rows without an
+        explicit spacing field."""
+        df = _make_floor_df(
+            max_span=0.5,
+            beam_requirements="secondary",
+            floor_type="composite_deck",
+        )
+        assert "secondary_beam_spacing_m" not in df.columns
+        cf = _make_cf()
+        out = _component_pass_flags(df, "floor", cf, [6.0], _LOADS_TYPICAL, beam_span_m=6.0)
+        assert out["pass_span"].iloc[0], (
+            "without an explicit secondary_beam_spacing_m, the bypass must still fire "
+            "for any max_span>0, unchanged from prior behavior"
+        )
+
+    def test_timber_material_has_no_spacing_cap(self):
+        """Timber rows are uncapped (spacing = max_span, no 4.5m SCI P354
+        vibration cap) when falling back to max_span -- a timber row with a
+        genuinely large max_span and no explicit spacing must still pass."""
+        df = _make_floor_df(
+            max_span=6.0,
+            beam_requirements="secondary",
+            floor_type="clt_floor",
+            material_family="timber",
+        )
+        cf = _make_cf()
+        out = _component_pass_flags(df, "floor", cf, [6.0], _LOADS_TYPICAL, beam_span_m=6.0)
+        assert out["pass_span"].iloc[0]
+
+
 # ---------------------------------------------------------------------------
 # Item 2 — floor_support_mode defensive guard
 # ---------------------------------------------------------------------------
