@@ -1113,7 +1113,28 @@ def build_assembly_rankings(
         ],
         dropna=True,
     ):
-        floor_variants_all = grp.sort_values("carbon_per_m2")
+        # Multiple floor sub-variants within one (category, type, support_mode)
+        # group commonly share an exactly-tied carbon_per_m2 -- e.g. different
+        # load-rating rows of the same physical product/depth, whose material
+        # volume (and therefore carbon) does not depend on which load rating is
+        # tabulated. carbon_per_m2 alone is not a complete ranking key in that
+        # case; sort_values' default "quicksort" is not stable, so which tied
+        # row lands first is not well-defined. Break ties on the row's own
+        # canonical variant ID (the same system_variant/floor_variant_id
+        # fallback preference already used throughout this file, e.g. line 252)
+        # so selection is deterministic regardless of the tied rows' original
+        # order, and does not depend on reference mass, observation, or
+        # case-study identity.
+        _tie_break_col = grp["system_variant"] if "system_variant" in grp.columns else (
+            grp["floor_variant_id"] if "floor_variant_id" in grp.columns else None
+        )
+        if _tie_break_col is not None:
+            _sort_grp = grp.assign(_variant_tie_break=_tie_break_col.astype(str))
+            floor_variants_all = _sort_grp.sort_values(
+                ["carbon_per_m2", "_variant_tie_break"], kind="mergesort"
+            ).drop(columns=["_variant_tie_break"])
+        else:
+            floor_variants_all = grp.sort_values("carbon_per_m2", kind="mergesort")
         first_req = _parse_beam_requirements(floor_variants_all.iloc[0])
         # Prefer full-span variants only for systems whose support rules do not
         # inherently require secondary beams.  For systems such as two-way slabs
