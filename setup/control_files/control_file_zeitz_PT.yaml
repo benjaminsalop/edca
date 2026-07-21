@@ -82,6 +82,7 @@ RC_BEAM_SPAN_DEPTH_CHECKS: true                           # (optional); true app
 RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12                          # (optional); smaller is more conservative for primary RC beam depth
 RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12                # (optional); smaller is more conservative for secondary RC beam depth
 FIRE_RESISTANCE_MINIMA: true                              # (optional); true applies fire-resistance thickness minima using FIRE_RESISTANCE_PERIOD
+ALLOW_CROSS_UNIT_CATALOG: true                            # (optional, default false); this manifest's only genuinely code-adequate PT floor at this span (ec_pt_flatplate_300, beam-supported) is catalog-tagged metric; the ASCE/imperial-native PT depths never pass span/moment/deflection here. Explicitly opts this manifest into the assembly-ranking stage's cross-catalog candidate pool (already-established policy at the earlier catalog-load/eligibility stages; every quantity is already converted per its OWN row-level unit tag, not this project's, so this cannot double-convert). 2026-07-21.
 
 #╓───────────╖
 #║  PROGRAM  ║

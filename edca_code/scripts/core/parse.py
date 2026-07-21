@@ -238,6 +238,7 @@ class ControlFile:
     rc_beam_max_span_depth_ratio: Optional[float] = None
     rc_secondary_beam_max_span_depth_ratio: Optional[float] = None
     fire_resistance_minima: bool = True
+    allow_cross_unit_catalog: bool = False
     load_basis_by_category: Dict[str, str] = field(default_factory=dict)
     typology_id: Optional[str] = None
     region: Optional[str] = None
@@ -336,6 +337,7 @@ class ControlFile:
         object.__setattr__(self, "rc_beam_max_span_depth_ratio", _coerce_float(raw.get("RC_BEAM_MAX_SPAN_DEPTH_RATIO")) or 12.0)
         object.__setattr__(self, "rc_secondary_beam_max_span_depth_ratio", _coerce_float(raw.get("RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO")) or 12.0)
         object.__setattr__(self, "fire_resistance_minima", _coerce_bool(raw.get("FIRE_RESISTANCE_MINIMA"), default=True))
+        object.__setattr__(self, "allow_cross_unit_catalog", _coerce_bool(raw.get("ALLOW_CROSS_UNIT_CATALOG"), default=False))
 
         # Per-category load basis: precast/timber → unfactored; CIP/composite/PT → factored
         _default_basis = {

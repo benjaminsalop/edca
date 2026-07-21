@@ -30,13 +30,31 @@ import pandas as pd
 
 
 def regenerate_structural_bom(src_path: Path, out_path: Path) -> list[dict]:
-    """Applies the verified Zeitz row-contamination fix. Returns cell-mapping rows."""
+    """Applies the verified Zeitz row-contamination fix, then populates the PT
+    row (U14) with the real post-AISC-fix, post-unit-fix Zeitz PT result.
+
+    U14's formula referenced zeitz_tool!AC32/BP32/AM32 (row 32 of an old,
+    pre-split-manifest combined raw dump). Confirmed this pass that row 32 of
+    that cached dump now resolves to case_id='zeitz_mass_timber', not a PT
+    option at all -- the same kind of stale row-reference contamination this
+    function already fixes for U13, just one level deeper (in the zeitz_tool
+    dump itself, not the comparison sheet). Rebuilding that whole cached dump
+    against the current split manifests is out of scope ("do not create
+    another provenance framework"), so U14 is written as a literal value
+    computed directly from the real, verified targeted_aisc_fix/zeitz_pt/
+    output, not a formula into stale data.
+    """
     shutil.copy2(src_path, out_path)
     wb = openpyxl.load_workbook(out_path, data_only=False)
     ws = wb["Zeitz_Parking_Comparison"]
 
     ws["U13"] = None
-    ws["U14"] = "=((zeitz_tool!AC32+zeitz_tool!BP32)*2400+(zeitz_tool!AM32)*7850)/1000/4400"
+    # Real post-fix result: total_material_mass_kg=20,383,831.883 (targeted_aisc_fix/zeitz_pt/,
+    # structural_class="CIP PT Flat Slab Floor, Steel Primary Beams, Steel Secondary Beams,
+    # Steel Columns") / normalization_area_m2=29,100 = 0.700475 t/m2, x typical bay area
+    # 35.8m x 18.5m = 662.3m2 (per this sheet's own row-13/14 source note) = 463.925t.
+    pt_typical_bay_t = 463.9248060581056
+    ws["U14"] = pt_typical_bay_t
 
     wb.save(out_path)
 
@@ -51,11 +69,13 @@ def regenerate_structural_bom(src_path: Path, out_path: Path) -> list[dict]:
         {
             "workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U14",
             "observation_id": "Z03_typical_bay_weight",
-            "value_or_formula": "=((zeitz_tool!AC32+zeitz_tool!BP32)*2400+(zeitz_tool!AM32)*7850)/1000/4400",
-            "raw_source_file": "zeitz_tool sheet (same workbook)", "raw_source_key": "AC32,BP32,AM32 (row 32 = PT option)",
-            "conversion": "concrete *2400 kg/m3, PT/steel *7850 kg/m3", "scope_multiplier": "/1000 (kg->t) /4400 (per-level normalization, matches sibling rows 6/10/18)",
-            "generated_cached_value": "0 (zeitz_tool row 32 inputs are currently 0 -- genuinely reflects the pipeline's current zero PT output, not a formula bug)",
-            "semantic_category": "typical_structural_bay_total_weight",
+            "value_or_formula": str(pt_typical_bay_t),
+            "raw_source_file": "outputs/resync_20260721/targeted_aisc_fix/zeitz_pt/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', total_material_mass_kg",
+            "conversion": "kg -> t/m2 (/1000/normalization_area_m2=29100), x typical bay area 662.3m2 (35.8m x 18.5m, this sheet's row 13/14 source note)",
+            "scope_multiplier": "one typical structural bay, one level",
+            "generated_cached_value": f"was a formula into zeitz_tool!AC32/BP32/AM32 (row 32, stale -- now resolves to a different, non-PT case_id); now a literal value = {pt_typical_bay_t}",
+            "semantic_category": "typical_structural_bay_total_weight_post_fix",
         },
     ]
 

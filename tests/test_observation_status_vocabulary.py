@@ -52,6 +52,8 @@ def test_blank_modeled_mass_only_for_scope_exempt_statuses(df):
 def test_all_observations_present(df):
     # 98 original + 9 Hawkins (H05-H13) + 6 UCSB (UC05-UC10) + 30 Warneford
     # (W77-W106: Waffle Slab + Composite Deck, the 2 of 8 Warneford typologies
-    # with reference data in the workbook but no prior registry rows)
+    # with reference data in the workbook but no prior registry rows) + 3 MKA
+    # (MK08-MK10: Design B steel, deck, and concrete-boundary observations,
+    # formally added so Design B is no longer an orphan decomposition)
     # supplemental observations added across sessions.
-    assert len(df) == 143
+    assert len(df) == 146

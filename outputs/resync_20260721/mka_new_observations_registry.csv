@@ -1,0 +1,3 @@
+obs_id,case_study,design_option,component,edca_field,material_class,ref_mass_t,manifest_run,final_status
+MK08,MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,beam_and_column_steel_combined,primary_beam_steel_mass+secondary_beam_steel_mass+column_steel_mass,steel,63.39679118542,mka_B,validation_only
+MK09,MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,floor_steel_deck,floor_steel_mass,steel,34.41540092922799,mka_B,validation_only

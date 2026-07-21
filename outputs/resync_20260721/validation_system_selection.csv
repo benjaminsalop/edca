@@ -112,3 +112,33 @@ UC07,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_
 UC08,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
 UC09,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
 UC10,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+W77,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_6.6,25.0
+W78,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_6.6,25.0
+W79,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_6.6,25.0
+W80,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_6.6,25.0
+W81,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W82,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W83,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W84,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W85,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W86,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x66_1,uk_ub_457x152x52_1,uk_hfchs_355p6x6p3,warneford_6.6,31.0
+W87,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_7.5,25.0
+W88,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_7.5,25.0
+W89,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_7.5,25.0
+W90,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_350_19,,,ec_gravity_column_350x350,warneford_7.5,25.0
+W91,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W92,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W93,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W94,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W95,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W96,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_533x165x75_1,uk_ub_533x165x66_1,uk_hfchs_323p9x8,warneford_7.5,31.0
+W97,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_400_19,,,ec_gravity_column_350x350,warneford_9.0,22.0
+W98,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_400_19,,,ec_gravity_column_350x350,warneford_9.0,22.0
+W99,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_400_19,,,ec_gravity_column_350x350,warneford_9.0,22.0
+W100,Warneford,"CIP Waffle Slab Floor, RC Columns",ec_cip_waffle_400_19,,,ec_gravity_column_350x350,warneford_9.0,22.0
+W101,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+W102,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+W103,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+W104,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+W105,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+W106,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0

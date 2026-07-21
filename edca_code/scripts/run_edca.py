@@ -3924,12 +3924,35 @@ def main(argv: Optional[List[str]] = None) -> None:
 
         comp_dir = out_dir / "components"
         _asm_unit_filter: str | None = getattr(cf, "unit", None)
+        # This is a project-level *catalog provenance* filter (which regional
+        # source catalog a row's raw geometry/loads came from), separate from
+        # design-code compatibility, which _component_pass_flags already
+        # governs correctly and asymmetrically upstream of this stage (an EC
+        # run drops ACI rows; an ASCE run does NOT drop EC rows -- see the
+        # "EC code-family filter" block there). By the time a row reaches
+        # summary_ranked_all.csv every geometric/load/capacity quantity has
+        # already been converted per that ROW'S OWN unit tag (assembly_summary.py
+        # reads row-level "unit"/"unit_system", never cf.unit, for every
+        # conversion) -- so admitting a foreign-catalog row here cannot cause a
+        # double conversion. Filtering here anyway is a blunt, redundant second
+        # gate on top of that already-correct policy, and for most projects
+        # that redundancy is harmless (there is no available cross-catalog
+        # candidate that would otherwise change the winning selection).
+        # ALLOW_CROSS_UNIT_CATALOG is an explicit, opt-in per-project control-
+        # file flag (default False, preserving exactly today's behavior for
+        # every existing manifest) for the case where it is NOT harmless: a
+        # structural class has no genuinely adequate candidate in its own
+        # catalog-provenance family, but a real, code-compatible candidate
+        # exists in the other one. Left off by default rather than removed
+        # globally, because verifying it is a no-op for every other manifest
+        # would require re-running all of them, which is out of scope here.
+        _allow_cross_unit = bool(getattr(cf, "allow_cross_unit_catalog", False))
 
         def _load_comp(name: str) -> pd.DataFrame:
             p = comp_dir / name / "summary_ranked_all.csv"
             if p.exists():
                 df = pd.read_csv(p)
-                if _asm_unit_filter and "unit" in df.columns:
+                if _asm_unit_filter and "unit" in df.columns and not _allow_cross_unit:
                     _metric_aliases = {"metric", "m", "meter", "metre", "meters", "metres", "si", "eu"}
                     _imperial_aliases = {"imperial", "ft", "foot", "feet", "us", "usa"}
                     _target = "metric" if _asm_unit_filter.strip().lower() in _metric_aliases else "imperial"

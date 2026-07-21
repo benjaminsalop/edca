@@ -72,11 +72,12 @@ def test_mka_design_b_beam_length_is_unchanged_by_the_fix():
     )
 
 
-def test_zeitz_pt_aisc_beam_eligibility_unlocked_but_pt_assembly_still_absent():
-    """Confirms both halves of the corrected finding in one place: the AISC fix
-    genuinely unlocks steel beam eligibility for this manifest's own span, but the
-    PT structural class still does not appear in the final assembly output (a
-    separate, distinct defect -- see test_zeitz_pt_nonzero_status.py)."""
+def test_zeitz_pt_aisc_beam_eligibility_unlocked_and_pt_assembly_now_present():
+    """Confirms both halves of the final, corrected finding in one place: the
+    AISC fix genuinely unlocks steel beam eligibility for this manifest's own
+    span, AND (after the separate unit-segregation fix, same pass) the PT
+    structural class now appears in the final assembly output with every
+    required component genuinely nonzero."""
     old_path = RAW_RUNS / "zeitz_pt/components/beam/candidates_beam.csv"
     new_path = TARGETED / "zeitz_pt/components/beam/candidates_beam.csv"
     if not (old_path.exists() and new_path.exists()):
@@ -89,11 +90,47 @@ def test_zeitz_pt_aisc_beam_eligibility_unlocked_but_pt_assembly_still_absent():
     assert int(new_aisc["pass_span"].sum()) > 50, "expected a substantial number of AISC rows to pass after the fix"
 
     summary_path = TARGETED / "zeitz_pt/summary_assemblies_ranked_mass.csv"
-    if summary_path.exists():
-        summary = pd.read_csv(summary_path, low_memory=False)
-        pt_rows = summary[summary["structural_class"].astype(str).str.contains("PT", na=False)]
-        assert pt_rows.empty, (
-            "if this now fails, the PT assembly has started forming -- update "
-            "test_zeitz_pt_nonzero_status.py's xfail to reflect the real current state "
-            "instead of leaving this contradiction unexamined"
+    if not summary_path.exists():
+        pytest.skip("targeted zeitz_pt summary not available")
+    summary = pd.read_csv(summary_path, low_memory=False)
+    pt_rows = summary[summary["structural_class"].astype(str).str.contains("PT Flat Slab", na=False)]
+    assert not pt_rows.empty, "expected the PT assembly to now form after both fixes"
+    row = pt_rows.iloc[0]
+    assert row["floor_pt_mass_kg"] > 0
+    assert row["total_material_mass_kg"] > 0
+
+
+def test_mka_design_b_formal_observations_exist_and_are_not_orphaned():
+    """MK08/MK09/MK10 must exist, be non-blank per the closed status
+    vocabulary's blank-mass rule, and cite the targeted post-fix output."""
+    path = REPO_ROOT / "outputs/resync_20260721/validation_root_causes.csv"
+    if not path.exists():
+        pytest.skip(f"{path} not found")
+    df = pd.read_csv(path)
+    mk = df[df["obs_id"].isin(["MK08", "MK09", "MK10"])]
+    assert len(mk) == 3, "expected all three formal MKA Design B observations"
+    scope_exempt = {"outside_declared_scope", "unsupported_structural_system"}
+    blank_not_exempt = mk[mk["model_mass_t"].isna() & ~mk["final_status"].isin(scope_exempt)]
+    assert blank_not_exempt.empty, f"blank model_mass_t without a scope-exempt status: {blank_not_exempt['obs_id'].tolist()}"
+    # MK08/MK09 are genuinely computed from the targeted post-fix output; MK10
+    # is a reference-boundary resolution (concrete topping vs full slab) that
+    # is unrelated to the AISC fix and doesn't need to cite it.
+    for obs_id in ["MK08", "MK09"]:
+        notes = mk[mk["obs_id"] == obs_id].iloc[0]["notes"]
+        assert "targeted_aisc_fix" in notes or "post-fix" in notes.lower(), (
+            f"{obs_id} notes must cite the targeted post-fix output"
         )
+
+
+def test_mka_design_b_component_arithmetic_matches_targeted_output():
+    """MK08's steel comparison must be reconstructible from the exact
+    targeted_aisc_fix/mka_B/ component masses (primary + secondary + column),
+    not a stale or hand-typed number."""
+    row = _row(TARGETED / "mka_B", _COMPOSITE_DECK_STEEL)
+    root_causes = pd.read_csv(REPO_ROOT / "outputs/resync_20260721/validation_root_causes.csv")
+    if row is None or root_causes.empty:
+        pytest.skip("required data not available")
+    mk08 = root_causes[root_causes["obs_id"] == "MK08"].iloc[0]
+    steel_kg = row["primary_beam_steel_mass_kg"] + row["secondary_beam_steel_mass_kg"] + row["column_steel_mass_kg"]
+    expected_t = steel_kg / 1000.0 / 7.0  # NUM_FLOORS=7 for MKA
+    assert mk08["model_mass_t"] == pytest.approx(expected_t, rel=1e-6)
