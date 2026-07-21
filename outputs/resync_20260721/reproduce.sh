@@ -90,6 +90,8 @@ if [ "${n_completed}" -gt 0 ]; then
     run_case "mapping" "build_observation_mapping" env PYTHONPATH="${REPO_ROOT}" "${PY}" \
         scripts/observation_mapping/build_observation_mapping.py \
         --root "${OUT_ROOT}" \
+        --supplemental outputs/resync_20260721/hawkins_new_observations_registry.csv \
+        --supplemental outputs/resync_20260721/ucsb_new_observations_registry.csv \
         --out "${OUT_ROOT}/validation_resolved_mapping_raw.csv"
 else
     printf '%s,%s,FAIL,no_manifests_completed\n' "mapping" "build_observation_mapping" >> "${STATUS_FILE}"

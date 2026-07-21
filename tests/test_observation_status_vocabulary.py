@@ -49,5 +49,7 @@ def test_blank_modeled_mass_only_for_scope_exempt_statuses(df):
     )
 
 
-def test_all_107_observations_present(df):
-    assert len(df) == 107
+def test_all_observations_present(df):
+    # 98 original + 9 Hawkins (H05-H13) + 6 UCSB (UC05-UC10) supplemental
+    # observations added across sessions.
+    assert len(df) == 113

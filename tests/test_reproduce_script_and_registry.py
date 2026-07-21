@@ -111,12 +111,27 @@ class TestObservationRegistry:
         assert hawkins["manifest_run"].notna().all()
 
     def test_locked_matrix_was_not_mutated_with_unprovenanced_rows(self):
-        """Guards against re-introducing the H05-H13 regression: the locked
-        matrix must stay at exactly the 98 rows locked_candidate_evaluation.py
-        expects, and must contain none of the new Hawkins obs_ids."""
+        """Guards against re-introducing the H05-H13/UC05-UC10 regression: the
+        locked matrix must stay at exactly the 98 rows
+        locked_candidate_evaluation.py expects, and must contain none of the
+        new supplemental obs_ids."""
         matrix = pd.read_csv(REPO_ROOT / "outputs/calibration_v1/final_observation_status_matrix.csv")
         assert len(matrix) == 98
         assert not matrix["obs_id"].astype(str).str.match(r"^H(0[5-9]|1[0-3])$").any()
+        assert not matrix["obs_id"].astype(str).str.match(r"^UC(0[5-9]|10)$").any()
+
+    @pytest.fixture(scope="class")
+    def ucsb(self):
+        path = REPO_ROOT / "outputs/resync_20260721/ucsb_new_observations_registry.csv"
+        return pd.read_csv(path)
+
+    def test_ucsb_wall_column_beam_observations_exist(self, ucsb):
+        components = set(ucsb["component"].unique())
+        for expected in ("wall_concrete", "wall_rebar", "column_concrete", "column_rebar",
+                         "beam_concrete", "beam_rebar"):
+            assert expected in components, f"missing UCSB observation for {expected}"
+        assert ucsb["obs_id"].is_unique
+        assert ucsb["manifest_run"].notna().all()
 
 
 # Superseded by tests/test_observation_status_vocabulary.py, which checks the

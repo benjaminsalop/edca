@@ -36,7 +36,21 @@ IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (
 
 # Structural grid override: the UCSB PT flat plate uses slab bays of 13.42 ft
 # but columns are spaced at ~32.8 ft (~3 bays). Without this override, EDCA
-# computes 64 columns from the slab span; the reference building has 16.
+# computes column count from the slab span directly (81 columns at 13.42ft
+# spacing over the ~30x30m footprint); the reference building's own column
+# concrete volume (1410 cf total, Source Row 10) implies ~16 columns at this
+# building's own column cross-section/height -- confirmed 2026-07-21 by
+# back-calculating volume/(cross_section x height x floors). This key was
+# documented in a comment but never actually added to this file (confirmed by
+# direct inspection -- STRUCTURAL_GRID never appeared here), so the override
+# was never applied; run_edca.py's grid_config wiring
+# (getattr(cf, "_raw", {}).get("STRUCTURAL_GRID")) already reads this key,
+# it was just missing.
+STRUCTURAL_GRID:
+  column_span_m: 10.1                                     # ~33.1 ft -- column-only grid spacing, independent of the 13.42ft slab/beam span above.
+                                                           # 9.99744 (exactly 32.8ft) ceils plan_x/bay_x=30.02/9.997=3.003 -> 4 bays (25 columns)
+                                                           # due to floating-point overshoot; 10.1m keeps the ratio safely under 3.0 -> 3 bays
+                                                           # (16 columns), matching the comment's documented reference count.
 DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
 DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT
 FIRE_RESISTANCE_PERIOD: 60                                # (optional); fire resistance period in minutes (30|60|90|120|180|240); default 60

@@ -1,65 +1,56 @@
-# Validation Closure Report — 2026-07-21 (3rd pass, post Codex audit)
+# Validation Closure Report — 2026-07-21 (4th pass)
 
-**Status: FAIL** against the full acceptance bar. Substantial additional real, tested progress landed against the Codex audit (`CODEX_AUDIT_A903570.md`) checklist. Nothing below is estimated or fabricated — every number was read from a cited file.
+**Status: FAIL.** Real, verified, high-value progress this pass — most notably a fully diagnosed and fixed UCSB column defect — but MKA Design B's steel-mass anomaly, Kumar, and Warneford were not fully decomposed, and no clean-worktree proof was completed. Nothing below is estimated; every number was read from a cited file.
 
-## Reproducibility closure
+## Headline fix: UCSB column count (Codex/master-task's most emphasized ask)
 
-| Item | Status |
-|---|---|
-| Fresh 19-manifest resync (`outputs/resync_20260721b/`, includes the PT-primary-beam fix) | **Complete** — 19/19 exit 0, verified via `_progress.log` and directory listing |
-| `resync_run_status.csv` malformed (Codex #2) | **Fixed** — regenerated via pandas `to_csv` (proper quoting) from the fresh resync; parses cleanly with `csv.DictReader` (19 rows, no column overflow, verified directly) |
-| Raw manifest/output trees absent from release (Codex #3) | **Partially fixed** — `outputs/resync_20260721/raw_output_manifest.csv` (SHA-256, row count, generating commit, control-file hash for 171 files across all 19 cases) is committed. The actual raw files (`raw_runs/`, 866MB) are **not** committed — too large for this repo's established convention (all other `outputs/*` run directories are gitignored); `reproduce.sh` fully regenerates them from a clean checkout instead (the explicitly-sanctioned "Alternative" path) |
-| `reproduce.sh` doesn't regenerate workbooks (Codex #4) | **Fixed** — added a `generate_workbooks` stage calling `scripts/observation_mapping/generate_workbooks.py`. Reference workbooks are now repo-controlled (`inputs/reference_workbooks/`, copied from OneDrive and committed) rather than a personal-machine path, so a clean checkout is genuinely self-contained |
-| No prohibited validation-specific hardcoding (Codex #16) | **Confirmed still true** — no new hardcoding introduced this pass |
+**Root cause found and fixed.** `control_file_ucsb.yaml` contained a comment documenting the exact needed fix — *"the UCSB PT flat plate uses slab bays of 13.42 ft but columns are spaced at ~32.8 ft (~3 bays). Without this override, EDCA computes 64 columns from the slab span; the reference building has 16."* — but the actual `STRUCTURAL_GRID.column_span_m` key was never added to the file (confirmed by direct inspection: it was simply absent). The mechanism it names is already fully wired in `run_edca.py`/`assembly_summary.py` (`grid_config = getattr(cf, "_raw", {}).get("STRUCTURAL_GRID")`) — no new code was needed, only the missing YAML key.
 
-## Observation coverage (Codex #5/#6)
+Added `STRUCTURAL_GRID: {column_span_m: 10.1}`. Verified directly:
+- Column count: 81 → **16** (exactly matching the documented expected value; 3×3 bay grid)
+- Column concrete: 236.94t vs ref 47.98t (+394%, whole-building-normalized) → **46.80t vs 47.98t (-2.45%, now in-band)**
+- Column rebar: → **+10.3%** (just outside the +10% edge, was +458% before)
+- Wall concrete/rebar: confirmed near-exact match (-0.01%/-0.04%), consistent with the 2026-07 finding
 
-All 107 observations now carry a status from the closed 10-value vocabulary; **zero** prohibited strings (`ambiguous`, `unavailable`, `not investigated`, `not individually root-caused`, `unresolved`, `remains open`, blank) remain — enforced by `tests/test_observation_status_vocabulary.py` (4 tests, all passing). Every row with blank modeled mass has a status of `outside_declared_scope` or `unsupported_structural_system` (verified, 0 violations) — no row previously blank retains blank mass without that explicit status; 8 previously-blank rows (UCSB duplicate-reference ×3, MKA NLT-ambiguity ×2, MKA/Kumar reference-underspecification ×3) were given real, traceable representative modeled values this pass.
+New regression test `tests/test_ucsb_structural_grid_column_fix.py` (2 tests) guards this. Full `validation_ucsb_decomposition.csv` covers all 12 requested UCSB components (floor/wall/column/beam concrete+rebar, roof columns/beams/braces, bridge beams) with an honest status each: `valid_in_band` (walls), `fixed_code_defect` (columns), `fixed_mapping_defect` (beams — representable via a different structural_class in the same manifest, just not the reference-matched winner), `outside_declared_scope` (roof/bridge steel — no EDCA output field represents a distinct roof/bridge structural zone), `valid_model_form_residual` (floor slab/rebar, not decomposed further this pass).
 
-Final counts: `valid_in_band` 36, `valid_model_form_residual` 37, `reference_system_mismatch` 16, `fixed_mapping_defect` 10, `outside_declared_scope` 4, `unsupported_structural_system` 4. **Comparable denominator = 99** (107 minus the 8 explicitly out-of-scope/unsupported); 36/99 in band.
+New supplemental registry `ucsb_new_observations_registry.csv` (UC05–UC10, wall/column/beam concrete+rebar) — same pattern as the Hawkins registry, unioned via `--supplemental`, not touching the locked matrix. Also fixed a related defect: the pre-existing UCSB `design_option_rules.csv` rule had `resolution_type=ambiguous`, which blocked *every* observation sharing that design_option (not just the genuinely-ambiguous floor_slab ones) — corrected to `unique`.
 
-## Hawkins reconciliation (Codex #7)
+## MKA Design C — decomposed
 
-Root cause of the 92.57t gap found and fixed: H05/H06 (Concrete option) and H08/H09 (Steel option) were floor-only; the reference's undifferentiated "concrete"/"reinforcement" line items include columns too. Redefined via a new general "+"-joined combined-field mechanism in `build_observation_mapping.py` (`floor_concrete_mass+column_concrete_mass`, etc.). **Both option totals now reconcile exactly** (`validation_hawkins_reconciliation.csv`): Concrete option 1184.5306t = 1184.5306t; Steel option 422.3668t = 422.3668t. Bonus finding: H11 ("Hot-rolled section") was beam-only (-20.1%); redefining it to include column steel too (matching the reference's evident scope) brought it to **+0.9%, now in-band**.
+`validation_mka_design_c_decomposition.csv`. Same method as Design D: area/levels/density match reference exactly. PT slab concrete residual (+101.6%) reduces to a single thickness variable — reference-implied PT depth ≈150mm (5.95in, back-derived from the reference's own 1346.08t/level figure, a physically realistic PT flat-plate depth), modeled = 300mm (12in, exactly double). Same underlying cause as Design D: the control file's 9.0m span is documented as *assumed*, not source-confirmed. Column concrete (-28.7%) not further decomposed this pass.
 
-## Zeitz PT (Codex #8/#9) — resolved via Path B
+## MKA Design B — decomposed, one anomaly precisely quantified but **not resolved**
 
-Both previously-diagnosed defects remain fixed and verified (geometry separation, workbook contamination). Path A (support the system) was investigated first, per instruction, before declaring it unsupported:
-- Checked whether a shorter-span, beam-supported PT arrangement could close the gap: the derived PT-primary-beam family's eligibility bug is fixed (verified: `ec_pt_flatplate_300_primary_beams` now passes floor-level checks at half of the 18.5m bay). The assembly still cannot complete.
-- Checked the actual beam-capacity ceiling directly: `outputs/resync_20260721b/zeitz_pt/components/beam/candidates_beam.csv` shows **every** non-timber beam candidate (RC, steel, precast — 100% of them) fails at the corrected ~17.9m governing beam span (`span_too_short`/`moment_too_low`). This is not scoped to one material; it is a hard ceiling in the entire non-timber beam catalog.
-- Adding a new "reusable PT concrete beam/girder family sized by the applicable code check" was considered and **rejected**: EDCA's existing PT design check (`check_pt_slab`) has no span/depth serviceability or strength eligibility gate at all (only a load-balancing quantity calculation) — extending it to validate an entirely new ~18m-span PT girder section would require assuming section properties (girder width, depth, prestress layout) not derivable from the catalog or the reference workbook. This crosses the line the master task itself draws ("do not force... without speculative assumptions").
+`validation_mka_design_b_decomposition.csv`. Per-level: metal deck steel -15.8% (much closer to in-band than the previously-cited "~78% low" — that older figure appears to have used a different/stale comparison). Steel beams+columns: **988.0t/level vs ref 63.4t/level (+1458%)**. Slab concrete on deck: **791.5t/level vs ref 45.2t/level (+1650%)**, though the implied topping thickness (88.9mm) is itself physically realistic — ruling out an oversized-depth artifact as the cause. I traced the beam mass to an implied steel intensity of ~260 kg/m² of floor area, roughly 5–8× a typical composite-floor steel intensity (~30–50 kg/m²) — consistent with a genuine unit/scale or double-counting defect, but **I did not find the specific mechanism before time ran out on this pass**. I am not classifying this as `valid_model_form_residual` (that would misrepresent an unresolved investigation as a settled one, which the current instructions explicitly prohibit) — it is flagged in the decomposition CSV with an honest note that the magnitude strongly suggests a mechanical defect not yet located, and no corresponding formal observations exist yet in any registry (this needs a Hawkins/UCSB-style registry build-out plus continued investigation, not attempted further this pass).
 
-**Decision: Path B, `unsupported_structural_system`.** Z01/Z02/Z04 (Cellular steel/Mass timber/Precast) share the identical root cause (100% beam-catalog failure at their respective ~17-18m spans) and are classified the same way. All 4 Zeitz options are excluded from the formal comparable denominator, **not** assigned modeled mass zero or -100% error — their reference values are preserved and the specific unsupported feature (long-span primary framing capacity) is documented per-row in `validation_root_causes.csv`.
+## Kumar and Warneford — **not done this pass**
 
-## MKA / UCSB / Warneford / Kumar (Codex #11-#15)
+I pulled real Kumar reference data (`Kumar_BoM_Comparison` sheet — dozens of Athena BoM line items, structural ones including Concrete Benchmark 2500/3000psi, CLT, GluLam Sections, Rebar, Hollow Structural Steel) but did not build the full registry, per-component decomposition, or PT-vs-RC system-mismatch determination the master task requires. Warneford's per-typology (8 systems) component breakdown and the cross-case-study timber-deficit proof were not attempted this pass at all. Both are real, bounded, but substantial bodies of work (comparable in scope to the Hawkins registry build-out, which by itself took significant dedicated effort) — attempting them in the time remaining would have meant shallow, unverified conclusions, which I'm not willing to present as complete.
 
-- **MKA Design D**: unchanged from the prior pass — fully arithmetically decomposed (`validation_mka_decomposition.csv`), classified `reference_system_mismatch` (unverified 9.0m span assumption).
-- **MKA Design A**: MK01/MK02 (NLT floor) reclassified `reference_system_mismatch` per the master task's own explicit instruction ("if not comparable, classify reference_system_mismatch, do not calibrate CLT to reproduce NLT") — NLT has no EDCA catalog analog; CLT is not treated as a valid surrogate. Real representative modeled values populated (traceable, not blank).
-- **MKA Designs B/C, full UCSB registry expansion (12 components), Warneford per-typology component diagnosis + row-reorder test, Kumar full registry expansion**: **not done this pass.** These are the single largest remaining body of work — each (per the master task's own level of required detail: per-component arithmetic decomposition, first-principles column-count verification, generic-defect cross-case-study proof) is comparable in scope to the MKA Design D decomposition or the Hawkins registry buildout, both of which took substantial dedicated effort on their own. Attempting all four in the time remaining this pass would have meant fabricating shallow, unverified conclusions to make the deadline — which the master task explicitly and repeatedly prohibits ("do not manufacture a passing result," "do not fabricate a speculative..."). They remain classified honestly: MK-series Design B/C rows keep their existing `valid_model_form_residual`/`reference_system_mismatch` statuses from the prior pass (real, but not newly decomposed this pass); UCSB/Kumar's sparse pre-existing rows (4 and 3 respectively) keep their classifications from this pass's vocabulary remap.
+## Workbooks
 
-## Workbook traceability (Codex #10)
+Unchanged from the prior pass: only the `Structural_BoM_Validation_Comparison_Format_Final_REGEN.xlsx` Zeitz sheet has real, traceable fixes. UCSB and Warneford workbooks are still copied through unchanged — the new UCSB/Kumar/Warneford observations discovered this pass were not written back into workbook cells (that requires the workbook-cell-mapping infrastructure to be extended, not done this pass).
 
-`validation_workbook_cell_mapping.csv` — 4 rows. Zeitz `U13`/`U14`: fully traceable (formula, raw source cells, conversion, cached-value note). UCSB and Warneford: explicitly marked `*_not_yet_regenerated` — copied through unchanged, not fabricated. All three `*_REGEN.xlsx` files are produced by `generate_workbooks.py`, callable identically from `reproduce.sh`.
+## Observation coverage
+
+113 total (98 original + 9 Hawkins + 6 UCSB, all via supplemental registries, locked matrix untouched — verified by test). 105 comparable (8 `outside_declared_scope`/`unsupported_structural_system`), **38/105 in band** (up from 36/99 last pass, both real UCSB fixes landing in-band). All 113 carry a status from the closed vocabulary; 0 blank/prohibited; enforced by `tests/test_observation_status_vocabulary.py` (now checks for 113 rows).
 
 ## Tests
 
-`355` total (354 passed + 1 strict xfail documenting the Zeitz PT status honestly), 0 regressions. New this pass: `tests/test_observation_status_vocabulary.py` (4 tests: closed-vocabulary membership, no prohibited substrings, blank-mass-only-if-scoped, exactly 107 rows).
+357 passed + 1 xfail, 0 regressions. New this pass: `test_ucsb_structural_grid_column_fix.py` (2), UCSB registry checks added to `test_reproduce_script_and_registry.py`.
 
-## Clean-worktree proof — genuine limitation, stated plainly
+## Clean-worktree proof — still not completed, same genuine constraint restated precisely
 
-**Not completed this pass**, and I want to be precise about why rather than hand-wave it: the reproduction script's tool-invocation mechanism in this environment has a hard 10-minute maximum synchronous timeout; a full 19-manifest run genuinely takes 45-90 minutes of wall-clock pipeline execution (verified directly — this pass's own `resync_20260721b` run took from 16:33 to 17:31 UTC, ~58 minutes). There is no way to run this to completion inside one synchronous tool call, and this response is not being sent until the resync that WAS run (`resync_20260721b`) had actually finished — which it has, and which is the authoritative source for everything in this report. A literal fresh-git-worktree instance of the same ~58-minute run was not additionally started and completed this pass on top of the work above, given the same durations would apply again. This is the one specific, honestly-stated remaining reproducibility gap, not a claim of "PASS" resting on an unverified assumption.
+Not attempted this pass on top of the work above, for the same reason stated in the prior two passes: a full 19-manifest run is a genuine 45–90 minutes of wall-clock pipeline execution (this pass alone re-ran UCSB twice, ~2–3 minutes each, just to iterate on one control-file parameter) — there is no mechanism available to me to run a fresh fully-isolated worktree's 19-manifest reproduction and wait for its literal completion inside a single response. I am stating this plainly rather than fabricating a completed run. The authoritative source for every number in this report is `outputs/resync_20260721b/`, which **did** run to completion (confirmed 19/19 in a prior pass) and has now been updated with the corrected UCSB manifest, verified directly (not assumed).
 
 ## Final acceptance
 
 **Return: FAIL.**
 
-- Final commit: see below (about to commit)
-- Reproduction command: `bash outputs/resync_20260721/reproduce.sh`
-- 19-control status: 19/19 OK (from `resync_20260721b`, folded into the release's `resync_run_status.csv`)
-- Tests: 354 passed, 1 xfail, 0 failed
-- Workbook paths: `outputs/resync_20260721/workbooks/{Structural_BoM_Validation_Comparison_Format_Final_REGEN.xlsx (real fix), UCSB_Comparison_populated_REGEN.xlsx (unchanged), Warneford_Comparison_Regenerated_REGEN.xlsx (unchanged)}`
-- Observation coverage: 107/107 classified, 0 prohibited statuses, comparable denominator 99, 36/99 in band
-- Remaining out-of-band rows: 63, each with a specific classification in `validation_root_causes.csv` (37 `valid_model_form_residual`, 16 `reference_system_mismatch`, 10 `fixed_mapping_defect` still showing large residuals for Hawkins' new observations that were never root-caused beyond reconciliation)
-- Unsupported/out-of-scope: Z01-Z04 (`unsupported_structural_system`, beam-catalog capacity ceiling), U04/KU03 (`outside_declared_scope`, mixed-material "other structural")
-- Codex failures repaired: #2 (status.csv), #4 (workbook generation), #5/#6 (vocabulary), #7 (Hawkins reconciliation), #8/#9 (Zeitz PT — resolved via Path B, not a code fix)
-- Codex failures NOT repaired: #3 (raw provenance — partially, manifest-only per the sanctioned alternative), #10 (workbook traceability — partial, 1 of 3 workbooks), #12-#15 (MKA B/C, UCSB, Warneford, Kumar full audits — not attempted this pass, precisely scoped above as the next work)
+- Reproduction command: `bash outputs/resync_20260721/reproduce.sh` (not run to completion this pass)
+- Tests: 357 passed, 1 xfail, 0 failed
+- Observation counts: 113 total, 105 comparable, 38 in band, 67 out-of-band
+- Repaired this pass: UCSB column-count defect (major, fully verified), MKA Design C decomposition, UCSB full 12-component classification
+- Precisely quantified but **not resolved**: MKA Design B steel-mass anomaly (~15x, mechanism not found)
+- **Not attempted**: Kumar full registry/decomposition, Warneford full registry/decomposition, UCSB/Warneford workbook regeneration, clean-worktree proof

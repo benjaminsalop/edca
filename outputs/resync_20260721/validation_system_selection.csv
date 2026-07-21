@@ -75,9 +75,9 @@ W73,Warneford,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, T
 W74,Warneford,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",klh_floor_5s_120mm_tl_9,stora_enso_lvl_g_s_384x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_270x350_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,warneford_9.0,66.0
 W75,Warneford,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",klh_floor_5s_120mm_tl_9,stora_enso_lvl_g_s_384x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_270x350_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,warneford_9.0,66.0
 W76,Warneford,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",klh_floor_5s_120mm_tl_9,stora_enso_lvl_g_s_384x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_270x350_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,warneford_9.0,66.0
-U01,UCSB,"CIP PT Flat Slab Floor, RC Columns",,,,,,
-U02,UCSB,"CIP PT Flat Slab Floor, RC Columns",,,,,,
-U03,UCSB,"CIP PT Flat Slab Floor, RC Columns",,,,,,
+U01,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+U02,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+U03,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
 U04,UCSB,,,,,,,
 H01,Hawkins,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",sa_pine_clt_floor_088mm_ll5_continuous_span_1,stora_enso_lvl_g_s_324x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_360x450_column | stora_enso_lvl_g_s_378x350_column | stora_enso_lvl_g_s_360x300_column | stora_enso_lvl_g_s_324x260_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,hawkins,52.0
 H02,Hawkins,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",sa_pine_clt_floor_088mm_ll5_continuous_span_1,stora_enso_lvl_g_s_324x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_360x450_column | stora_enso_lvl_g_s_378x350_column | stora_enso_lvl_g_s_360x300_column | stora_enso_lvl_g_s_324x260_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,hawkins,52.0
@@ -106,3 +106,9 @@ H10,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, S
 H11,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
 H12,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
 H13,Hawkins,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",sa_pine_clt_floor_088mm_ll5_continuous_span_1,stora_enso_lvl_g_s_324x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_360x450_column | stora_enso_lvl_g_s_378x350_column | stora_enso_lvl_g_s_360x300_column | stora_enso_lvl_g_s_324x260_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,hawkins_timber,52.0
+UC05,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+UC06,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+UC07,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+UC08,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+UC09,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0
+UC10,UCSB,"CIP PT Flat Slab Floor, RC Columns",pt_flat_10in_aci_3,,,aci_gravity_column_18x18,ucsb_test2,13.0

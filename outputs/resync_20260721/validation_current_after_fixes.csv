@@ -75,9 +75,9 @@ W73,Warneford,Glulam with CLT Slabs 6.6x9.0,primary_beam,"Timber CLT Floor, Timb
 W74,Warneford,Glulam with CLT Slabs 6.6x9.0,secondary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",213.34626266666663,291.079,-26.70503105113504,False,uniquely_mapped
 W75,Warneford,Glulam with CLT Slabs 6.6x9.0,column,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",13.309798333333331,68.681,-80.62084370738147,False,uniquely_mapped
 W76,Warneford,Glulam with CLT Slabs 6.6x9.0,screed,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped
-U01,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,311.365699,,,ambiguous
-U02,UCSB,UCSB reference workbook,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",,25.4,,,ambiguous
-U03,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,209.618875,,,ambiguous
+U01,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",549.346802,311.365699,76.43138077325595,False,uniquely_mapped
+U02,UCSB,UCSB reference workbook,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",2.694912,25.4,-89.39011023622048,False,uniquely_mapped
+U03,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",549.346802,209.618875,162.06933989126696,False,uniquely_mapped
 U04,UCSB,UCSB reference workbook,other_structural,,,45.65,,,excluded_noncomparable
 H01,Hawkins,Hawkins Timber option,timber_floor,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",58.651999999999994,64.8,-9.48765432098766,True,uniquely_mapped
 H02,Hawkins,Hawkins Timber option,beam_timber_combined,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",68.46288,119.416667,-42.66890734774904,False,uniquely_mapped
@@ -106,3 +106,9 @@ H10,Hawkins,Hawkins Steel option,steel_decking,"Composite Deck Floor, Steel Prim
 H11,Hawkins,Hawkins Steel option,beam_and_column_steel_combined,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",91.42005333333331,90.6,0.9051361295069912,True,uniquely_mapped
 H12,Hawkins,Hawkins Steel option,option_total,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",422.36675799999995,1473.45,-71.3348428518104,False,uniquely_mapped
 H13,Hawkins,Hawkins Timber option,option_total,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",133.49853666666667,847.583333,-84.24950898997129,False,uniquely_mapped
+UC05,UCSB,UCSB reference workbook,wall_concrete,"CIP PT Flat Slab Floor, RC Columns",209.597787,209.618875,-0.0100601627596712,True,uniquely_mapped
+UC06,UCSB,UCSB reference workbook,wall_rebar,"CIP PT Flat Slab Floor, RC Columns",20.699079,20.706492,-0.0358003663778474,True,uniquely_mapped
+UC07,UCSB,UCSB reference workbook,column_concrete,"CIP PT Flat Slab Floor, RC Columns",46.803243499999994,47.980944,-2.4545171516425506,True,uniquely_mapped
+UC08,UCSB,UCSB reference workbook,column_rebar,"CIP PT Flat Slab Floor, RC Columns",5.8784875,5.32971,10.296573359526128,False,uniquely_mapped
+UC09,UCSB,UCSB reference workbook,beam_concrete,"CIP PT Flat Slab Floor, RC Columns",0.0,36.978221,-100.0,False,uniquely_mapped
+UC10,UCSB,UCSB reference workbook,beam_rebar,"CIP PT Flat Slab Floor, RC Columns",0.0,1.375897,-100.0,False,uniquely_mapped
