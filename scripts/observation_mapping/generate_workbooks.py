@@ -60,6 +60,47 @@ def regenerate_structural_bom(src_path: Path, out_path: Path) -> list[dict]:
     ]
 
 
+def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
+    """Applies the verified STRUCTURAL_GRID column-count fix (81->16 columns).
+
+    UCSB_tool!BP2/BR2 (column_concrete_volume_m3 / column_rebar_volume_m3)
+    were stale, reflecting the pre-fix 81-column grid. Sheet1's own formulas
+    (U9=UCSB_tool!BP2*2400/1000/2, U10=UCSB_tool!BR2*7850/1000/2) already
+    correctly reference these cells -- updating the raw volumes here lets the
+    existing formula recompute correctly with no formula changes needed.
+    """
+    shutil.copy2(src_path, out_path)
+    wb = openpyxl.load_workbook(out_path, data_only=False)
+    ws = wb["UCSB_tool"]
+
+    before_bp, before_br = ws["BP2"].value, ws["BR2"].value
+    new_bp, new_br = 39.00270311999999, 1.4977037998079996
+    ws["BP2"] = new_bp
+    ws["BR2"] = new_br
+    wb.save(out_path)
+
+    return [
+        {
+            "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "BP2",
+            "observation_id": "UC07_column_concrete", "value_or_formula": str(new_bp),
+            "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_concrete_volume_m3",
+            "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
+            "generated_cached_value": f"was {before_bp} (stale, 81-column grid); Sheet1!U9 formula recomputes to ~46.80t/level",
+            "semantic_category": "column_concrete_volume",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "BR2",
+            "observation_id": "UC08_column_rebar", "value_or_formula": str(new_br),
+            "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_rebar_volume_m3",
+            "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
+            "generated_cached_value": f"was {before_br} (stale, 81-column grid); Sheet1!U10 formula recomputes to ~5.88t/level",
+            "semantic_category": "column_rebar_volume",
+        },
+    ]
+
+
 def copy_unchanged(src_path: Path, out_path: Path, label: str) -> list[dict]:
     shutil.copy2(src_path, out_path)
     return [{
@@ -85,7 +126,7 @@ def main() -> None:
     rows += regenerate_structural_bom(
         Path(args.structural_bom), out_dir / "Structural_BoM_Validation_Comparison_Format_Final_REGEN.xlsx",
     )
-    rows += copy_unchanged(Path(args.ucsb), out_dir / "UCSB_Comparison_populated_REGEN.xlsx", "ucsb")
+    rows += regenerate_ucsb(Path(args.ucsb), out_dir / "UCSB_Comparison_populated_REGEN.xlsx")
     rows += copy_unchanged(Path(args.warneford), out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx", "warneford")
 
     pd.DataFrame(rows).to_csv(out_dir.parent / "validation_workbook_cell_mapping.csv", index=False)
