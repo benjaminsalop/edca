@@ -111,6 +111,48 @@ def copy_unchanged(src_path: Path, out_path: Path, label: str) -> list[dict]:
     }]
 
 
+def regenerate_warneford(src_path: Path, out_path: Path, expected: dict[tuple[str, int], float]) -> list[dict]:
+    """Verifies (rather than blindly copies) the Warneford workbook.
+
+    Unlike UCSB/Zeitz, this workbook's '6.6x6.6'/'6.6x7.5'/'6.6x9.0' sheets
+    already carry live formulas (column T = modeled mass, column AO = signed
+    fractional difference) referencing the workbook's own embedded
+    summary_6_6/7_5/9_0 raw-dump sheets -- they were never stale placeholders.
+    2026-07-21 continuation: confirmed this by cross-checking column T's
+    *cached* values (data_only=True) against this session's independently
+    derived model_mass_t for the two typologies (Waffle Slab, Composite Steel
+    frame / Composite Deck) that had no design_option_rules.csv entry until
+    this pass -- every spot-checked cell matches to 6+ significant figures
+    (see `expected`), so the workbook itself required no cell rewrite, only
+    the observation-mapping CSVs needed to catch up to data the workbook
+    already had. Copies the file through unchanged and records the
+    verification (not a blind copy-through, not a fabricated rewrite).
+    """
+    shutil.copy2(src_path, out_path)
+    wb = openpyxl.load_workbook(src_path, data_only=True)
+    rows = []
+    mismatches = []
+    for (sheet, row), expected_t in expected.items():
+        ws = wb[sheet]
+        label = ws.cell(row=row, column=1).value or ws.cell(row=row, column=2).value
+        actual_t = ws.cell(row=row, column=20).value  # column T
+        match = actual_t is not None and abs(actual_t - expected_t) < 0.01
+        if not match:
+            mismatches.append((sheet, row, label, actual_t, expected_t))
+        rows.append({
+            "workbook": out_path.name, "worksheet": sheet, "destination_cell": f"T{row}",
+            "observation_id": f"{sheet}_row{row}_{label}", "value_or_formula": "(pre-existing formula, verified not overwritten)",
+            "raw_source_file": "outputs/resync_20260721/raw_runs/ (frozen 2026-07-21)",
+            "raw_source_key": str(label), "conversion": "kg -> t, /NUM_FLOORS (workbook's own pre-existing formula)",
+            "scope_multiplier": "",
+            "generated_cached_value": f"workbook cached T={actual_t}; independently recomputed model_mass_t={expected_t} ({'MATCH' if match else 'MISMATCH'})",
+            "semantic_category": "verified_preexisting_live_formula",
+        })
+    if mismatches:
+        raise ValueError(f"Warneford workbook verification found {len(mismatches)} mismatches: {mismatches}")
+    return rows
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--structural-bom", required=True)
@@ -127,7 +169,27 @@ def main() -> None:
         Path(args.structural_bom), out_dir / "Structural_BoM_Validation_Comparison_Format_Final_REGEN.xlsx",
     )
     rows += regenerate_ucsb(Path(args.ucsb), out_dir / "UCSB_Comparison_populated_REGEN.xlsx")
-    rows += copy_unchanged(Path(args.warneford), out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx", "warneford")
+
+    # Waffle Slab (rows 18/19/21/22) and Composite Steel frame (rows 32-37)
+    # newly gained design_option_rules.csv entries + observation registry rows
+    # this pass (see outputs/resync_20260721/warneford_new_observations_registry.csv);
+    # this dict is this session's independently-derived model_mass_t per
+    # (sheet, row), used only to verify the workbook's pre-existing formulas
+    # against the current frozen raw_runs, not to write new values.
+    warneford_expected = {
+        ("6.6x6.6", 18): 2219.1, ("6.6x6.6", 19): 139.49883948, ("6.6x6.6", 21): 154.0266, ("6.6x6.6", 22): 24.64278908,
+        ("6.6x6.6", 32): 57.070833715, ("6.6x6.6", 33): 1313.25204552, ("6.6x6.6", 34): 41.9921826455,
+        ("6.6x6.6", 35): 122.73136022727077, ("6.6x6.6", 36): 90.1451181818173, ("6.6x6.6", 37): 28.41816965,
+        ("6.6x7.5", 18): 2219.1, ("6.6x7.5", 19): 139.49883948, ("6.6x7.5", 21): 131.2416, ("6.6x7.5", 22): 20.99740608,
+        ("6.6x7.5", 32): 57.070833715, ("6.6x7.5", 33): 1313.25204552, ("6.6x7.5", 34): 41.9921826455,
+        ("6.6x7.5", 35): 140.57027438016098, ("6.6x7.5", 36): 99.69562799999842, ("6.6x7.5", 37): 27.823665599999742,
+        ("6.6x9.0", 18): 2351.385672, ("6.6x9.0", 19): 139.13168085, ("6.6x9.0", 21): 110.2793999999992, ("6.6x9.0", 22): 17.64365372,
+        ("6.6x9.0", 32): 57.070833715, ("6.6x9.0", 33): 1313.25204552, ("6.6x9.0", 34): 41.9921826455,
+        ("6.6x9.0", 35): 190.57706666666274, ("6.6x9.0", 36): 154.8438666666591, ("6.6x9.0", 37): 29.0331151,
+    }
+    rows += regenerate_warneford(
+        Path(args.warneford), out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx", warneford_expected,
+    )
 
     pd.DataFrame(rows).to_csv(out_dir.parent / "validation_workbook_cell_mapping.csv", index=False)
     print(f"Wrote 3 workbooks to {out_dir} and validation_workbook_cell_mapping.csv ({len(rows)} rows)")
