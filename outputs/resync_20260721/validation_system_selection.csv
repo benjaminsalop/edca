@@ -97,3 +97,12 @@ Z03,Zeitz,,,,,,,
 Z04,Zeitz,,,,,,,
 H03,Hawkins,,,,,,,
 H04,Hawkins,,,,,,,
+H05,Hawkins,"CIP Drop-Panel Slab Floor, RC Columns",ec_cip_dropflat_325_400_217,,,ec_frame_column_600x700 | ec_gravity_column_550x550 | ec_frame_column_500x600 | ec_frame_column_400x500,hawkins_concrete,0.0
+H06,Hawkins,"CIP Drop-Panel Slab Floor, RC Columns",ec_cip_dropflat_325_400_217,,,ec_frame_column_600x700 | ec_gravity_column_550x550 | ec_frame_column_500x600 | ec_frame_column_400x500,hawkins_concrete,0.0
+H07,Hawkins,"CIP Drop-Panel Slab Floor, RC Columns",ec_cip_dropflat_325_400_217,,,ec_frame_column_600x700 | ec_gravity_column_550x550 | ec_frame_column_500x600 | ec_frame_column_400x500,hawkins_concrete,0.0
+H08,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
+H09,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
+H10,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
+H11,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
+H12,Hawkins,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_2,uk_ub_610x178x92_1,uk_ub_762x267x134_1,uk_hfshs_400x400x12p5,hawkins_steel,14.0
+H13,Hawkins,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",sa_pine_clt_floor_088mm_ll5_continuous_span_1,stora_enso_lvl_g_s_324x600_beam_1,hasslacher_gl30h_160x800_beam_1,stora_enso_lvl_g_s_360x450_column | stora_enso_lvl_g_s_378x350_column | stora_enso_lvl_g_s_360x300_column | stora_enso_lvl_g_s_324x260_column | hasslacher_gl28h_280x280_column | hasslacher_gl32h_200x200_column,hawkins_timber,52.0

@@ -100,8 +100,17 @@ def resolve_output_column(component: str, edca_field: str) -> tuple[str, list[st
     fields that have no representable production-output column (these are
     always already final_status=excluded_noncomparable in the source matrix).
     """
-    if edca_field == "primary_beam_timber_mass+secondary_beam_timber_mass":
-        return ("sum", ["primary_beam_timber_mass_kg", "secondary_beam_timber_mass_kg"])
+    # Generalizes the original timber-only special case: any reference
+    # component asking for "primary + secondary beam of material X combined"
+    # (e.g. steel hot-rolled framing, reported as one lump figure in the
+    # source table rather than split by primary/secondary role) sums the
+    # same two production columns for that material.
+    _beam_sum_match = re.match(
+        r"^primary_beam_(\w+)_mass\+secondary_beam_\1_mass$", edca_field or "",
+    )
+    if _beam_sum_match:
+        material = _beam_sum_match.group(1)
+        return ("sum", [f"primary_beam_{material}_mass_kg", f"secondary_beam_{material}_mass_kg"])
     if edca_field in ("not_representable", "other_structural_mass"):
         return None
     if edca_field == "total_material_mass":
@@ -126,11 +135,22 @@ def main() -> None:
     parser.add_argument("--root", default="outputs/candidate_combined_20260715",
                          help="Directory containing <manifest>/summary_assemblies_ranked_mass.csv")
     parser.add_argument("--out", default=None, help="Output CSV path (default: outputs/observation_mapping/resolved_mapping.csv)")
+    parser.add_argument(
+        "--supplemental", action="append", default=[],
+        help="Additional observation-registry CSV(s) (same schema as final_observation_status_matrix.csv) "
+             "to union in for this run only. Use for new observations that must NOT be added to the locked "
+             "matrix itself (that file is consumed by scripts/locked_candidate_evaluation.py's strict "
+             "obs_id/provenance-hash consistency check against uncalibrated_row_results.csv -- adding "
+             "unprovenanced rows there breaks it, confirmed 2026-07-21).",
+    )
     args = parser.parse_args()
     candidate_root = REPO / args.root
     out_path = Path(args.out) if args.out else (OUT_DIR / "resolved_mapping.csv")
 
     matrix = pd.read_csv(REPO / "outputs" / "calibration_v1" / "final_observation_status_matrix.csv")
+    for supp_path in args.supplemental:
+        supp = pd.read_csv(REPO / supp_path)
+        matrix = pd.concat([matrix, supp], ignore_index=True)
     rules = pd.read_csv(REPO / "scripts" / "observation_mapping" / "design_option_rules.csv")
     num_floors = load_num_floors()
 

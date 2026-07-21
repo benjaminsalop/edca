@@ -1,99 +1,99 @@
-obs_id,case_study,design_option,component,structural_class_matched,model_mass_t,ref_mass_t,signed_pct_error,in_band_fixed,resolution,manifest_row_ids
-W01,Warneford,RC Flat Slab 6.6x6.6,floor_slab,"CIP Flat Slab Floor, RC Columns",3414.0,3073.0,11.096648226488773,False,uniquely_mapped,0.0
-W02,Warneford,RC Flat Slab 6.6x6.6,floor_rebar,"CIP Flat Slab Floor, RC Columns",136.768823,117.0,16.89642991452991,False,uniquely_mapped,0.0
-W03,Warneford,RC Flat Slab 6.6x6.6,column,"CIP Flat Slab Floor, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped,0.0
-W04,Warneford,RC Flat Slab 6.6x6.6,column_rebar,"CIP Flat Slab Floor, RC Columns",24.642788999999997,23.0,7.142560869565203,False,uniquely_mapped,0.0
-W05,Warneford,2Way RC Slab 6.6x6.6,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,2458.0,52.782750203417415,False,uniquely_mapped,18.0
-W06,Warneford,2Way RC Slab 6.6x6.6,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,79.0,22.890545569620244,False,uniquely_mapped,18.0
-W07,Warneford,2Way RC Slab 6.6x6.6,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",874.1909089999999,826.0,5.834250484261491,False,uniquely_mapped,18.0
-W08,Warneford,2Way RC Slab 6.6x6.6,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",91.05875100000002,76.0,19.8141460526316,False,uniquely_mapped,18.0
-W09,Warneford,2Way RC Slab 6.6x6.6,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped,18.0
-W10,Warneford,2Way RC Slab 6.6x6.6,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",24.642788999999997,23.0,7.142560869565203,False,uniquely_mapped,18.0
-W11,Warneford,PT Flat slab 6.6x6.6,floor_slab,"CIP PT Flat Slab Floor, RC Columns",2731.2000000000003,2731.0,0.0073233247894644,True,uniquely_mapped,6.0
-W12,Warneford,PT Flat slab 6.6x6.6,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",38.946374,40.0,-2.634065000000003,False,uniquely_mapped,6.0
-W13,Warneford,PT Flat slab 6.6x6.6,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",37.34217666666667,57.0,-34.487409356725145,False,uniquely_mapped,6.0
-W14,Warneford,PT Flat slab 6.6x6.6,column,"CIP PT Flat Slab Floor, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped,6.0
-W15,Warneford,PT Flat slab 6.6x6.6,column_rebar,"CIP PT Flat Slab Floor, RC Columns",24.642788999999997,23.0,7.142560869565203,False,uniquely_mapped,6.0
-W16,Warneford,Steel with Hollow slabs 6.6x6.6,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1764.0,-20.972224811035527,False,uniquely_mapped,52.0
-W17,Warneford,Steel with Hollow slabs 6.6x6.6,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,120.0,-2.715730277777778,False,uniquely_mapped,52.0
-W18,Warneford,Steel with Hollow slabs 6.6x6.6,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",122.73136033333331,163.0,-24.704686912065444,False,uniquely_mapped,52.0
-W19,Warneford,Steel with Hollow slabs 6.6x6.6,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",90.14511833333331,336.0,-73.171095734127,False,uniquely_mapped,52.0
-W20,Warneford,Steel with Hollow slabs 6.6x6.6,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",28.418169666666667,30.0,-5.2727677777777755,False,uniquely_mapped,52.0
-W21,Warneford,Steel with CLT Slabs 6.6x6.6,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",111.73392666666668,151.0,-26.004022075055182,False,uniquely_mapped,66.0
-W22,Warneford,Steel with CLT Slabs 6.6x6.6,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",135.21767733333334,460.0,-70.60485275362319,False,uniquely_mapped,66.0
-W23,Warneford,Steel with CLT Slabs 6.6x6.6,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",28.418169666666667,35.0,-18.805229523809523,False,uniquely_mapped,66.0
-W24,Warneford,Steel with CLT Slabs 6.6x6.6,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,939.0,30.888178913738017,False,uniquely_mapped,66.0
-W25,Warneford,Glulam with CLT  Slabs 6.6x6.6,primary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",74.71717166666667,89.0,-16.048121722846435,False,uniquely_mapped,69.0
-W26,Warneford,Glulam with CLT  Slabs 6.6x6.6,secondary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",131.04242433333334,198.0,-33.8169574074074,False,uniquely_mapped,69.0
-W27,Warneford,Glulam with CLT  Slabs 6.6x6.6,column,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",14.512029999999998,72.0,-79.84440277777777,False,uniquely_mapped,69.0
-W28,Warneford,Glulam with CLT  Slabs 6.6x6.6,screed,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1229.04,939.0,30.888178913738017,False,uniquely_mapped,69.0
-W29,Warneford,RC Flat Slab 6.6x7.5,floor_slab,"CIP Flat Slab Floor, RC Columns",3755.4,3755.4,0.0,True,uniquely_mapped,0.0
-W30,Warneford,RC Flat Slab 6.6x7.5,floor_rebar,"CIP Flat Slab Floor, RC Columns",144.71946,143.957,0.5296442687747066,False,uniquely_mapped,0.0
-W31,Warneford,RC Flat Slab 6.6x7.5,column,"CIP Flat Slab Floor, RC Columns",131.2416,133.0875,-1.3869822485207102,False,uniquely_mapped,0.0
-W32,Warneford,RC Flat Slab 6.6x7.5,column_rebar,"CIP Flat Slab Floor, RC Columns",20.997406,19.408594,8.186126207802587,False,uniquely_mapped,0.0
-W33,Warneford,2Way RC Slab 6.6x7.5,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,2731.2,37.500000000000014,False,uniquely_mapped,18.0
-W34,Warneford,2Way RC Slab 6.6x7.5,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,89.902,7.988177126204081,False,uniquely_mapped,18.0
-W35,Warneford,2Way RC Slab 6.6x7.5,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",880.3041323333333,959.816682,-8.284139165093892,False,uniquely_mapped,18.0
-W36,Warneford,2Way RC Slab 6.6x7.5,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",91.69552566666664,87.983196,4.219362145774571,False,uniquely_mapped,18.0
-W37,Warneford,2Way RC Slab 6.6x7.5,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",131.2416,133.0875,-1.3869822485207102,False,uniquely_mapped,18.0
-W38,Warneford,2Way RC Slab 6.6x7.5,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",20.997406,19.408594,8.186126207802587,False,uniquely_mapped,18.0
-W39,Warneford,PT Flat slab 6.6x7.5,floor_slab,"CIP PT Flat Slab Floor, RC Columns",2731.2000000000003,3072.6,-11.1111111111111,False,uniquely_mapped,6.0
-W40,Warneford,PT Flat slab 6.6x7.5,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",40.944842666666666,51.21,-20.045220334570075,False,uniquely_mapped,6.0
-W41,Warneford,PT Flat slab 6.6x7.5,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",48.77278066666667,68.28,-28.569448349931655,False,uniquely_mapped,6.0
-W42,Warneford,PT Flat slab 6.6x7.5,column,"CIP PT Flat Slab Floor, RC Columns",131.2416,133.0875,-1.3869822485207102,False,uniquely_mapped,6.0
-W43,Warneford,PT Flat slab 6.6x7.5,column_rebar,"CIP PT Flat Slab Floor, RC Columns",20.997406,19.408594,8.186126207802587,False,uniquely_mapped,6.0
-W44,Warneford,Steel with Hollow slabs 6.6x7.5,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1763.9,-20.967744524443948,False,uniquely_mapped,52.0
-W45,Warneford,Steel with Hollow slabs 6.6x7.5,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,119.775,-2.532979614555073,False,uniquely_mapped,52.0
-W46,Warneford,Steel with Hollow slabs 6.6x7.5,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",153.56416533333334,150.325,2.1547748766561425,False,uniquely_mapped,52.0
-W47,Warneford,Steel with Hollow slabs 6.6x7.5,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",99.695628,338.069444,-70.5103108934033,False,uniquely_mapped,52.0
-W48,Warneford,Steel with Hollow slabs 6.6x7.5,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",27.823665666666667,26.0,7.014098717948719,False,uniquely_mapped,52.0
-W49,Warneford,Steel with CLT Slabs 6.6x7.5,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",123.58962133333334,203.016,-39.123211306826384,False,uniquely_mapped,66.0
-W50,Warneford,Steel with CLT Slabs 6.6x7.5,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",199.391256,673.898,-70.41224992506284,False,uniquely_mapped,66.0
-W51,Warneford,Steel with CLT Slabs 6.6x7.5,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",27.823665666666667,30.0,-7.254447777777777,False,uniquely_mapped,66.0
-W52,Warneford,Steel with CLT Slabs 6.6x7.5,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped,66.0
-W53,Warneford,2Way RC Slab 6.6x9.0,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,3072.6,22.22222222222223,False,uniquely_mapped,15.0
-W54,Warneford,2Way RC Slab 6.6x9.0,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,102.42,-5.21037785588753,False,uniquely_mapped,15.0
-W55,Warneford,2Way RC Slab 6.6x9.0,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",1194.9,980.675,21.84464781910418,False,uniquely_mapped,15.0
-W56,Warneford,2Way RC Slab 6.6x9.0,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",124.47064666666668,89.895,38.46225781930771,False,uniquely_mapped,15.0
-W57,Warneford,2Way RC Slab 6.6x9.0,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",133.5356,120.311,10.992012367946389,False,uniquely_mapped,15.0
-W58,Warneford,2Way RC Slab 6.6x9.0,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",19.300445333333332,17.545,10.005388049776748,False,uniquely_mapped,15.0
-W59,Warneford,PT Flat slab 6.6x9.0,floor_slab,"CIP PT Flat Slab Floor, RC Columns",3072.6,3755.4,-18.181818181818183,False,uniquely_mapped,3.0
-W60,Warneford,PT Flat slab 6.6x9.0,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",44.26512666666667,62.59,-29.27763753528253,False,uniquely_mapped,3.0
-W61,Warneford,PT Flat slab 6.6x9.0,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",56.889353666666665,79.66,-28.584793288141263,False,uniquely_mapped,3.0
-W62,Warneford,PT Flat slab 6.6x9.0,column,"CIP PT Flat Slab Floor, RC Columns",110.2794,120.311,-8.338057201752124,False,uniquely_mapped,3.0
-W63,Warneford,PT Flat slab 6.6x9.0,column_rebar,"CIP PT Flat Slab Floor, RC Columns",17.64365366666667,17.545,0.5622893511921762,False,uniquely_mapped,3.0
-W64,Warneford,Steel with Hollow slabs 6.6x9.0,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1763.9,-20.967744524443948,False,uniquely_mapped,49.0
-W65,Warneford,Steel with Hollow slabs 6.6x9.0,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,119.7745,-2.5325727373801072,False,uniquely_mapped,49.0
-W66,Warneford,Steel with Hollow slabs 6.6x9.0,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",190.57706666666664,151.168,26.069714930849543,False,uniquely_mapped,49.0
-W67,Warneford,Steel with Hollow slabs 6.6x9.0,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",154.84386666666666,393.13,-60.612553947379574,False,uniquely_mapped,49.0
-W68,Warneford,Steel with Hollow slabs 6.6x9.0,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",29.033115,27.12,7.054258849557514,False,uniquely_mapped,49.0
-W69,Warneford,Steel with CLT Slabs 6.6x9.0,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",154.84386666666666,128.426,20.570497147514267,False,uniquely_mapped,63.0
-W70,Warneford,Steel with CLT Slabs 6.6x9.0,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",258.073111,947.31,-72.75726942605905,False,uniquely_mapped,63.0
-W71,Warneford,Steel with CLT Slabs 6.6x9.0,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",29.033115,27.12,7.054258849557514,False,uniquely_mapped,63.0
-W72,Warneford,Steel with CLT Slabs 6.6x9.0,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped,63.0
-W73,Warneford,Glulam with CLT Slabs 6.6x9.0,primary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",109.248,84.504,29.28145413234876,False,uniquely_mapped,66.0
-W74,Warneford,Glulam with CLT Slabs 6.6x9.0,secondary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",213.34626266666663,291.079,-26.70503105113504,False,uniquely_mapped,66.0
-W75,Warneford,Glulam with CLT Slabs 6.6x9.0,column,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",13.309798333333331,68.681,-80.62084370738147,False,uniquely_mapped,66.0
-W76,Warneford,Glulam with CLT Slabs 6.6x9.0,screed,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped,66.0
-U01,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,311.365699,,,ambiguous,
-U02,UCSB,UCSB reference workbook,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",,25.4,,,ambiguous,
-U03,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,209.618875,,,ambiguous,
-U04,UCSB,UCSB reference workbook,other_structural,,,45.65,,,excluded_noncomparable,
-H01,Hawkins,Hawkins Timber option,timber_floor,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",58.651999999999994,64.8,-9.48765432098766,False,uniquely_mapped,52.0
-H02,Hawkins,Hawkins Timber option,beam_timber_combined,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",68.46288,119.416667,-42.66890734774904,False,uniquely_mapped,52.0
-MK01,MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,column,,,15.086898,,,ambiguous,
-MK02,MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,primary_beam,,,43.289056,,,ambiguous,
-MK03,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,column,"CIP PT Flat Slab Floor, RC Columns",118.79656571428572,166.716648,-28.74342956182413,False,uniquely_mapped,13.0
-MK04,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",2713.8736325714285,1346.081322,101.61290318917511,False,uniquely_mapped,13.0
-MK05,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,floor_slab,,,320.237089,,,excluded_noncomparable,
-MK06,MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,column,"CIP Flat Slab Floor, RC Columns",118.79656571428572,166.716648,-28.74342956182413,False,uniquely_mapped,0.0
-MK07,MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,floor_slab,"CIP Flat Slab Floor, RC Columns",2713.8736325714285,2002.838741,35.50135500257075,False,uniquely_mapped,0.0
-KU01,Kumar,Kumar/Mendeley RC-IVB-IBC24,floor_slab,,,64.5944,,,excluded_noncomparable,
-KU02,Kumar,Kumar/Mendeley RC-IVB-IBC24,floor_slab,,,770.1444,,,ambiguous,
-KU03,Kumar,Kumar/Mendeley RC-IVB-IBC24,other_structural,,,366.47,,,excluded_noncomparable,
-Z01,Zeitz,Zeitz Cellular steel parking garage,typology_total,,,172.0,,,unavailable,
-Z02,Zeitz,Zeitz Mass timber parking garage,typology_total,,,231.0,,,unavailable,
-Z03,Zeitz,Zeitz Post-tensioned concrete parking garage,typology_total,,,370.0,,,unavailable,
-Z04,Zeitz,Zeitz Precast concrete parking garage,typology_total,,,319.0,,,unavailable,
-H03,Hawkins,Hawkins Timber option,concrete_and_rebar,,,656.6501,,,excluded_noncomparable,
-H04,Hawkins,Hawkins Timber option,hot_rolled_section,,,6.716666666666667,,,excluded_noncomparable,
+obs_id,case_study,design_option,component,structural_class_matched,model_mass_t,ref_mass_t,signed_pct_error,in_band_fixed,resolution
+W01,Warneford,RC Flat Slab 6.6x6.6,floor_slab,"CIP Flat Slab Floor, RC Columns",3414.0,3073.0,11.096648226488773,False,uniquely_mapped
+W02,Warneford,RC Flat Slab 6.6x6.6,floor_rebar,"CIP Flat Slab Floor, RC Columns",136.768823,117.0,16.89642991452991,False,uniquely_mapped
+W03,Warneford,RC Flat Slab 6.6x6.6,column,"CIP Flat Slab Floor, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped
+W04,Warneford,RC Flat Slab 6.6x6.6,column_rebar,"CIP Flat Slab Floor, RC Columns",24.642788999999997,23.0,7.142560869565203,True,uniquely_mapped
+W05,Warneford,2Way RC Slab 6.6x6.6,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,2458.0,52.782750203417415,False,uniquely_mapped
+W06,Warneford,2Way RC Slab 6.6x6.6,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,79.0,22.890545569620244,False,uniquely_mapped
+W07,Warneford,2Way RC Slab 6.6x6.6,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",874.1909089999999,826.0,5.834250484261491,True,uniquely_mapped
+W08,Warneford,2Way RC Slab 6.6x6.6,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",91.05875100000002,76.0,19.8141460526316,False,uniquely_mapped
+W09,Warneford,2Way RC Slab 6.6x6.6,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped
+W10,Warneford,2Way RC Slab 6.6x6.6,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",24.642788999999997,23.0,7.142560869565203,True,uniquely_mapped
+W11,Warneford,PT Flat slab 6.6x6.6,floor_slab,"CIP PT Flat Slab Floor, RC Columns",2731.2000000000003,2731.0,0.0073233247894644,True,uniquely_mapped
+W12,Warneford,PT Flat slab 6.6x6.6,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",38.946374,40.0,-2.634065000000003,True,uniquely_mapped
+W13,Warneford,PT Flat slab 6.6x6.6,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",37.34217666666667,57.0,-34.487409356725145,False,uniquely_mapped
+W14,Warneford,PT Flat slab 6.6x6.6,column,"CIP PT Flat Slab Floor, RC Columns",154.0266,154.0,0.0172727272727285,True,uniquely_mapped
+W15,Warneford,PT Flat slab 6.6x6.6,column_rebar,"CIP PT Flat Slab Floor, RC Columns",24.642788999999997,23.0,7.142560869565203,True,uniquely_mapped
+W16,Warneford,Steel with Hollow slabs 6.6x6.6,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1764.0,-20.972224811035527,False,uniquely_mapped
+W17,Warneford,Steel with Hollow slabs 6.6x6.6,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,120.0,-2.715730277777778,True,uniquely_mapped
+W18,Warneford,Steel with Hollow slabs 6.6x6.6,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",122.73136033333331,163.0,-24.704686912065444,False,uniquely_mapped
+W19,Warneford,Steel with Hollow slabs 6.6x6.6,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",90.14511833333331,336.0,-73.171095734127,False,uniquely_mapped
+W20,Warneford,Steel with Hollow slabs 6.6x6.6,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",28.418169666666667,30.0,-5.2727677777777755,True,uniquely_mapped
+W21,Warneford,Steel with CLT Slabs 6.6x6.6,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",111.73392666666668,151.0,-26.004022075055182,False,uniquely_mapped
+W22,Warneford,Steel with CLT Slabs 6.6x6.6,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",135.21767733333334,460.0,-70.60485275362319,False,uniquely_mapped
+W23,Warneford,Steel with CLT Slabs 6.6x6.6,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",28.418169666666667,35.0,-18.805229523809523,True,uniquely_mapped
+W24,Warneford,Steel with CLT Slabs 6.6x6.6,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,939.0,30.888178913738017,False,uniquely_mapped
+W25,Warneford,Glulam with CLT  Slabs 6.6x6.6,primary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",74.71717166666667,89.0,-16.048121722846435,True,uniquely_mapped
+W26,Warneford,Glulam with CLT  Slabs 6.6x6.6,secondary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",131.04242433333334,198.0,-33.8169574074074,False,uniquely_mapped
+W27,Warneford,Glulam with CLT  Slabs 6.6x6.6,column,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",14.512029999999998,72.0,-79.84440277777777,False,uniquely_mapped
+W28,Warneford,Glulam with CLT  Slabs 6.6x6.6,screed,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1229.04,939.0,30.888178913738017,False,uniquely_mapped
+W29,Warneford,RC Flat Slab 6.6x7.5,floor_slab,"CIP Flat Slab Floor, RC Columns",3755.4,3755.4,0.0,True,uniquely_mapped
+W30,Warneford,RC Flat Slab 6.6x7.5,floor_rebar,"CIP Flat Slab Floor, RC Columns",144.71946,143.957,0.5296442687747066,True,uniquely_mapped
+W31,Warneford,RC Flat Slab 6.6x7.5,column,"CIP Flat Slab Floor, RC Columns",131.2416,133.0875,-1.3869822485207102,True,uniquely_mapped
+W32,Warneford,RC Flat Slab 6.6x7.5,column_rebar,"CIP Flat Slab Floor, RC Columns",20.997406,19.408594,8.186126207802587,True,uniquely_mapped
+W33,Warneford,2Way RC Slab 6.6x7.5,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,2731.2,37.500000000000014,False,uniquely_mapped
+W34,Warneford,2Way RC Slab 6.6x7.5,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,89.902,7.988177126204081,True,uniquely_mapped
+W35,Warneford,2Way RC Slab 6.6x7.5,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",880.3041323333333,959.816682,-8.284139165093892,True,uniquely_mapped
+W36,Warneford,2Way RC Slab 6.6x7.5,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",91.69552566666664,87.983196,4.219362145774571,True,uniquely_mapped
+W37,Warneford,2Way RC Slab 6.6x7.5,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",131.2416,133.0875,-1.3869822485207102,True,uniquely_mapped
+W38,Warneford,2Way RC Slab 6.6x7.5,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",20.997406,19.408594,8.186126207802587,True,uniquely_mapped
+W39,Warneford,PT Flat slab 6.6x7.5,floor_slab,"CIP PT Flat Slab Floor, RC Columns",2731.2000000000003,3072.6,-11.1111111111111,True,uniquely_mapped
+W40,Warneford,PT Flat slab 6.6x7.5,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",40.944842666666666,51.21,-20.045220334570075,False,uniquely_mapped
+W41,Warneford,PT Flat slab 6.6x7.5,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",48.77278066666667,68.28,-28.569448349931655,False,uniquely_mapped
+W42,Warneford,PT Flat slab 6.6x7.5,column,"CIP PT Flat Slab Floor, RC Columns",131.2416,133.0875,-1.3869822485207102,True,uniquely_mapped
+W43,Warneford,PT Flat slab 6.6x7.5,column_rebar,"CIP PT Flat Slab Floor, RC Columns",20.997406,19.408594,8.186126207802587,True,uniquely_mapped
+W44,Warneford,Steel with Hollow slabs 6.6x7.5,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1763.9,-20.967744524443948,False,uniquely_mapped
+W45,Warneford,Steel with Hollow slabs 6.6x7.5,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,119.775,-2.532979614555073,True,uniquely_mapped
+W46,Warneford,Steel with Hollow slabs 6.6x7.5,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",153.56416533333334,150.325,2.1547748766561425,True,uniquely_mapped
+W47,Warneford,Steel with Hollow slabs 6.6x7.5,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",99.695628,338.069444,-70.5103108934033,False,uniquely_mapped
+W48,Warneford,Steel with Hollow slabs 6.6x7.5,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",27.823665666666667,26.0,7.014098717948719,True,uniquely_mapped
+W49,Warneford,Steel with CLT Slabs 6.6x7.5,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",123.58962133333334,203.016,-39.123211306826384,False,uniquely_mapped
+W50,Warneford,Steel with CLT Slabs 6.6x7.5,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",199.391256,673.898,-70.41224992506284,False,uniquely_mapped
+W51,Warneford,Steel with CLT Slabs 6.6x7.5,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",27.823665666666667,30.0,-7.254447777777777,True,uniquely_mapped
+W52,Warneford,Steel with CLT Slabs 6.6x7.5,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped
+W53,Warneford,2Way RC Slab 6.6x9.0,floor_slab,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",3755.4,3072.6,22.22222222222223,False,uniquely_mapped
+W54,Warneford,2Way RC Slab 6.6x9.0,floor_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",97.083531,102.42,-5.21037785588753,True,uniquely_mapped
+W55,Warneford,2Way RC Slab 6.6x9.0,primary_beam,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",1194.9,980.675,21.84464781910418,False,uniquely_mapped
+W56,Warneford,2Way RC Slab 6.6x9.0,beam_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",124.47064666666668,89.895,38.46225781930771,False,uniquely_mapped
+W57,Warneford,2Way RC Slab 6.6x9.0,column,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",133.5356,120.311,10.992012367946389,False,uniquely_mapped
+W58,Warneford,2Way RC Slab 6.6x9.0,column_rebar,"CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",19.300445333333332,17.545,10.005388049776748,False,uniquely_mapped
+W59,Warneford,PT Flat slab 6.6x9.0,floor_slab,"CIP PT Flat Slab Floor, RC Columns",3072.6,3755.4,-18.181818181818183,True,uniquely_mapped
+W60,Warneford,PT Flat slab 6.6x9.0,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",44.26512666666667,62.59,-29.27763753528253,False,uniquely_mapped
+W61,Warneford,PT Flat slab 6.6x9.0,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",56.889353666666665,79.66,-28.584793288141263,False,uniquely_mapped
+W62,Warneford,PT Flat slab 6.6x9.0,column,"CIP PT Flat Slab Floor, RC Columns",110.2794,120.311,-8.338057201752124,True,uniquely_mapped
+W63,Warneford,PT Flat slab 6.6x9.0,column_rebar,"CIP PT Flat Slab Floor, RC Columns",17.64365366666667,17.545,0.5622893511921762,True,uniquely_mapped
+W64,Warneford,Steel with Hollow slabs 6.6x9.0,floor_slab,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1394.0499543333333,1763.9,-20.967744524443948,False,uniquely_mapped
+W65,Warneford,Steel with Hollow slabs 6.6x9.0,floor_rebar,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",116.74112366666668,119.7745,-2.5325727373801072,True,uniquely_mapped
+W66,Warneford,Steel with Hollow slabs 6.6x9.0,primary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",190.57706666666664,151.168,26.069714930849543,False,uniquely_mapped
+W67,Warneford,Steel with Hollow slabs 6.6x9.0,secondary_beam,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",154.84386666666666,393.13,-60.612553947379574,False,uniquely_mapped
+W68,Warneford,Steel with Hollow slabs 6.6x9.0,column,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",29.033115,27.12,7.054258849557514,True,uniquely_mapped
+W69,Warneford,Steel with CLT Slabs 6.6x9.0,primary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",154.84386666666666,128.426,20.570497147514267,False,uniquely_mapped
+W70,Warneford,Steel with CLT Slabs 6.6x9.0,secondary_beam,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",258.073111,947.31,-72.75726942605905,False,uniquely_mapped
+W71,Warneford,Steel with CLT Slabs 6.6x9.0,column,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",29.033115,27.12,7.054258849557514,True,uniquely_mapped
+W72,Warneford,Steel with CLT Slabs 6.6x9.0,screed,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped
+W73,Warneford,Glulam with CLT Slabs 6.6x9.0,primary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",109.248,84.504,29.28145413234876,False,uniquely_mapped
+W74,Warneford,Glulam with CLT Slabs 6.6x9.0,secondary_beam,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",213.34626266666663,291.079,-26.70503105113504,False,uniquely_mapped
+W75,Warneford,Glulam with CLT Slabs 6.6x9.0,column,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",13.309798333333331,68.681,-80.62084370738147,False,uniquely_mapped
+W76,Warneford,Glulam with CLT Slabs 6.6x9.0,screed,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1229.04,938.85,30.909090909090903,False,uniquely_mapped
+U01,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,311.365699,,,ambiguous
+U02,UCSB,UCSB reference workbook,floor_rebar,"CIP PT Flat Slab Floor, RC Columns",,25.4,,,ambiguous
+U03,UCSB,UCSB reference workbook,floor_slab,"CIP PT Flat Slab Floor, RC Columns",,209.618875,,,ambiguous
+U04,UCSB,UCSB reference workbook,other_structural,,,45.65,,,excluded_noncomparable
+H01,Hawkins,Hawkins Timber option,timber_floor,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",58.651999999999994,64.8,-9.48765432098766,True,uniquely_mapped
+H02,Hawkins,Hawkins Timber option,beam_timber_combined,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",68.46288,119.416667,-42.66890734774904,False,uniquely_mapped
+MK01,MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,column,,,15.086898,,,ambiguous
+MK02,MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,primary_beam,,,43.289056,,,ambiguous
+MK03,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,column,"CIP PT Flat Slab Floor, RC Columns",118.79656571428572,166.716648,-28.74342956182413,False,uniquely_mapped
+MK04,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,pt_tendon,"CIP PT Flat Slab Floor, RC Columns",2713.8736325714285,1346.081322,101.61290318917511,False,uniquely_mapped
+MK05,MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,floor_slab,,,320.237089,,,excluded_noncomparable
+MK06,MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,column,"CIP Flat Slab Floor, RC Columns",118.79656571428572,166.716648,-28.74342956182413,False,uniquely_mapped
+MK07,MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,floor_slab,"CIP Flat Slab Floor, RC Columns",2713.8736325714285,2002.838741,35.50135500257075,False,uniquely_mapped
+KU01,Kumar,Kumar/Mendeley RC-IVB-IBC24,floor_slab,,,64.5944,,,excluded_noncomparable
+KU02,Kumar,Kumar/Mendeley RC-IVB-IBC24,floor_slab,,,770.1444,,,ambiguous
+KU03,Kumar,Kumar/Mendeley RC-IVB-IBC24,other_structural,,,366.47,,,excluded_noncomparable
+Z01,Zeitz,Zeitz Cellular steel parking garage,typology_total,,,172.0,,,unavailable
+Z02,Zeitz,Zeitz Mass timber parking garage,typology_total,,,231.0,,,unavailable
+Z03,Zeitz,Zeitz Post-tensioned concrete parking garage,typology_total,,,370.0,,,unavailable
+Z04,Zeitz,Zeitz Precast concrete parking garage,typology_total,,,319.0,,,unavailable
+H03,Hawkins,Hawkins Timber option,concrete_and_rebar,,,656.6501,,,excluded_noncomparable
+H04,Hawkins,Hawkins Timber option,hot_rolled_section,,,6.716666666666667,,,excluded_noncomparable

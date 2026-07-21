@@ -1690,6 +1690,32 @@ def _component_pass_flags(
     # ── span check (floors and beams) ──────────────────────────────────────
     if "max_span" in d.columns and span_req > 0 and component in {"floor", "beam"}:
         max_span = _span_capacity_m(d, "max_span")
+        # `_add_pt_slab_primary_beam_options` clones column-supported PT flat
+        # plates into a "beam-supported" family (`beam_requirements="primary"`,
+        # family/variant id suffixed "_primary_beams") whose whole purpose is to
+        # represent a PT slab spanning to an INTERMEDIATE primary beam line
+        # rather than all the way to the column grid -- physically the same
+        # load-path shortening a secondary beam gives a composite deck. Before
+        # this fix, that family's `max_span` was reduced by the derivation's own
+        # 0.80 depth-ratio heuristic (correctly reflecting a thinner slab) while
+        # its REQUIRED span stayed at the full bay dimension (nothing reduced
+        # it), making it fail almost universally and defeating the point of
+        # deriving the family in the first place. Scoped narrowly (PT-derived
+        # primary-beam family only, not every "primary"-beam floor system in
+        # general, e.g. ordinary two-way slabs on primary beams still require
+        # their full calibrated span) to avoid changing behavior for any other
+        # already-verified floor family.
+        if component == "floor" and "floor_type" in d.columns:
+            _family_col_for_pt = (
+                d["system_family"] if "system_family" in d.columns
+                else d.get("floor_family_id", pd.Series("", index=d.index))
+            )
+            _is_derived_pt_primary_beam = (
+                d["floor_type"].fillna("").astype(str).str.strip().str.lower().isin(_PT_FLOOR_TYPES)
+                & _family_col_for_pt.fillna("").astype(str).str.endswith("_primary_beams")
+            )
+        else:
+            _is_derived_pt_primary_beam = pd.Series(False, index=d.index)
         if component == "floor" and beam_span_m > span_req and "beam_requirements" in d.columns:
             # Two-way beamless floors must span the full bay in both directions.
             # When the bay is rectangular (beam_span > slab_span), use the longer
@@ -1699,18 +1725,24 @@ def _component_pass_flags(
             eff_span = pd.Series(span_req, index=d.index)
             eff_span[br_lower.eq("none")] = beam_span_m
             passes_full = max_span.isna() | (max_span >= eff_span)
-            # Only secondary-supported deck systems can have their panel span
-            # shortened by intermediate secondary beams. Primary-supported and
+            # Only secondary-supported deck systems (and the derived PT
+            # primary-beam family, see above) can have their panel span
+            # shortened by an intermediate beam. Ordinary primary-supported and
             # beamless slabs must satisfy the full calibrated bay span.
-            passes_half = ~passes_full & (max_span >= eff_span / 2.0) & br_lower.eq("secondary")
+            passes_half = ~passes_full & (max_span >= eff_span / 2.0) & (
+                br_lower.eq("secondary") | _is_derived_pt_primary_beam
+            )
         else:
             passes_full = max_span.isna() | max_span.ge(span_req)
             if component == "floor":
                 if "beam_requirements" in d.columns:
                     _br_col = d["beam_requirements"].fillna("").str.strip().str.lower()
                     # Same logic as the rectangular-bay branch: only secondary
-                    # deck systems benefit from intermediate secondary beams.
-                    passes_half = ~passes_full & max_span.ge(span_req / 2.0) & _br_col.eq("secondary")
+                    # deck systems (and the derived PT primary-beam family)
+                    # benefit from an intermediate beam shortening their span.
+                    passes_half = ~passes_full & max_span.ge(span_req / 2.0) & (
+                        _br_col.eq("secondary") | _is_derived_pt_primary_beam
+                    )
                 else:
                     passes_half = ~passes_full & max_span.ge(span_req / 2.0)
             else:
