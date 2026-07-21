@@ -100,17 +100,24 @@ def resolve_output_column(component: str, edca_field: str) -> tuple[str, list[st
     fields that have no representable production-output column (these are
     always already final_status=excluded_noncomparable in the source matrix).
     """
-    # Generalizes the original timber-only special case: any reference
-    # component asking for "primary + secondary beam of material X combined"
-    # (e.g. steel hot-rolled framing, reported as one lump figure in the
-    # source table rather than split by primary/secondary role) sums the
-    # same two production columns for that material.
-    _beam_sum_match = re.match(
-        r"^primary_beam_(\w+)_mass\+secondary_beam_\1_mass$", edca_field or "",
-    )
-    if _beam_sum_match:
-        material = _beam_sum_match.group(1)
-        return ("sum", [f"primary_beam_{material}_mass_kg", f"secondary_beam_{material}_mass_kg"])
+    # Generic "+"-joined combined-component field: a reference line item that
+    # lumps together two (or more) production quantities the model reports
+    # separately (e.g. "floor_concrete_mass+column_concrete_mass" for a
+    # reference "concrete" line that isn't split by structural component, or
+    # "primary_beam_steel_mass+secondary_beam_steel_mass" for a lump
+    # "hot-rolled section" figure). Each side is resolved recursively via this
+    # same function (single-column results only -- a "+" of "+"s is not
+    # supported, there is no observed need for it) and the resulting columns
+    # are summed. Generalizes the original timber-beam-only special case.
+    if "+" in (edca_field or ""):
+        parts = edca_field.split("+")
+        cols: list[str] = []
+        for part in parts:
+            resolved = resolve_output_column(component, part)
+            if resolved is None or resolved[0] != "single":
+                return None
+            cols.extend(resolved[1])
+        return ("sum", cols)
     if edca_field in ("not_representable", "other_structural_mass"):
         return None
     if edca_field == "total_material_mass":

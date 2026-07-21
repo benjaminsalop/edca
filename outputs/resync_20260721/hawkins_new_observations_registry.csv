@@ -1,10 +1,10 @@
 obs_id,case_study,design_option,component,edca_field,material_class,ref_mass_t,manifest_run,final_status
-H05,Hawkins,Hawkins Concrete option,floor_concrete_combined,floor_concrete_mass,concrete,2425.0,hawkins_concrete,validation_only
-H06,Hawkins,Hawkins Concrete option,floor_reinforcement,floor_rebar_mass,rebar,83.233333,hawkins_concrete,validation_only
+H05,Hawkins,Hawkins Concrete option,floor_concrete_combined,floor_concrete_mass+column_concrete_mass,concrete,2425.0,hawkins_concrete,validation_only
+H06,Hawkins,Hawkins Concrete option,floor_reinforcement,floor_rebar_mass+column_rebar_mass,rebar,83.233333,hawkins_concrete,validation_only
 H07,Hawkins,Hawkins Concrete option,option_total,total_material_mass,concrete+rebar,2508.233333,hawkins_concrete,validation_only
-H08,Hawkins,Hawkins Steel option,floor_concrete_combined,floor_concrete_mass,concrete,1359.0,hawkins_steel,validation_only
-H09,Hawkins,Hawkins Steel option,floor_reinforcement,floor_rebar_mass,rebar,5.916667,hawkins_steel,validation_only
+H08,Hawkins,Hawkins Steel option,floor_concrete_combined,floor_concrete_mass+column_concrete_mass,concrete,1359.0,hawkins_steel,validation_only
+H09,Hawkins,Hawkins Steel option,floor_reinforcement,floor_rebar_mass+column_rebar_mass,rebar,5.916667,hawkins_steel,validation_only
 H10,Hawkins,Hawkins Steel option,steel_decking,floor_steel_mass,steel,17.933333,hawkins_steel,validation_only
-H11,Hawkins,Hawkins Steel option,beam_steel_combined,primary_beam_steel_mass+secondary_beam_steel_mass,steel,90.6,hawkins_steel,included_after_boundary_transformation
+H11,Hawkins,Hawkins Steel option,beam_and_column_steel_combined,primary_beam_steel_mass+secondary_beam_steel_mass+column_steel_mass,steel,90.6,hawkins_steel,included_after_boundary_transformation
 H12,Hawkins,Hawkins Steel option,option_total,total_material_mass,concrete+rebar+steel,1473.45,hawkins_steel,validation_only
 H13,Hawkins,Hawkins Timber option,option_total,total_material_mass,concrete+rebar+steel+timber,847.583333,hawkins_timber,validation_only

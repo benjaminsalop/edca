@@ -96,8 +96,13 @@ class TestObservationRegistry:
         assert "Hawkins Concrete option" in options
         assert "Hawkins Steel option" in options
         concrete_rows = hawkins[hawkins["design_option"] == "Hawkins Concrete option"]
-        assert (concrete_rows["edca_field"] == "floor_concrete_mass").any()
-        assert (concrete_rows["edca_field"] == "floor_rebar_mass").any()
+        # edca_field values include floor+column combined fields (fixed after
+        # the Hawkins reconciliation investigation confirmed the reference's
+        # undifferentiated "concrete"/"reinforcement" line items include both):
+        # match on the component name containing "concrete_mass"/"rebar_mass",
+        # not an exact floor-only string.
+        assert concrete_rows["edca_field"].str.contains("concrete_mass").any()
+        assert concrete_rows["edca_field"].str.contains("rebar_mass").any()
         assert (concrete_rows["edca_field"] == "total_material_mass").any()
 
     def test_every_hawkins_observation_has_a_stable_obs_id_and_manifest(self, hawkins):
@@ -114,14 +119,6 @@ class TestObservationRegistry:
         assert not matrix["obs_id"].astype(str).str.match(r"^H(0[5-9]|1[0-3])$").any()
 
 
-def test_root_causes_csv_has_no_blank_or_unresolved_status():
-    path = REPO_ROOT / "outputs/resync_20260721/validation_root_causes.csv"
-    if not path.exists():
-        pytest.skip(f"{path} not found")
-    df = pd.read_csv(path)
-    disallowed = {"", "unresolved", "not investigated", "not_investigated"}
-    bad = df["root_cause_classification"].fillna("").str.strip().str.lower().isin(disallowed)
-    assert not bad.any(), (
-        f"{int(bad.sum())} observation(s) have a disallowed blank/unresolved status: "
-        f"{df.loc[bad, 'obs_id'].tolist()}"
-    )
+# Superseded by tests/test_observation_status_vocabulary.py, which checks the
+# renamed `final_status` column against the full closed vocabulary (Codex
+# audit finding #5/#6) rather than just blank/unresolved substrings.

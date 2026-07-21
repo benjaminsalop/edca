@@ -97,12 +97,12 @@ Z03,Zeitz,Zeitz Post-tensioned concrete parking garage,typology_total,,,370.0,,,
 Z04,Zeitz,Zeitz Precast concrete parking garage,typology_total,,,319.0,,,unavailable
 H03,Hawkins,Hawkins Timber option,concrete_and_rebar,,,656.6501,,,excluded_noncomparable
 H04,Hawkins,Hawkins Timber option,hot_rolled_section,,,6.716666666666667,,,excluded_noncomparable
-H05,Hawkins,Hawkins Concrete option,floor_concrete_combined,"CIP Drop-Panel Slab Floor, RC Columns",1057.0656,2425.0,-56.40966597938145,False,uniquely_mapped
-H06,Hawkins,Hawkins Concrete option,floor_reinforcement,"CIP Drop-Panel Slab Floor, RC Columns",34.89586666666667,83.233333,-58.0746494115925,False,uniquely_mapped
+H05,Hawkins,Hawkins Concrete option,floor_concrete_combined,"CIP Drop-Panel Slab Floor, RC Columns",1138.8396,2425.0,-53.03754226804123,False,uniquely_mapped
+H06,Hawkins,Hawkins Concrete option,floor_reinforcement,"CIP Drop-Panel Slab Floor, RC Columns",45.691036,83.233333,-45.104882439346746,False,uniquely_mapped
 H07,Hawkins,Hawkins Concrete option,option_total,"CIP Drop-Panel Slab Floor, RC Columns",1184.530636,2508.233333,-52.77430451084753,False,uniquely_mapped
 H08,Hawkins,Hawkins Steel option,floor_concrete_combined,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",307.733344,1359.0,-77.35589816041207,False,uniquely_mapped
 H09,Hawkins,Hawkins Steel option,floor_reinforcement,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",9.839996,5.916667,66.30978217973059,False,uniquely_mapped
 H10,Hawkins,Hawkins Steel option,steel_decking,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",13.373364666666664,17.933333,-25.427333186381667,False,uniquely_mapped
-H11,Hawkins,Hawkins Steel option,beam_steel_combined,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",72.42933333333333,90.6,-20.055923473142013,False,uniquely_mapped
+H11,Hawkins,Hawkins Steel option,beam_and_column_steel_combined,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",91.42005333333331,90.6,0.9051361295069912,True,uniquely_mapped
 H12,Hawkins,Hawkins Steel option,option_total,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",422.36675799999995,1473.45,-71.3348428518104,False,uniquely_mapped
 H13,Hawkins,Hawkins Timber option,option_total,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",133.49853666666667,847.583333,-84.24950898997129,False,uniquely_mapped

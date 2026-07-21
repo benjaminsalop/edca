@@ -99,6 +99,19 @@ fi
 echo
 echo "=== Summary (${STATUS_FILE}) ==="
 column -s, -t "${STATUS_FILE}" 2>/dev/null || cat "${STATUS_FILE}"
+echo "=== regenerate all 3 comparison workbooks ==="
+# Reference workbooks are repo-controlled (inputs/reference_workbooks/), not
+# read from any personal OneDrive path -- a clean checkout must be
+# self-contained. Only the Structural_BoM workbook's Zeitz sheet is actually
+# rewritten with verified fixes this session; UCSB/Warneford are copied
+# through unchanged (not yet regenerated -- see VALIDATION_CLOSURE_REPORT.md).
+run_case "workbooks" "generate_workbooks" env PYTHONPATH="${REPO_ROOT}" "${PY}" \
+    scripts/observation_mapping/generate_workbooks.py \
+    --structural-bom inputs/reference_workbooks/Structural_BoM_Validation_Comparison_Format_Final.xlsx \
+    --ucsb inputs/reference_workbooks/UCSB_Comparison_populated.xlsx \
+    --warneford inputs/reference_workbooks/Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx \
+    --out-dir "${OUT_ROOT}/workbooks"
+
 echo
 if [ "${overall_status}" -eq 0 ]; then
     echo "ALL STAGES PASSED."
