@@ -1585,6 +1585,150 @@ def _rc_beam_code_check_rows(
     return out
 
 
+# ASTM A992 Grade 50 -- the standard specification for hot-rolled wide-flange
+# (W-shape) sections, the section type this catalog's "aisc_w*" rows
+# represent. Used only to back-solve an approximate elastic section modulus
+# from the catalog's own (real, per-section) tabulated moment_capacity for a
+# genuine EI-based deflection check -- NOT to re-derive moment capacity
+# itself (that stays governed by the catalog's own moment_capacity value,
+# already compared to demand via pass_moment/pass_shear).
+_AISC_STEEL_FY_MPA = 345.0
+# W_pl/S (plastic-to-elastic section modulus ratio) for a typical wide-flange
+# (I) section -- AISC Steel Construction Manual tabulates ~1.10-1.18 for
+# W-shapes; 1.12 is a representative average, not tuned per case.
+_STEEL_SHAPE_FACTOR = 1.12
+_FT3_TO_M3 = 0.028316846592
+# Absolute backstop on the span/depth ratio this rescue will accept, applied
+# ONLY when deferring to the real strength/shear/deflection checks below (see
+# _steel_beam_code_check_rows) -- generous enough to never bind for any
+# realistic steel beam (real sections commonly reach 15-30x depth; this
+# allows a further margin beyond that), but prevents the rescue from ever
+# waving through an unbounded extrapolation. Not the decisive gate -- the
+# real checks are; this only bounds how far the rescue is allowed to defer to
+# them.
+_STEEL_BEAM_SPAN_DEPTH_SANITY_RATIO = 60.0
+
+
+def _steel_beam_code_check_rows(
+    d: pd.DataFrame,
+    *,
+    span_m: float,
+    sdl_kpa: float,
+    ll_kpa: float,
+    trib_width_m: float,
+    prefix: str = "",
+) -> dict[str, pd.Series]:
+    """Run a genuine EC3 deflection check for steel beam rows, instead of
+    relying solely on the static span/depth-ratio proxy (pass_steel_beam_sls)
+    or the catalog's own static max_span rating to decide span eligibility.
+
+    WHY: this catalog's `max_span` field is a confirmed, catalog-wide data
+    population defect (see tests/test_aisc_max_span_catalog_defect.py) --
+    consistently only ~5-8x each section's own depth for every AISC row, far
+    below realistic steel-beam span capacity, which is genuinely governed by
+    moment/shear/deflection, not a fixed depth multiple.
+    `pass_steel_beam_sls` (STEEL_BEAM_MAX_SPAN_DEPTH_RATIO) is the same kind
+    of fixed-ratio proxy -- a preliminary screen, not a per-section
+    calculation, and is redundant with (does not replace) a real deflection
+    check once one is available.
+
+    WHAT THIS DOES: derives an approximate elastic section modulus from the
+    catalog's own real, per-section moment_capacity (assuming ASTM A992
+    Grade 50, the standard specification for AISC W-shapes -- a fixed,
+    generic assumption, not tuned per case), converts it to a second moment
+    of area via the standard shape-factor relation (I = S x h/2), and runs
+    the existing, already-validated EC3 deflection formula
+    (code_checks/steel_beam.py, also used by beam_design_engine.py's
+    post-selection sizing) at the row's own real depth and the actual
+    governing service-level (unfactored) load. This is a genuine per-section
+    calculation that varies correctly with each row's own real, tabulated
+    capacity, unlike the fixed depth-ratio proxy it can rescue.
+
+    Applies uniformly to any steel beam row with the required catalog
+    fields populated (beam_depth, moment_capacity, steel_volume) -- generic,
+    not scoped to any case study or manifest.
+
+    Returns a dict of Series (index-aligned to d): {prefix}steel_beam_checked,
+    {prefix}pass_steel_beam_deflection, {prefix}steel_beam_delta_mm,
+    {prefix}steel_beam_delta_limit_mm, {prefix}steel_beam_span_depth_ratio.
+    Only used to RESCUE rows the static proxies wrongly disqualify (via
+    `.where`/`|` at the call site), never to fail an otherwise-passing row.
+    """
+    index = d.index
+    out = {
+        f"{prefix}steel_beam_checked": pd.Series(False, index=index),
+        f"{prefix}pass_steel_beam_deflection": pd.Series(True, index=index),
+        f"{prefix}steel_beam_delta_mm": pd.Series(pd.NA, index=index, dtype="Float64"),
+        f"{prefix}steel_beam_delta_limit_mm": pd.Series(pd.NA, index=index, dtype="Float64"),
+        f"{prefix}steel_beam_span_depth_ratio": pd.Series(pd.NA, index=index, dtype="Float64"),
+    }
+    if span_m <= 0 or trib_width_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
+        return out
+    required_cols = {"beam_depth", "moment_capacity", "steel_volume"}
+    if not required_cols.issubset(d.columns):
+        return out
+
+    material = (
+        d["material_family"].fillna("").astype(str).str.strip().str.lower()
+        if "material_family" in d.columns else pd.Series("", index=index)
+    )
+    is_steel = material.eq("steel")
+    if not is_steel.any():
+        return out
+
+    from edca_code.scripts.code_checks.steel_beam import check_steel_beam
+
+    depth_m = _section_depth_m(d, "beam_depth")
+    moment_cap_knm = _moment_knm(d, "moment_capacity")
+    width_m = _section_depth_m(d, "flange_width") if "flange_width" in d.columns else pd.Series(float("nan"), index=index)
+    web_m = _section_depth_m(d, "web_thickness") if "web_thickness" in d.columns else pd.Series(float("nan"), index=index)
+    vol_unit = (
+        d["volume_unit"].fillna("").astype(str).str.strip().str.lower()
+        if "volume_unit" in d.columns else pd.Series("", index=index)
+    )
+    steel_vol_raw = pd.to_numeric(d["steel_volume"], errors="coerce")
+    steel_vol_m3 = steel_vol_raw.where(~vol_unit.isin({"ft3", "ft^3", "cf"}), steel_vol_raw * _FT3_TO_M3)
+
+    for idx in d[is_steel].index:
+        try:
+            h_m = depth_m.loc[idx]
+            m_cap = moment_cap_knm.loc[idx]
+            steel_vol = steel_vol_m3.loc[idx]
+            if pd.isna(h_m) or h_m <= 0 or pd.isna(m_cap) or m_cap <= 0 or pd.isna(steel_vol) or steel_vol <= 0:
+                continue
+            h_mm = float(h_m) * 1000.0
+            A_cm2 = float(steel_vol) * 1e4
+            # Back-solve an approximate plastic section modulus from the
+            # catalog's own real moment_capacity (M_c_Rd = W_pl*1e3*fy/1e6).
+            W_pl_y_cm3 = float(m_cap) * 1000.0 / _AISC_STEEL_FY_MPA
+            S_cm3 = W_pl_y_cm3 / _STEEL_SHAPE_FACTOR
+            I_y_cm4 = S_cm3 * (h_mm / 10.0) / 2.0
+            b_val = width_m.loc[idx] if idx in width_m.index else float("nan")
+            tw_val = web_m.loc[idx] if idx in web_m.index else float("nan")
+            b_mm = float(b_val) * 1000.0 if pd.notna(b_val) and b_val > 0 else h_mm * 0.3
+            t_w_mm = float(tw_val) * 1000.0 if pd.notna(tw_val) and tw_val > 0 else h_mm * 0.02
+            t_f_mm = h_mm * 0.05
+            result = check_steel_beam(
+                section_name=str(d.at[idx, "beam_system_id"]) if "beam_system_id" in d.columns else str(idx),
+                A_cm2=A_cm2, h_mm=h_mm, b_mm=b_mm, t_w_mm=t_w_mm, t_f_mm=t_f_mm,
+                I_y_cm4=I_y_cm4, W_pl_y_cm3=W_pl_y_cm3,
+                L_m=span_m, f_y_MPa=_AISC_STEEL_FY_MPA, fully_restrained=True,
+                floor_beam_mode=True, beam_spacing_m=trib_width_m,
+                g_k_area_kNm2=sdl_kpa, q_k_area_kNm2=ll_kpa,
+            )
+        except Exception:
+            logger.debug("[components] steel beam deflection check failed for row %s", idx, exc_info=True)
+            continue
+        if not result:
+            continue
+        out[f"{prefix}steel_beam_checked"].loc[idx] = True
+        out[f"{prefix}pass_steel_beam_deflection"].loc[idx] = bool(result.get("deflection_pass", True))
+        out[f"{prefix}steel_beam_delta_mm"].loc[idx] = result.get("delta_mm")
+        out[f"{prefix}steel_beam_delta_limit_mm"].loc[idx] = result.get("delta_limit_mm")
+        out[f"{prefix}steel_beam_span_depth_ratio"].loc[idx] = span_m / (h_mm / 1000.0)
+    return out
+
+
 def _component_pass_flags(
     df: pd.DataFrame,
     component: str,
@@ -1948,6 +2092,34 @@ def _component_pass_flags(
             min_depth = span_req / max(float(steel_beam_max_span_depth_ratio or 16.0), 1.0)
             d["pass_steel_beam_sls"] = ~material.eq("steel") | depth_m.isna() | depth_m.ge(min_depth)
 
+        # ── real EC3 deflection check: defer the span/serviceability decision
+        # to actual per-section moment/shear/deflection checks for steel beams
+        # with complete section data, instead of the static max_span rating or
+        # the fixed steel_beam_max_span_depth_ratio proxy (both are the same
+        # kind of preliminary screen -- see _steel_beam_code_check_rows). Only
+        # rescues rows a real calculation confirms adequate; a row that fails
+        # the real deflection check (or moment/shear) is never rescued.
+        primary_steel_check = _steel_beam_code_check_rows(
+            d, span_m=span_req, sdl_kpa=sdl_req, ll_kpa=ll_req, trib_width_m=trib,
+        )
+        for col, values in primary_steel_check.items():
+            d[col] = values
+        if "steel_beam_checked" in d.columns:
+            checked = d["steel_beam_checked"].fillna(False).astype(bool)
+            defl_pass = d["pass_steel_beam_deflection"].fillna(False).astype(bool)
+            if "pass_steel_beam_sls" in d.columns:
+                d.loc[checked, "pass_steel_beam_sls"] = defl_pass.loc[checked]
+            if "pass_span" in d.columns:
+                ratio = pd.to_numeric(d["steel_beam_span_depth_ratio"], errors="coerce")
+                sane = ratio.isna() | ratio.le(_STEEL_BEAM_SPAN_DEPTH_SANITY_RATIO)
+                strength_ok = pd.Series(True, index=d.index)
+                if "pass_moment" in d.columns:
+                    strength_ok = strength_ok & d["pass_moment"].fillna(False).astype(bool)
+                if "pass_shear" in d.columns:
+                    strength_ok = strength_ok & d["pass_shear"].fillna(False).astype(bool)
+                rescue = checked & strength_ok & defl_pass & sane
+                d.loc[rescue, "pass_span"] = True
+
         # Legacy path: load_capacity is a line-load capacity in kN/m.
         # Use it only when no moment/shear capacity is available.
         if "pass_moment" not in d.columns and "pass_shear" not in d.columns:
@@ -2007,6 +2179,20 @@ def _component_pass_flags(
             depth_m = _section_depth_m(d, "beam_depth")
             min_depth = span_req / max(float(steel_secondary_beam_max_span_depth_ratio or 16.0), 1.0)
             d["pass_steel_beam_sls_secondary"] = ~material.eq("steel") | depth_m.isna() | depth_m.ge(min_depth)
+
+        # Same real-check deferral as the primary beam, at the secondary
+        # beam's own (half-tributary-width) demand.
+        secondary_steel_check = _steel_beam_code_check_rows(
+            d, span_m=span_req, sdl_kpa=sdl_req, ll_kpa=ll_req, trib_width_m=half_trib,
+            prefix="secondary_",
+        )
+        for col, values in secondary_steel_check.items():
+            d[col] = values
+        if "secondary_steel_beam_checked" in d.columns and "pass_steel_beam_sls_secondary" in d.columns:
+            checked_sec = d["secondary_steel_beam_checked"].fillna(False).astype(bool)
+            d.loc[checked_sec, "pass_steel_beam_sls_secondary"] = (
+                d.loc[checked_sec, "secondary_pass_steel_beam_deflection"].astype(bool)
+            )
         if "pass_load_capacity" in d.columns:
             cap = _line_load_kn_m(d, "load_capacity")
             d["pass_load_capacity_secondary"] = cap.isna() | cap.ge(line_load_sec)

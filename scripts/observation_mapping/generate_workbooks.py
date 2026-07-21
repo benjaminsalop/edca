@@ -153,6 +153,48 @@ def regenerate_warneford(src_path: Path, out_path: Path, expected: dict[tuple[st
     return rows
 
 
+def apply_targeted_aisc_fix_to_warneford(out_path: Path) -> list[dict]:
+    """Writes the two Warneford composite-secondary-beam cells that genuinely
+    changed after the 2026-07-21 AISC beam eligibility fix
+    (_steel_beam_code_check_rows, run_edca.py).
+
+    Unlike the other 30 cells verified by regenerate_warneford() above (which
+    were already correct against the FROZEN pre-fix raw_runs data), these two
+    specific cells reflect the pre-fix secondary beam selection
+    (uk_ub_533x165x66_1 @7.5m, uk_ub_610x178x82_1 @9.0m) and must be updated to
+    the real post-fix selection (uk_ub_457x152x52_1 @7.5m, uk_ub_533x165x75_1
+    @9.0m) confirmed in outputs/resync_20260721/targeted_aisc_fix/warneford_*/.
+    Per the instruction not to classify this fix as applied using pre-fix
+    frozen outputs: this writes the actual targeted post-fix values, sourced
+    and provenanced separately from the pre-fix verification above. Writes
+    the raw upstream data cell the workbook's own pre-existing formula chain
+    already reads from (same pattern as the UCSB BP2/BR2 fix), not the
+    formula itself -- the existing formulas recompute automatically.
+    """
+    # (sheet, cell) -> (new steel_volume_m3, provenance)
+    updates = {
+        ("summary_7_5", "BI33"): (237983.112 / 7850.0, "outputs/resync_20260721/targeted_aisc_fix/warneford_7.5/ (secondary_beam=uk_ub_457x152x52_1, post-AISC-fix)"),
+        ("summary_9_0", "BI24"): (425225.08 / 7850.0, "outputs/resync_20260721/targeted_aisc_fix/warneford_9.0/ (secondary_beam=uk_ub_533x165x75_1, post-AISC-fix)"),
+    }
+    wb = openpyxl.load_workbook(out_path, data_only=False)
+    rows = []
+    for (sheet, cell), (new_vol_m3, source) in updates.items():
+        ws = wb[sheet]
+        before = ws[cell].value
+        ws[cell] = new_vol_m3
+        rows.append({
+            "workbook": out_path.name, "worksheet": sheet, "destination_cell": cell,
+            "observation_id": f"{sheet}_{cell}_secondary_beam_steel_volume_post_aisc_fix",
+            "value_or_formula": str(new_vol_m3),
+            "raw_source_file": source, "raw_source_key": "secondary_beam_steel_mass_kg / 7850 kg/m3",
+            "conversion": "kg -> m3 (steel density 7850 kg/m3)", "scope_multiplier": "whole-building total (pre-existing formula divides by NUM_FLOORS=3)",
+            "generated_cached_value": f"was {before} (pre-AISC-fix); pre-existing T-column formula recomputes automatically",
+            "semantic_category": "post_aisc_fix_targeted_update",
+        })
+    wb.save(out_path)
+    return rows
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--structural-bom", required=True)
@@ -187,9 +229,9 @@ def main() -> None:
         ("6.6x9.0", 32): 57.070833715, ("6.6x9.0", 33): 1313.25204552, ("6.6x9.0", 34): 41.9921826455,
         ("6.6x9.0", 35): 190.57706666666274, ("6.6x9.0", 36): 154.8438666666591, ("6.6x9.0", 37): 29.0331151,
     }
-    rows += regenerate_warneford(
-        Path(args.warneford), out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx", warneford_expected,
-    )
+    warneford_out = out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx"
+    rows += regenerate_warneford(Path(args.warneford), warneford_out, warneford_expected)
+    rows += apply_targeted_aisc_fix_to_warneford(warneford_out)
 
     pd.DataFrame(rows).to_csv(out_dir.parent / "validation_workbook_cell_mapping.csv", index=False)
     print(f"Wrote 3 workbooks to {out_dir} and validation_workbook_cell_mapping.csv ({len(rows)} rows)")
