@@ -200,76 +200,76 @@ warneford_9.0,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Ste
 warneford_9.0,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",6062871.949038785,6062871.949038785,0.0,True
 warneford_9.0,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",5766202.133178785,5766202.133178785,0.0,True
 warneford_9.0,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",5719032.182878785,5719032.182878785,0.0,True
-ucsb,"CIP Flat Slab Floor, RC Columns",1562282.599971986,1562282.599971986,0.0,True
-ucsb,"CIP Flat Slab Floor, Steel Columns",1046231.7135170114,1046231.7135170113,1.1641532182693481e-10,True
-ucsb,"CIP Flat Slab Floor, Timber Columns",1043993.5678027412,1043993.5678027411,1.1641532182693481e-10,True
-ucsb,"CIP Drop-Panel Slab Floor, RC Columns",2164996.269875405,2164996.269875405,0.0,True
-ucsb,"CIP Drop-Panel Slab Floor, Steel Columns",1648945.3834204304,1648945.3834204304,0.0,True
-ucsb,"CIP Drop-Panel Slab Floor, Timber Columns",1646707.2377061602,1646707.2377061602,0.0,True
-ucsb,"CIP Joist Slab Floor, RC Primary Beams, RC Columns",6374668.609895453,6374668.609895453,0.0,True
-ucsb,"CIP Joist Slab Floor, RC Primary Beams, Steel Columns",5858617.723440478,5858617.723440478,0.0,True
-ucsb,"CIP Joist Slab Floor, RC Primary Beams, Timber Columns",5856379.577726208,5856379.577726208,0.0,True
-ucsb,"CIP Joist Slab Floor, Steel Primary Beams, Steel Columns",5279027.516536922,5279027.516536922,0.0,True
-ucsb,"CIP Joist Slab Floor, Timber Primary Beams, RC Columns",5677333.311327483,5677333.311327483,0.0,True
-ucsb,"CIP Joist Slab Floor, Timber Primary Beams, Steel Columns",5161282.424872507,5161282.424872507,0.0,True
-ucsb,"CIP Joist Slab Floor, Timber Primary Beams, Timber Columns",5159044.279158238,5159044.279158238,0.0,True
-ucsb,"CIP PT Flat Slab Floor, RC Columns",2100313.927626396,2100313.927626396,0.0,True
-ucsb,"CIP PT Flat Slab Floor, Steel Columns",1584263.0411714215,1584263.0411714215,0.0,True
-ucsb,"CIP PT Flat Slab Floor, RC Primary Beams, RC Columns",2591110.206510254,2591110.206510254,0.0,True
-ucsb,"CIP PT Flat Slab Floor, RC Primary Beams, Steel Columns",2075059.3200552792,2075059.320055279,2.3283064365386963e-10,True
-ucsb,"CIP PT Flat Slab Floor, Steel Primary Beams, Steel Columns",1495469.113151723,1495469.113151723,0.0,True
-ucsb,"CIP Solid Slab Floor, RC Primary Beams, RC Columns",2659687.69413251,2659687.69413251,0.0,True
-ucsb,"CIP Solid Slab Floor, RC Primary Beams, Steel Columns",2143636.8076775353,2143636.8076775353,0.0,True
-ucsb,"CIP Solid Slab Floor, RC Primary Beams, Timber Columns",2141398.6619632654,2141398.6619632654,0.0,True
-ucsb,"CIP Solid Slab Floor, Steel Primary Beams, Steel Columns",1564046.600773979,1564046.600773979,0.0,True
-ucsb,"CIP Solid Slab Floor, Timber Primary Beams, RC Columns",1962352.3955645403,1962352.3955645403,0.0,True
-ucsb,"CIP Solid Slab Floor, Timber Primary Beams, Steel Columns",1446301.5091095655,1446301.5091095655,0.0,True
-ucsb,"CIP Solid Slab Floor, Timber Primary Beams, Timber Columns",1444063.363395295,1444063.3633952953,-2.3283064365386963e-10,True
-ucsb,"CIP Waffle Slab Floor, RC Columns",2049151.8384142723,2049151.8384142723,0.0,True
-ucsb,"CIP Waffle Slab Floor, Steel Columns",1533100.9519592975,1533100.9519592975,0.0,True
-ucsb,"CIP Waffle Slab Floor, Timber Columns",1530862.806245027,1530862.8062450273,-2.3283064365386963e-10,True
-ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, RC Columns",2326430.8542728275,2326430.8542728275,0.0,True
-ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1810379.967817853,1810379.967817853,0.0,True
-ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1808141.8221035828,1808141.8221035828,0.0,True
-ucsb,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1072630.708799366,1072630.708799366,0.0,True
-ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",1420074.0849730552,1420074.0849730552,0.0,True
-ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",904023.1985180808,904023.1985180808,0.0,True
-ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",901785.0528038108,901785.0528038107,1.1641532182693481e-10,True
-ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, RC Columns",2319728.7629228905,2319728.7629228905,0.0,True
-ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1803677.8764679155,1803677.8764679155,0.0,True
-ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1801439.7307536453,1801439.7307536453,0.0,True
-ucsb,"Precast Double Tee Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1065928.617449429,1065928.6174494287,2.3283064365386963e-10,True
-ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",1413371.993623118,1413371.9936231181,-2.3283064365386963e-10,True
-ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",897321.1071681436,897321.1071681437,-1.1641532182693481e-10,True
-ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",895082.9614538734,895082.9614538735,-1.1641532182693481e-10,True
-ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, RC Columns",2738169.5499188583,2738169.5499188583,0.0,True
-ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",2222118.663463883,2222118.663463883,0.0,True
-ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",2219880.517749613,2219880.517749613,0.0,True
-ucsb,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1484369.404445397,1484369.404445397,0.0,True
-ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",1831812.7806190865,1831812.7806190865,0.0,True
-ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",1315761.8941641117,1315761.8941641117,0.0,True
-ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1313523.7484498415,1313523.7484498417,-2.3283064365386963e-10,True
-ucsb,"Timber CLT Floor, RC Primary Beams, RC Columns",1831134.080283629,1831134.080283629,0.0,True
-ucsb,"Timber CLT Floor, RC Primary Beams, Steel Columns",1315083.1938286545,1315083.1938286542,2.3283064365386963e-10,True
-ucsb,"Timber CLT Floor, RC Primary Beams, Timber Columns",1312845.0481143843,1312845.048114384,2.3283064365386963e-10,True
-ucsb,"Timber CLT Floor, Steel Primary Beams, Steel Columns",735492.986925098,735492.986925098,0.0,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, RC Columns",1133798.781715659,1133798.781715659,0.0,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, Steel Columns",617747.8952606843,617747.8952606843,0.0,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Columns",615509.7495464142,615509.7495464142,0.0,True
-ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, RC Columns",2219079.312835996,2219079.312835996,0.0,True
-ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1703028.4263810208,1703028.4263810208,0.0,True
-ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1701168.118061951,1701168.1180619507,2.3283064365386963e-10,True
-ucsb,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",807120.1152476033,807120.1152476033,0.0,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",1105022.932715003,1105022.9327150027,2.3283064365386963e-10,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",588972.0462600279,588972.0462600279,0.0,True
-ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",587111.7379409579,587111.7379409579,0.0,True
-ucsb,"Timber Floor, RC Primary Beams, RC Columns",1876122.8384256747,1876122.8384256747,0.0,True
-ucsb,"Timber Floor, RC Primary Beams, Steel Columns",1360071.9519707002,1360071.9519707,2.3283064365386963e-10,True
-ucsb,"Timber Floor, RC Primary Beams, Timber Columns",1357833.80625643,1357833.8062564298,2.3283064365386963e-10,True
-ucsb,"Timber Floor, Steel Primary Beams, Steel Columns",780481.7450671438,780481.7450671438,0.0,True
-ucsb,"Timber Floor, Timber Primary Beams, RC Columns",1178787.539857705,1178787.5398577047,2.3283064365386963e-10,True
-ucsb,"Timber Floor, Timber Primary Beams, Steel Columns",662736.65340273,662736.6534027301,-1.1641532182693481e-10,True
-ucsb,"Timber Floor, Timber Primary Beams, Timber Columns",660498.5076884599,660498.5076884599,0.0,True
+ucsb,"CIP Flat Slab Floor, RC Columns",1134243.534311234,1134243.5343112338,2.3283064365386963e-10,True
+ucsb,"CIP Flat Slab Floor, Steel Columns",1032307.5567398808,1032307.5567398808,0.0,True
+ucsb,"CIP Flat Slab Floor, Timber Columns",1031865.4538827412,1031865.453882741,1.1641532182693481e-10,True
+ucsb,"CIP Drop-Panel Slab Floor, RC Columns",1736957.204214653,1736957.2042146528,2.3283064365386963e-10,True
+ucsb,"CIP Drop-Panel Slab Floor, Steel Columns",1635021.2266433,1635021.2266433,0.0,True
+ucsb,"CIP Drop-Panel Slab Floor, Timber Columns",1634579.1237861605,1634579.1237861603,2.3283064365386963e-10,True
+ucsb,"CIP Joist Slab Floor, RC Primary Beams, RC Columns",5946629.5442347005,5946629.5442347005,0.0,True
+ucsb,"CIP Joist Slab Floor, RC Primary Beams, Steel Columns",5844693.566663348,5844693.566663348,0.0,True
+ucsb,"CIP Joist Slab Floor, RC Primary Beams, Timber Columns",5844251.463806208,5844251.463806208,0.0,True
+ucsb,"CIP Joist Slab Floor, Steel Primary Beams, Steel Columns",5265103.359759792,5265103.359759792,0.0,True
+ucsb,"CIP Joist Slab Floor, Timber Primary Beams, RC Columns",5249294.24566673,5249294.24566673,0.0,True
+ucsb,"CIP Joist Slab Floor, Timber Primary Beams, Steel Columns",5147358.268095378,5147358.268095378,0.0,True
+ucsb,"CIP Joist Slab Floor, Timber Primary Beams, Timber Columns",5146916.165238238,5146916.165238238,0.0,True
+ucsb,"CIP PT Flat Slab Floor, RC Columns",1672274.861965644,1672274.861965644,0.0,True
+ucsb,"CIP PT Flat Slab Floor, Steel Columns",1570338.884394291,1570338.884394291,0.0,True
+ucsb,"CIP PT Flat Slab Floor, RC Primary Beams, RC Columns",2163071.140849502,2163071.1408495023,-4.656612873077393e-10,True
+ucsb,"CIP PT Flat Slab Floor, RC Primary Beams, Steel Columns",2061135.1632781487,2061135.1632781485,2.3283064365386963e-10,True
+ucsb,"CIP PT Flat Slab Floor, Steel Primary Beams, Steel Columns",1481544.9563745926,1481544.9563745926,0.0,True
+ucsb,"CIP Solid Slab Floor, RC Primary Beams, RC Columns",2231648.628471758,2231648.6284717587,-4.656612873077393e-10,True
+ucsb,"CIP Solid Slab Floor, RC Primary Beams, Steel Columns",2129712.650900405,2129712.650900405,0.0,True
+ucsb,"CIP Solid Slab Floor, RC Primary Beams, Timber Columns",2129270.548043265,2129270.548043265,0.0,True
+ucsb,"CIP Solid Slab Floor, Steel Primary Beams, Steel Columns",1550122.4439968488,1550122.4439968488,0.0,True
+ucsb,"CIP Solid Slab Floor, Timber Primary Beams, RC Columns",1534313.3299037884,1534313.3299037884,0.0,True
+ucsb,"CIP Solid Slab Floor, Timber Primary Beams, Steel Columns",1432377.352332435,1432377.352332435,0.0,True
+ucsb,"CIP Solid Slab Floor, Timber Primary Beams, Timber Columns",1431935.2494752954,1431935.2494752954,0.0,True
+ucsb,"CIP Waffle Slab Floor, RC Columns",1621112.7727535204,1621112.7727535204,0.0,True
+ucsb,"CIP Waffle Slab Floor, Steel Columns",1519176.795182167,1519176.795182167,0.0,True
+ucsb,"CIP Waffle Slab Floor, Timber Columns",1518734.6923250274,1518734.6923250274,0.0,True
+ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, RC Columns",1898391.7886120756,1898391.7886120756,0.0,True
+ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1796455.8110407223,1796455.8110407225,-2.3283064365386963e-10,True
+ucsb,"Composite Deck Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1796013.7081835829,1796013.7081835829,0.0,True
+ucsb,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1058706.5520222357,1058706.5520222355,2.3283064365386963e-10,True
+ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",992035.0193123036,992035.0193123035,1.1641532182693481e-10,True
+ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",890099.0417409504,890099.0417409504,0.0,True
+ucsb,"Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",889656.9388838107,889656.9388838107,0.0,True
+ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, RC Columns",1891689.6972621384,1891689.6972621384,0.0,True
+ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1789753.719690785,1789753.719690785,0.0,True
+ucsb,"Precast Double Tee Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1789311.6168336454,1789311.6168336454,0.0,True
+ucsb,"Precast Double Tee Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1052004.4606722982,1052004.4606722982,0.0,True
+ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",985332.9279623664,985332.9279623664,0.0,True
+ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",883396.9503910132,883396.9503910133,-1.1641532182693481e-10,True
+ucsb,"Precast Double Tee Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",882954.8475338734,882954.8475338735,-1.1641532182693481e-10,True
+ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, RC Columns",2310130.484258106,2310130.484258106,0.0,True
+ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",2208194.5066867527,2208194.5066867527,0.0,True
+ucsb,"Precast Hollowcore Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",2207752.403829613,2207752.403829613,0.0,True
+ucsb,"Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",1470445.2476682663,1470445.2476682665,-2.3283064365386963e-10,True
+ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",1403773.714958334,1403773.714958334,0.0,True
+ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",1301837.7373869813,1301837.7373869813,0.0,True
+ucsb,"Precast Hollowcore Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",1301395.6345298416,1301395.6345298416,0.0,True
+ucsb,"Timber CLT Floor, RC Primary Beams, RC Columns",1403095.014622877,1403095.014622877,0.0,True
+ucsb,"Timber CLT Floor, RC Primary Beams, Steel Columns",1301159.037051524,1301159.0370515238,2.3283064365386963e-10,True
+ucsb,"Timber CLT Floor, RC Primary Beams, Timber Columns",1300716.934194384,1300716.934194384,0.0,True
+ucsb,"Timber CLT Floor, Steel Primary Beams, Steel Columns",721568.8301479676,721568.8301479676,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, RC Columns",705759.716054907,705759.716054907,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, Steel Columns",603823.738483554,603823.738483554,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Columns",603381.6356264142,603381.6356264142,0.0,True
+ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, RC Columns",1791040.2471752437,1791040.2471752437,0.0,True
+ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, Steel Columns",1689104.2696038904,1689104.2696038904,0.0,True
+ucsb,"Timber CLT Floor, RC Primary Beams, RC Secondary Beams, Timber Columns",1688736.8012939508,1688736.8012939508,0.0,True
+ucsb,"Timber CLT Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",793195.9584704728,793195.9584704728,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns",676983.8670542506,676983.8670542506,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns",575047.8894828976,575047.8894828976,0.0,True
+ucsb,"Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns",574680.4211729579,574680.4211729579,0.0,True
+ucsb,"Timber Floor, RC Primary Beams, RC Columns",1448083.7727649226,1448083.7727649226,0.0,True
+ucsb,"Timber Floor, RC Primary Beams, Steel Columns",1346147.7951935695,1346147.7951935695,0.0,True
+ucsb,"Timber Floor, RC Primary Beams, Timber Columns",1345705.6923364298,1345705.6923364298,0.0,True
+ucsb,"Timber Floor, Steel Primary Beams, Steel Columns",766557.5882900134,766557.5882900134,0.0,True
+ucsb,"Timber Floor, Timber Primary Beams, RC Columns",750748.4741969527,750748.4741969528,-1.1641532182693481e-10,True
+ucsb,"Timber Floor, Timber Primary Beams, Steel Columns",648812.4966255997,648812.4966255997,0.0,True
+ucsb,"Timber Floor, Timber Primary Beams, Timber Columns",648370.3937684599,648370.39376846,-1.1641532182693481e-10,True
 kumar,"CIP Flat Slab Floor, RC Columns",7563472.221776,7563472.221776,0.0,True
 kumar,"CIP Flat Slab Floor, Steel Columns",7016688.306,7016688.306,0.0,True
 kumar,"CIP Flat Slab Floor, Timber Columns",6887767.346,6887767.346,0.0,True

@@ -162,10 +162,23 @@ def main() -> None:
     num_floors = load_num_floors()
 
     assemblies: dict[str, pd.DataFrame] = {}
+    missing_manifests: dict[str, list[str]] = {}
     for manifest in matrix["manifest_run"].unique():
         path = candidate_root / manifest / "summary_assemblies_ranked_mass.csv"
         if path.exists():
             assemblies[manifest] = pd.read_csv(path, low_memory=False)
+        else:
+            obs_ids = matrix.loc[matrix["manifest_run"] == manifest, "obs_id"].astype(str).tolist()
+            missing_manifests[str(path)] = obs_ids
+
+    if missing_manifests:
+        lines = ["Required raw manifest file(s) are missing under --root "
+                 f"({candidate_root}). Every mapped observation must trace to a raw file that "
+                 "actually exists -- refusing to silently skip and continue.", ""]
+        for path_str, obs_ids in missing_manifests.items():
+            lines.append(f"  expected path: {path_str}")
+            lines.append(f"  affected obs_id(s): {', '.join(obs_ids)}")
+        raise FileNotFoundError("\n".join(lines))
 
     rules_lookup = {(r["case_study"], r["design_option"]): r for _, r in rules.iterrows()}
 

@@ -15,11 +15,18 @@ Two real defects blocking this were fixed on 2026-07-21:
      half-span) -- see test_pt_primary_beam_derived_span_eligibility.py.
 
 Both fixes are real and independently tested. The reason PT is STILL zero
-after both: outputs/resync_20260721/zeitz_pt/components/beam/candidates_beam.csv
-shows every non-timber primary beam candidate fails at the corrected ~17.9m
-governing beam span (span_too_short/moment_too_low) -- a genuine catalog
-capacity gap (no RC/steel/precast beam section in the catalog has adequate
-moment capacity for a ~18m parking-garage span), not a remaining logic bug.
+after both -- CORRECTED 2026-07-21 (3rd pass): the beam rejection at Zeitz's
+~17.9m span is NOT a genuine catalog capacity gap as originally concluded.
+Direct trace of components/beam/candidates_beam.csv shows 115 steel beam
+rows with pass_moment=True (genuinely adequate moment capacity) but
+pass_span=False -- the SAME AISC max_span catalog data-population defect
+confirmed for MKA Design B (see test_aisc_max_span_catalog_defect.py):
+max_span is populated as only ~5-8x each section's own depth, far below
+realistic span capacity, so every section shallower than ~2.2-3.6m is
+falsely rejected on a static span basis regardless of true capacity. This is
+a fixed_control_defect (catalog data), not an inherent structural-system
+limitation -- reclassified from unsupported_structural_system accordingly in
+validation_root_causes.csv.
 """
 from __future__ import annotations
 
@@ -34,12 +41,11 @@ ZEITZ_PT_SUMMARY = REPO_ROOT / "outputs/resync_20260721/zeitz_pt/summary_assembl
 
 @pytest.mark.xfail(
     reason=(
-        "Genuine catalog beam-capacity gap at Zeitz PT's corrected ~17.9m governing beam span "
-        "(see components/beam/candidates_beam.csv: every non-timber beam fails moment_too_low/"
-        "span_too_short). Floor-level PT eligibility is fixed and verified; the assembly still "
-        "cannot complete because no adequate primary beam exists in the catalog for this span. "
-        "Will XPASS (visibly, not silently) once new deep/strong beam catalog entries close "
-        "this gap in a future session."
+        "AISC max_span catalog data-population defect (same root cause as MKA Design B, see "
+        "test_aisc_max_span_catalog_defect.py) falsely rejects 115 steel beams with genuinely "
+        "adequate moment capacity at Zeitz PT's ~17.9m span on a static span basis. Floor-level PT "
+        "eligibility is fixed and verified; the assembly still cannot complete. Will XPASS once the "
+        "AISC max_span column is regenerated from a real per-section criterion."
     ),
     strict=True,
 )
