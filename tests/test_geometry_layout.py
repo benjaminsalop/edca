@@ -219,65 +219,84 @@ class TestF6EdgeConditions(unittest.TestCase):
 
 
 class TestCompositeDeckSecondaryBeam(unittest.TestCase):
-    """Regression: unknown composite-deck secondary spacing must not silently produce
-    zero secondary-beam mass in a feasible, code-verified assembly.
+    """Composite-deck secondary-beam spacing must resolve from max_span (the
+    deck's declared structural span capacity), the same fallback every other
+    deck-type floor system (steel, precast) already uses -- not from
+    secondary_beam_spacing_m, which stores deck trough pitch, not structural
+    spacing.
 
-    When _secondary_spacing_from_floor returns (None, "composite_deck_secondary_spacing_unchecked")
-    and secondary beams are required, _beam_layout_factors must return
-    secondary_spacing_status="DECK_SPAN_CAPACITY_UNAVAILABLE".
+    Regression guard: a prior defect made _secondary_spacing_from_floor return
+    (None, "composite_deck_secondary_spacing_unchecked") unconditionally for
+    composite deck, which made every composite-deck assembly requiring a
+    secondary beam permanently incomplete/ineligible (assembly_rejection_reason
+    "sec_beam:secondary_spacing_unverified") in every case study, since nearly
+    all composite-deck catalogue rows declare beam_requirements="secondary".
+    See SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA restoration notes / commit
+    4d8d5b97 for the full history.
     """
 
-    def _composite_row(self, span_m=8.0, floor_area=900.0):
+    def _composite_row(self, span_x_m=8.0, max_span=3.0, floor_area=900.0):
         return pd.Series({
-            "eval_span_x_m": span_m,
-            "eval_span_y_m": span_m,
-            "demand_span_m": span_m,
-            "demand_trib_width_m": span_m,
+            "eval_span_x_m": span_x_m,
+            "eval_span_y_m": max_span,
+            "demand_span_m": max_span,
+            "demand_trib_width_m": max_span,
             "demand_storeys": 1.0,
             "material_family": "composite",
             "floor_type": "composite_deck",
-            "max_span": span_m,
+            "max_span": max_span,
             "secondary_beam_spacing_m": 1.65,  # trough pitch — NOT structural spacing
             "secondary_beam_spacing_used_m": None,
             "unit": "metric",
             "unit_system": "metric",
         })
 
-    def test_composite_deck_secondary_required_gives_unavailable_status(self):
+    def test_composite_deck_secondary_required_resolves_from_max_span(self):
         row = self._composite_row()
         layout = _beam_layout_factors(
             row, total_gfa_m2=900.0,
             needs_primary=True, needs_secondary=True,
         )
-        self.assertEqual(
-            layout.get("secondary_spacing_status"), "DECK_SPAN_CAPACITY_UNAVAILABLE",
-            "Composite deck with needs_secondary=True must return DECK_SPAN_CAPACITY_UNAVAILABLE"
+        self.assertIsNone(
+            layout.get("secondary_spacing_status"),
+            "Composite deck must resolve a real spacing, not be flagged unavailable"
         )
+        self.assertEqual(layout["secondary_beam_spacing_source"], "max_span_structural")
+        self.assertEqual(layout["secondary_beam_spacing_m"], 3.0)
 
     def test_composite_deck_secondary_not_required_no_status(self):
-        # When no secondary beam is required, spacing unavailability is not an issue.
+        # When no secondary beam is required, spacing resolution is moot.
         row = self._composite_row()
         layout = _beam_layout_factors(
             row, total_gfa_m2=900.0,
             needs_primary=True, needs_secondary=False,
         )
-        self.assertIsNone(
-            layout.get("secondary_spacing_status"),
-            "No secondary beam required — should not set DECK_SPAN_CAPACITY_UNAVAILABLE"
-        )
+        self.assertIsNone(layout.get("secondary_spacing_status"))
 
-    def test_zero_secondary_factor_when_spacing_unavailable(self):
-        row = self._composite_row()
+    def test_nonzero_secondary_factor_when_deck_span_shorter_than_bay(self):
+        # bay span (8.0) exceeds the deck's own structural span capacity
+        # (max_span=3.0), so intermediate secondary beams are genuinely needed
+        # -- and must now be counted and costed, not silently zeroed/rejected.
+        row = self._composite_row(span_x_m=8.0, max_span=3.0)
         layout = _beam_layout_factors(
             row, total_gfa_m2=900.0,
             needs_primary=True, needs_secondary=True,
         )
-        # n_secondary=0 is the (wrong) value that gets stored — the status flag is
-        # what must prevent it silently entering carbon totals.
-        self.assertEqual(layout["n_secondary_beams"], 0)
-        self.assertEqual(layout["secondary_beam_layout_factor"], 0.0)
-        # Confirm the status is present so callers can reject this assembly.
-        self.assertIsNotNone(layout.get("secondary_spacing_status"))
+        self.assertGreater(layout["n_secondary_beams"], 0)
+        self.assertGreater(layout["secondary_beam_layout_factor"], 0.0)
+        self.assertIsNone(layout.get("secondary_spacing_status"))
+
+    def test_composite_deck_with_blank_material_family_still_resolves(self):
+        # Some manufacturer catalogue rows (e.g. SMD) leave material_family
+        # blank and rely on floor_type=="composite_deck" alone for detection.
+        row = self._composite_row()
+        row["material_family"] = ""
+        layout = _beam_layout_factors(
+            row, total_gfa_m2=900.0,
+            needs_primary=True, needs_secondary=True,
+        )
+        self.assertIsNone(layout.get("secondary_spacing_status"))
+        self.assertEqual(layout["secondary_beam_spacing_source"], "max_span_structural")
 
     def test_non_composite_floor_no_unavailable_status(self):
         # A concrete flat slab should not be flagged, even without secondary beams.
@@ -470,7 +489,12 @@ class TestA3SecondaryBeamGeometry(unittest.TestCase):
         composite = self._row(material="composite", floor_type="composite_deck", spacing=1.65)
         self.assertEqual(_beam_layout_factors(clt, 900.0, needs_primary=True, needs_secondary=True)["secondary_beam_spacing_source"], "secondary_beam_spacing_m")
         self.assertEqual(_beam_layout_factors(hollow, 900.0, needs_primary=True, needs_secondary=True)["secondary_beam_spacing_source"], "max_span_structural")
-        self.assertEqual(_beam_layout_factors(composite, 900.0, needs_primary=True, needs_secondary=True)["secondary_spacing_status"], "DECK_SPAN_CAPACITY_UNAVAILABLE")
+        # Composite deck's secondary_beam_spacing_m stores deck trough pitch, not
+        # structural spacing, so (like steel/precast) it is skipped in favour of
+        # max_span -- the same fallback hollowcore uses, not a rejection.
+        composite_layout = _beam_layout_factors(composite, 900.0, needs_primary=True, needs_secondary=True)
+        self.assertEqual(composite_layout["secondary_beam_spacing_source"], "max_span_structural")
+        self.assertIsNone(composite_layout["secondary_spacing_status"])
 
     def test_beamless_slabs_unaffected(self):
         layout = _beam_layout_factors(self._row(floor_type="flat_slab"), 900.0, needs_primary=False, needs_secondary=False)

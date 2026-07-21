@@ -1,5 +1,5 @@
 name: system_variants
-description: Auto-generated schema for system_variants on 2026-07-15T14:56:10.468698+00:00
+description: Auto-generated schema for system_variants on 2026-07-21T05:17:01.117590+00:00
 columns:
 - name: system_variant
   type: string

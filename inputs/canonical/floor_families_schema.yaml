@@ -1,5 +1,5 @@
 name: floor_families
-description: Auto-generated schema for floor_families on 2026-07-15T14:56:08.464578+00:00
+description: Auto-generated schema for floor_families on 2026-07-21T05:17:09.689095+00:00
 columns:
 - name: floor_family_id
   type: string

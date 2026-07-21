@@ -1,0 +1,115 @@
+#╔══════════════════════════════════════════════════════════════════════════════╗
+#║  EARLYSTRUCT CONTROL FILE                                                    ║
+#║  last modified: 2026-06-04; generated for validation case studies.                                                  ║
+#║                                                                              ║
+#║  Instructions: Replace the commented sample inputs with your own values.     ║
+#║                Do not change the keywords or anything inside the boxes.      ║
+#║                Fields marked (optional) may be left blank.                   ║
+#║                                                                              ║
+#║  Key Notes: CLI/Notebook SPANS overrides SPANS below. By default this file   ║
+#║             overrides CSVs unless USE_CSV is set to Y.                       ║
+#╚══════════════════════════════════════════════════════════════════════════════╝
+
+#╓──────────────────╖
+#║  MODE / SOURCES  ║
+#╙──────────────────╜
+USE_CSV: false                                            # (optional); true | false; if true, program.csv is used and all entries below ignored
+DATA_DIR: "inputs"                    # Path to directory containing CSV files
+
+#╓────────────────╖
+#║  PROJECT DATA  ║
+#╙────────────────╜
+
+PROJECT_NAME: MKA Design B - composite steel validation                       # 
+LOCATION: "validation case study; source geometry approximate"                             # 
+UNIT: imperial                                             # metric | imperial
+CODE_FAMILY: ASCE                                          # explicit: ASCE 7 loads, ACI 318 concrete, AISC steel (removes "Default" diagnostic label)
+# CHANGELOG 2026-07-03 (rev. 2026-07-04):
+#   Original entry had UNIT: imperial with area_per_floor: 3849, which the pipeline read
+#   as 3849 ft² (357.6 m²) — understating true GFA by ×10.4. The value 3849 was in m²,
+#   not ft², making the unit flag wrong.
+#   Interim fix (2026-07-03): changed to UNIT: metric, area: 3710. That fix corrected the
+#   geometry but unintentionally switched the pipeline to Eurocode/Office_EC loads because
+#   UNIT also controls occupancy matching. MKA is a US/ASCE-designed building.
+#   Final fix (2026-07-04): reverted to UNIT: imperial; all dimensional inputs converted to ft.
+#
+#   SOURCES:
+#   area_per_floor: derived from workbook (Structural_BoM_Validation_Comparison_Format_Final.xlsx,
+#     sheet MKA_CISC_Comparison), which states total GFA = 279,532 ft² over 7 floors.
+#     → 279,532 / 7 = 39,933.142857 ft²/floor (exact).
+#   FLOOR_TO_FLOOR_HEIGHT: ASSUMED MODELLING INPUT — value 3.7 m (12.139 ft) not confirmed
+#     in available source documentation. Carried forward from prior control file entry.
+#   SPANS / ONE_WAY spans: ASSUMED MODELLING INPUT — value 9.0 m (29.528 ft) not confirmed
+#     in available source documentation. Carried forward from prior control file entry.
+FLOOR_PLATE:
+  mode: area                                              # dims | area
+  area_per_floor: 39933.142857                            # ft²; source: 279,532 ft² total GFA / 7 floors (workbook MKA_CISC_Comparison)
+  length:
+  width:
+FLOOR_TO_FLOOR_HEIGHT: 12.139                             # ft; = 3.7 m converted; ASSUMED MODELLING INPUT (see changelog above)
+NUM_FLOORS: 7                                             # total number of floorplates in building (including roof)
+INCLUDE_LATERAL_SYSTEM: false                             # validation: compare gravity frame only (lateral catalog has no core_area_ratio scaling)
+IDEAL_COLUMN_SPACING:                                     # (optional);m or ft (used only if no SPANS information below) 
+DEPTH_LIMIT_ENABLED: false                                # (optional); true|false, assumed to be false if blank
+DEPTH_LIMIT:                                              # (optional); numeric; m or ft based on UNIT
+FIRE_RESISTANCE_PERIOD: 60                                # (optional); fire resistance period in minutes (30|60|90|120|180|240); default 60
+NOTES: "Paper-defined target: 3 in concrete slab on 3 in corrugated metal deck with steel beams and columns. Seven above-grade
+  floors; common MKA office geometry. All catalog rows are exported. If the exact family is absent, report catalog_gap rather
+  than substitute another typology."
+
+#╓─────────╖
+#║  SPANS  ║
+#╙─────────╜
+
+SPANS:                                                    # Defining the range of spans to consider
+  mode: list                                              # list | range
+  range:                                                   # ft; = 9.0 m converted; ASSUMED MODELLING INPUT (see changelog)
+  - 29.528
+  sweep: false                                            # (if mode=range) true|false; if true, we sweep through span values in 1m or 1ft increments
+  step: 0.5                                               # (optional); interpreted in UNIT (ft if imperial, m if metric)
+  edge_cantilever_max: 2                                  # (optional); max edge cantilever (m or ft)       
+
+# One way slab irregularity — (optional) – if omitted we just align major span with the longer plate dimension:
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN: 29.528                              # ft; = 9.0 m converted; ASSUMED MODELLING INPUT
+ONE_WAY_BEAM_MIN_SPAN: 29.528                             # ft; = 9.0 m converted; ASSUMED MODELLING INPUT
+ONE_WAY_ORIENTATION: LENGTHWISE                           # LENGTHWISE | WIDTHWISE
+
+COLUMNS_BY_FLOOR: true                                    # (optional); true|false; if true, columns are calculated separately for each floor based on the spans and floor plate dimensions; if false, columns are calculated based on the average axial load across the building and the longest span
+MOMENT_FRAME_COLUMNS: false                               # (optional); true sizes columns for gravity-frame beam end moments; false treats columns as braced/gravity columns with axial + eccentricity checks
+STEEL_BEAM_SLS_CHECKS: true                               # (optional); true applies a steel beam span/depth serviceability screen in addition to strength checks
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 18                       # (optional); smaller is more conservative for primary steel beam stiffness/depth
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 14             # (optional); smaller is more conservative for secondary steel beam stiffness/depth
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0            # (optional); primary beams usually have floor restraint/continuity unless explicitly disabled
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75         # (optional); secondary floor beams use reduced capacity unless restraint/composite action is explicit
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true                      # (optional); include factored steel beam self-weight in primary/secondary beam checks
+RC_BEAM_SPAN_DEPTH_CHECKS: true                           # (optional); true applies a practical RC beam span/depth screen alongside EC2 strength checks
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12                          # (optional); smaller is more conservative for primary RC beam depth
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12                # (optional); smaller is more conservative for secondary RC beam depth
+FIRE_RESISTANCE_MINIMA: true                              # (optional); true applies fire-resistance thickness minima using FIRE_RESISTANCE_PERIOD
+
+#╓───────────╖
+#║  PROGRAM  ║
+#╙───────────╜
+
+#These define which floors use which occupancy (from occupancies.csv).
+#If any PROGRAM entries are present (and USE_CSV != Y), program.csv is ignored.
+#Use any of the formats below (you may mix and match). If a PROGRAM line exists,
+#it takes precedence over PROGRAM_1/2/3 lines.
+
+FACTORED_LOADS: false   # true = export ULS/LRFD loads downstream; false = export characteristic loads
+
+# The program can be defined in any of the following ways:
+PROGRAM:                                                  # (optional) — dict mapping floor ranges to occupancy types. Floors not specified default to "office".
+- floors: [0, 6]
+  occupancy: office
+
+PROGRAM_DEFAULT: office
+
+#╓─────────────╖
+#║  REPORTING  ║
+#╙─────────────╜
+
+#   PER_SYSTEM -> one row per system_id (selected best variant)  [default]
+#   PER_ROW    -> one row per catalog row (every variant)
+RESULTS_SCOPE: PER_ROW

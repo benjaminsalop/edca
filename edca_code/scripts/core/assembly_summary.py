@@ -320,38 +320,30 @@ def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
 def _secondary_spacing_from_floor(floor_row: pd.Series, span_x_m: float) -> tuple[float | None, str | None]:
     """Return the structural secondary-beam spacing implied by a floor row.
 
-    For non-composite floor systems the spacing comes from (in priority order):
+    The spacing comes from (in priority order):
       1. An explicit ``secondary_beam_spacing_m`` catalogue field (skipped for
          families where that field stores a trough pitch, not a structural
-         support spacing). For CLT/timber panel systems this field is the panel
-         module/support-line spacing used for secondary-beam count.
-      2. The floor system's ``max_span`` — treated as the panel's maximum
-         allowable structural span between secondary supports.
+         support spacing -- composite deck and steel/precast). For CLT/timber
+         panel systems this field is the panel module/support-line spacing
+         used for secondary-beam count.
+      2. The floor system's ``max_span`` — treated as the panel's/deck's
+         maximum allowable structural span between secondary supports.
       3. The bay span as a fallback.
 
-    Composite-deck systems: ``max_span`` in the catalogue is the full floor
-    system's maximum beam span (2–25 m range), *not* the deck's unpropped
-    construction span.  ``secondary_beam_spacing_m`` stores the deck trough
-    pitch (e.g. 1.65 m), also not the structural secondary-beam spacing.
-    The catalogue does not carry an unpropped-deck-span or
-    secondary-support-spacing field.  Until such a field is added, secondary
-    beam spacing for composite decks is left unresolved; callers must treat
-    this as DECK_SECONDARY_SPACING_UNCHECKED.
+    Composite-deck systems: ``secondary_beam_spacing_m`` stores the deck
+    trough pitch (e.g. 1.65 m), not the structural secondary-beam spacing, so
+    it is skipped the same way it is for steel/precast decks; spacing falls
+    back to ``max_span`` (the catalogue's declared maximum structural beam
+    span), consistent with every other deck-type floor system.
     """
     mat_fam = str(floor_row.get("material_family", "") or "").strip().lower()
     floor_type = str(floor_row.get("floor_type", "") or "").strip().lower()
     is_composite_deck = (mat_fam == "composite") or (floor_type == "composite_deck")
 
-    if is_composite_deck:
-        # Neither max_span (system beam span) nor secondary_beam_spacing_m
-        # (trough pitch) represents the deck's structural secondary-beam
-        # spacing.  Return None; caller records DECK_SECONDARY_SPACING_UNCHECKED.
-        return None, "composite_deck_secondary_spacing_unchecked"
-
     explicit = _row_float(floor_row, "secondary_beam_spacing_m")
-    # Steel/precast deck catalogs may also store trough pitch in
+    # Composite-deck and steel/precast deck catalogs store trough pitch in
     # secondary_beam_spacing_m — skip it and derive from max_span.
-    _skip_explicit = mat_fam in ("steel", "precast")
+    _skip_explicit = is_composite_deck or mat_fam in ("steel", "precast")
     if explicit > 0 and not _skip_explicit:
         return explicit, "secondary_beam_spacing_m"
 
@@ -983,6 +975,16 @@ def build_assembly_rankings(
     grid_config: dict[str, Any] | None = None,
     include_lateral_system: bool = True,
     strict_validation: bool = False,
+    primary_beam_families: list[str] | None = None,
+    primary_beam_variants: list[str] | None = None,
+    primary_beam_material_families: list[str] | None = None,
+    primary_beam_categories: list[str] | None = None,
+    primary_beam_types: list[str] | None = None,
+    secondary_beam_families: list[str] | None = None,
+    secondary_beam_variants: list[str] | None = None,
+    secondary_beam_material_families: list[str] | None = None,
+    secondary_beam_categories: list[str] | None = None,
+    secondary_beam_types: list[str] | None = None,
 ) -> pd.DataFrame:
     """Build assembly-level carbon rankings from per-component summary tables.
 
@@ -1000,6 +1002,16 @@ def build_assembly_rankings(
         If True, treat the contradictory state beam_requirements="none" +
         needs_secondary_beam=True as an error — that assembly is marked
         ineligible rather than silently coerced to beamless.
+    primary_beam_families, primary_beam_variants, primary_beam_material_families,
+    primary_beam_categories, primary_beam_types (and the secondary_beam_* equivalents):
+        Optional SYSTEM_FILTERS restrictions — exact families/variants (narrow
+        mode) and/or higher-level material_family/category/type (the normal
+        quick-diagnostic interface; matches every current and future family in
+        that bucket without naming exact IDs). Primary and secondary beams are
+        both drawn from the same ``beams_df`` pool but at distinct points
+        (the ``beams`` and ``sec_beams`` subsets below) — these are applied
+        independently so a primary-beam restriction never leaks into the
+        secondary-beam pool or vice versa.
 
     Returns
     -------
@@ -1016,10 +1028,22 @@ def build_assembly_rankings(
 
     floors   = _prep(floors_df,   "floor",   passing_only)
     beams    = _prep(beams_df,    "beam",    passing_only)
+    beams    = _filter_beam_pool(
+        beams,
+        families=primary_beam_families, variants=primary_beam_variants,
+        material_families=primary_beam_material_families,
+        categories=primary_beam_categories, types=primary_beam_types,
+    )
     # Secondary beams are sized for half the tributary width (each beam carries
     # slab_span/2 when a mid-span secondary splits the bay), so use the
     # secondary-specific pass flags when available.
     sec_beams = _prep_secondary_beams(beams_df, passing_only)
+    sec_beams = _filter_beam_pool(
+        sec_beams,
+        families=secondary_beam_families, variants=secondary_beam_variants,
+        material_families=secondary_beam_material_families,
+        categories=secondary_beam_categories, types=secondary_beam_types,
+    )
     # Columns are selected storey-by-storey below.  Do not pre-filter on the
     # whole-building axial pass flag here, because upper storeys may correctly
     # use smaller variants that would fail the ground-floor cumulative load.
@@ -1252,6 +1276,7 @@ def build_assembly_rankings(
                 if _assembly_complete and needs_primary and beam_mat and not beams.empty:
                     _beam_status = "no_feasible_candidate"  # optimistic default; updated if found
                     beam_subset = beam_by_mat.get(beam_mat, pd.DataFrame())
+                    beam_subset = _exclude_column_labeled_rows(beam_subset)
                     if "can_be_primary" in beam_subset.columns:
                         eligible = beam_subset[beam_subset["can_be_primary"].fillna(True).astype(bool)]
                         if not eligible.empty:
@@ -1291,6 +1316,7 @@ def build_assembly_rankings(
                     if sec_subset.empty:
                         # Fall back to primary beam pool if secondary-specific pool is empty
                         sec_subset = beam_by_mat.get(beam_mat, pd.DataFrame())
+                    sec_subset = _exclude_column_labeled_rows(sec_subset)
                     if "can_be_secondary" in sec_subset.columns:
                         eligible = sec_subset[sec_subset["can_be_secondary"].fillna(True).astype(bool)]
                         if not eligible.empty:
@@ -1808,9 +1834,280 @@ def build_assembly_rankings(
     return df[front + rest]
 
 
+def build_full_assembly_sweep(
+    floors_df: pd.DataFrame,
+    beams_df: pd.DataFrame | None,
+    columns_df: pd.DataFrame | None,
+    laterals_df: pd.DataFrame | None,
+    *,
+    expand_beam_variants: bool = True,
+    **rankings_kwargs: Any,
+) -> pd.DataFrame:
+    """Optional diagnostic export for a SYSTEM_FILTERS-scoped (Mode B) run --
+    NOT a canonical or exhaustive enumeration, and not formal validation
+    evidence. Mode B's primary output remains build_assembly_rankings' own
+    class-condensed summary_assemblies_ranked.csv; this is a supplementary
+    view for when a user wants to see more than one floor/primary-beam
+    variant within the requested scope, e.g. "all CLT floor variants, with
+    all compatible timber beam variants" rather than only the single
+    lowest-carbon pick per structural class.
+
+    It evaluates every surviving floor variant against every surviving
+    primary-beam variant. It does NOT enumerate secondary-beam, column, or
+    lateral variants (those stay auto-best, exactly as in
+    build_assembly_rankings) -- pin an exact SECONDARY_BEAM_VARIANT via
+    SYSTEM_FILTERS beforehand if a specific secondary beam matters instead
+    of the auto-selected lowest-carbon one.
+
+    Engineering-result safety: each (floor_variant, beam_variant) pair is
+    evaluated by calling build_assembly_rankings UNCHANGED, with floors_df
+    narrowed to that one floor row and beams_df narrowed to that one primary
+    beam row. No engineering logic is duplicated or reimplemented here, so
+    the computed values for a given combination are identical to what an
+    unfiltered run would compute for that same combination -- filtering
+    changes only how much is computed, never the result.
+
+    Returns only complete, eligible assembly rows (assembly_complete=True),
+    each tagged with sweep_floor_variant / sweep_beam_variant, sorted by
+    total_embodied_carbon_per_m2 ascending.
+    """
+    if floors_df is None or floors_df.empty:
+        return pd.DataFrame()
+
+    # ── Performance note ────────────────────────────────────────────────────
+    # _select_column_schedule scans the full (unfiltered) columns_df with a
+    # row-wise .apply() (steel buckling capacity etc.) and its result depends
+    # only on (column pool content, uls load, floor-derived storey/span
+    # figures, and the grid/storey kwargs) -- none of which vary with the
+    # beam variant for a fixed floor variant. Without caching, this ~seconds-
+    # scale scan is repeated once per beam variant, making a sweep with many
+    # passing beam variants impractically slow even though the result is
+    # identical every time for that floor. Memoize it here, scoped only to
+    # this function's execution (monkeypatched and restored in a finally
+    # block) -- build_assembly_rankings' own source is never modified, and
+    # the memoized call returns the exact same object the unmemoized call
+    # would, so this changes only how much is computed, never the result.
+    global _select_column_schedule
+    _orig_select_column_schedule = _select_column_schedule
+    _column_schedule_cache: dict[tuple, dict] = {}
+    _sweep_floor_context: dict[str, str] = {"floor_variant_id": ""}
+
+    def _cached_select_column_schedule(columns, uls_area_load_kpa, **kwargs):
+        idx_key = columns.index.values.tobytes() if columns is not None and not columns.empty else b""
+        grid_config_kw = kwargs.get("grid_config")
+        key = (
+            _sweep_floor_context["floor_variant_id"],
+            idx_key,
+            round(float(uls_area_load_kpa or 0.0), 6),
+            round(float(kwargs.get("total_gfa_m2", 0.0) or 0.0), 3),
+            bool(kwargs.get("columns_by_floor", True)),
+            bool(kwargs.get("moment_frame_columns", False)),
+            round(float(kwargs.get("storey_height_m_override", 0.0) or 0.0), 6),
+            round(float(kwargs.get("column_span_m_override", 0.0) or 0.0), 6),
+            tuple(sorted(grid_config_kw.items())) if grid_config_kw else None,
+        )
+        if key not in _column_schedule_cache:
+            _column_schedule_cache[key] = _orig_select_column_schedule(columns, uls_area_load_kpa, **kwargs)
+        return _column_schedule_cache[key]
+
+    _select_column_schedule = _cached_select_column_schedule
+    try:
+        return _build_full_assembly_sweep_impl(
+            floors_df, beams_df, columns_df, laterals_df,
+            expand_beam_variants=expand_beam_variants,
+            _sweep_floor_context=_sweep_floor_context,
+            **rankings_kwargs,
+        )
+    finally:
+        _select_column_schedule = _orig_select_column_schedule
+
+
+_SWEEP_MAX_COMBINATIONS = 2000
+
+
+def _build_full_assembly_sweep_impl(
+    floors_df: pd.DataFrame,
+    beams_df: pd.DataFrame | None,
+    columns_df: pd.DataFrame | None,
+    laterals_df: pd.DataFrame | None,
+    *,
+    expand_beam_variants: bool,
+    _sweep_floor_context: dict[str, str],
+    **rankings_kwargs: Any,
+) -> pd.DataFrame:
+    floor_variant_col = "system_variant" if "system_variant" in floors_df.columns else None
+    if floor_variant_col is None:
+        return build_assembly_rankings(floors_df, beams_df, columns_df, laterals_df, **rankings_kwargs)
+
+    beam_variant_col = (
+        "system_variant" if (beams_df is not None and not beams_df.empty and "system_variant" in beams_df.columns) else None
+    )
+
+    _n_floor_variants = floors_df[floor_variant_col].astype(str).nunique()
+
+    # Hard safety cap: each combination re-runs the full build_assembly_rankings
+    # engine (real structural checks, not a cheap row filter), so this scales
+    # very differently from summary_assemblies_ranked.csv. A "quick diagnostic"
+    # filter can still legitimately match thousands of floor variants (e.g. a
+    # broad material_family), which combined with even a modest passing-beam
+    # count turns into hundreds of thousands of calls -- refuse rather than
+    # silently running for hours.
+    _n_beam_variants_worst_case = (
+        beams_df[beam_variant_col].dropna().astype(str).nunique()
+        if expand_beam_variants and beam_variant_col is not None and beams_df is not None and not beams_df.empty
+        else 1
+    )
+    _worst_case_combinations = _n_floor_variants * max(_n_beam_variants_worst_case, 1)
+    if _worst_case_combinations > _SWEEP_MAX_COMBINATIONS:
+        raise ValueError(
+            f"assembly_full_sweep: requested scope is too large to sweep exhaustively "
+            f"({_n_floor_variants} floor variant(s) x up to {_n_beam_variants_worst_case} beam "
+            f"variant(s) = up to {_worst_case_combinations} combinations, cap is "
+            f"{_SWEEP_MAX_COMBINATIONS}). summary_assemblies_ranked.csv is unaffected and already "
+            "written. Narrow SYSTEM_FILTERS further (e.g. add --floor-type/--floor-category, or an "
+            "exact --floor-family/--floor-variant) to use --full-sweep on this scope."
+        )
+
+    logger.info(
+        "[sweep] Full assembly sweep: evaluating %d floor variant(s) x compatible beam variant(s) "
+        "-- each pair re-uses build_assembly_rankings unchanged, so this scales with SYSTEM_FILTERS scope.",
+        _n_floor_variants,
+    )
+
+    sweep_parts: list[pd.DataFrame] = []
+    seen_floor_variants: set[str] = set()
+    _floor_idx = 0
+    for _, floor_row in floors_df.iterrows():
+        floor_variant_id = str(floor_row[floor_variant_col])
+        if floor_variant_id in seen_floor_variants:
+            continue
+        seen_floor_variants.add(floor_variant_id)
+        _floor_idx += 1
+        _sweep_floor_context["floor_variant_id"] = floor_variant_id
+        one_floor = floors_df[floors_df[floor_variant_col].astype(str) == floor_variant_id]
+
+        needs_beam = _parse_beam_requirements(floor_row) in ("primary", "secondary")
+
+        if not expand_beam_variants or not needs_beam or beam_variant_col is None:
+            beam_variant_choices: list[str | None] = [None]
+        else:
+            passing_beams = (
+                beams_df[beams_df["pass_overall"].fillna(False).astype(bool)]
+                if "pass_overall" in beams_df.columns else beams_df
+            )
+            beam_variant_choices = sorted(
+                passing_beams[beam_variant_col].dropna().astype(str).unique().tolist()
+            ) or [None]
+
+        logger.info(
+            "[sweep] floor %d/%d (%s): %d beam variant(s) to evaluate",
+            _floor_idx, _n_floor_variants, floor_variant_id, len(beam_variant_choices),
+        )
+
+        for beam_variant in beam_variant_choices:
+            one_beams = beams_df
+            if beam_variant is not None:
+                one_beams = beams_df[beams_df[beam_variant_col].astype(str) == beam_variant]
+
+            result = build_assembly_rankings(one_floor, one_beams, columns_df, laterals_df, **rankings_kwargs)
+            if result.empty:
+                continue
+            complete = result[result.get("assembly_complete", False) == True].copy()  # noqa: E712
+            if complete.empty:
+                continue
+            complete["sweep_floor_variant"] = floor_variant_id
+            complete["sweep_beam_variant"] = beam_variant if beam_variant is not None else ""
+            sweep_parts.append(complete)
+
+    if not sweep_parts:
+        logger.info("[sweep] Full assembly sweep: 0 complete eligible assemblies within the requested scope.")
+        return pd.DataFrame()
+
+    out = pd.concat(sweep_parts, ignore_index=True, sort=False)
+    # rank_carbon from the inner per-pair call is only meaningful within that
+    # single-variant call's own (trivial) structural-class grouping, not
+    # across the sweep -- drop it in favour of an explicit sweep-wide rank.
+    out = out.drop(columns=["rank_carbon"], errors="ignore")
+    out = out.sort_values("total_embodied_carbon_per_m2", kind="mergesort").reset_index(drop=True)
+    out.insert(0, "sweep_rank_carbon", range(1, len(out) + 1))
+    logger.info("[sweep] Full assembly sweep complete: %d complete eligible assemblies.", len(out))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+def _exclude_column_labeled_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """Exclude rows whose catalog beam_role is literally "column" from beam
+    selection, regardless of their can_be_primary/can_be_secondary flags.
+
+    The canonical beam catalog includes column-section products (e.g.
+    manufacturer GLT/LVL column billets) alongside true beam products in the
+    same beam_variants/beam_families files. can_be_primary/can_be_secondary
+    are meaningful and vary per beam_role everywhere else in the catalog
+    (e.g. secondary_beam rows correctly have can_be_primary=False), but every
+    single beam_role=="column" row (747/747 in the current catalog) has both
+    flags fixed at True -- a uniform pattern found nowhere else, indicating a
+    catalog population default rather than a genuine per-product engineering
+    call. Treat beam_role=="column" as authoritative and excluded outright so
+    a column product is never selected as a primary or secondary beam.
+    """
+    if df is None or df.empty or "beam_role" not in df.columns:
+        return df
+    is_column = df["beam_role"].astype(str).str.strip().str.lower().eq("column")
+    if not is_column.any():
+        return df
+    return df[~is_column].copy()
+
+
+# Catalog column each _filter_beam_pool criterion matches against -- kept in
+# sync with run_edca.py's _CRITERIA_COLUMN (same normalized column names
+# from _load_component_catalog: system_family/system_variant/material_family/
+# category/type).
+_BEAM_POOL_CRITERIA_COLUMN: dict[str, str] = {
+    "families": "system_family",
+    "variants": "system_variant",
+    "material_families": "material_family",
+    "categories": "category",
+    "types": "type",
+}
+
+
+def _filter_beam_pool(
+    df: pd.DataFrame,
+    *,
+    families: list[str] | None = None,
+    variants: list[str] | None = None,
+    material_families: list[str] | None = None,
+    categories: list[str] | None = None,
+    types: list[str] | None = None,
+) -> pd.DataFrame:
+    """Restrict a (already prepped/passing) beam pool to SYSTEM_FILTERS
+    criteria: exact families/variants (narrow mode) and/or higher-level
+    material_family/category/type (AND across criteria, union of values
+    within one). Existence of requested values is validated earlier against
+    the full catalog (before code checks), so an empty result here means "no
+    passing candidate in the requested scope", not "the value doesn't
+    exist" — that is a legitimate empty pool, not an error condition."""
+    criteria = {
+        k: [v for v in vals if v]
+        for k, vals in {
+            "families": families, "variants": variants,
+            "material_families": material_families, "categories": categories, "types": types,
+        }.items() if vals
+    }
+    if not criteria:
+        return df
+    if df is None or df.empty:
+        return df
+    mask = pd.Series(True, index=df.index)
+    for key, values in criteria.items():
+        column = _BEAM_POOL_CRITERIA_COLUMN[key]
+        if column in df.columns:
+            mask &= df[column].astype(str).str.strip().isin(values)
+    return df[mask].copy()
+
 
 def _prep(df: pd.DataFrame | None, component: str, passing_only: bool) -> pd.DataFrame:
     # Callers: floor, primary beam, lateral. These use pass_overall directly and

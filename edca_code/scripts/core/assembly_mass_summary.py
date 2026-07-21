@@ -7,6 +7,114 @@ import numpy as np
 import pandas as pd
 
 
+# Frozen public interface. Downstream workbooks reference
+# summary_assemblies_ranked_mass.csv by column name AND position. This list
+# is the single source of truth for that file's header -- exact names, exact
+# order, no additions/omissions/renames/reordering. Any new field belongs in
+# a separate diagnostics/extended-output file, never appended or interleaved
+# here. Do not reorder, "clean up", or regenerate this list from current
+# DataFrame column order; it must only ever be edited by hand against an
+# explicit, reviewed contract change.
+SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA: list[str] = [
+    "case_id", "assembly_id", "normalization_area_m2",
+    "rank", "rank_carbon", "structural_class",
+    "assembly_family", "floor_family", "floor_variant",
+    "beam_family", "beam_variant", "secondary_beam_family",
+    "secondary_beam_variant", "column_family", "column_variant",
+    "lateral_family", "lateral_variant", "requested_code",
+    "selected_code", "code_verified", "strict_validation",
+    "assembly_complete", "eligible_for_ranking", "assembly_rejection_reason",
+    "total_embodied_carbon_per_m2", "gfa_m2", "floor_component_status",
+    "floor_concrete_mass_kg", "floor_concrete_volume_m3", "floor_rebar_mass_kg",
+    "floor_rebar_volume_m3", "floor_screed_mass_kg", "floor_screed_volume_m3",
+    "floor_steel_mass_kg", "floor_steel_volume_m3", "floor_timber_mass_kg",
+    "floor_timber_volume_m3", "floor_pt_mass_kg", "floor_pt_volume_m3",
+    "primary_beam_component_status", "primary_beam_concrete_mass_kg", "primary_beam_concrete_volume_m3",
+    "primary_beam_rebar_mass_kg", "primary_beam_rebar_volume_m3", "primary_beam_screed_mass_kg",
+    "primary_beam_screed_volume_m3", "primary_beam_steel_mass_kg", "primary_beam_steel_volume_m3",
+    "primary_beam_timber_mass_kg", "primary_beam_timber_volume_m3", "primary_beam_pt_mass_kg",
+    "primary_beam_pt_volume_m3", "secondary_beam_component_status", "secondary_beam_concrete_mass_kg",
+    "secondary_beam_concrete_volume_m3", "secondary_beam_rebar_mass_kg", "secondary_beam_rebar_volume_m3",
+    "secondary_beam_screed_mass_kg", "secondary_beam_screed_volume_m3", "secondary_beam_steel_mass_kg",
+    "secondary_beam_steel_volume_m3", "secondary_beam_timber_mass_kg", "secondary_beam_timber_volume_m3",
+    "secondary_beam_pt_mass_kg", "secondary_beam_pt_volume_m3", "column_component_status",
+    "column_concrete_mass_kg", "column_concrete_volume_m3", "column_rebar_mass_kg",
+    "column_rebar_volume_m3", "column_screed_mass_kg", "column_screed_volume_m3",
+    "column_steel_mass_kg", "column_steel_volume_m3", "column_timber_mass_kg",
+    "column_timber_volume_m3", "column_pt_mass_kg", "column_pt_volume_m3",
+    "lateral_component_status", "lateral_concrete_mass_kg", "lateral_concrete_volume_m3",
+    "lateral_rebar_mass_kg", "lateral_rebar_volume_m3", "lateral_screed_mass_kg",
+    "lateral_screed_volume_m3", "lateral_steel_mass_kg", "lateral_steel_volume_m3",
+    "lateral_timber_mass_kg", "lateral_timber_volume_m3", "lateral_pt_mass_kg",
+    "lateral_pt_volume_m3", "concrete_mass_kg", "concrete_volume_m3",
+    "rebar_mass_kg", "rebar_volume_m3", "screed_mass_kg",
+    "screed_volume_m3", "steel_mass_kg", "steel_volume_m3",
+    "timber_mass_kg", "timber_volume_m3", "pt_mass_kg",
+    "pt_volume_m3", "total_material_mass_kg", "total_material_volume_m3",
+    "sec_beam_carbon_structural_steel_per_m2", "sec_beam_carbon_rebar_per_m2", "sec_beam_carbon_pt_per_m2",
+    "sec_beam_carbon_timber_per_m2", "sec_beam_carbon_screed_per_m2", "sec_beam_concrete_volume_per_m2",
+    "sec_beam_structural_steel_volume_per_m2", "sec_beam_rebar_volume_per_m2", "sec_beam_pt_volume_per_m2",
+    "sec_beam_timber_volume_per_m2", "sec_beam_screed_volume_per_m2", "sec_beam_structural_steel_mass_per_m2",
+    "sec_beam_rebar_mass_per_m2", "sec_beam_pt_mass_per_m2", "column_concrete_material_id",
+    "column_structural_steel_material_id", "column_rebar_material_id", "column_pt_material_id",
+    "column_timber_material_id", "column_screed_material_id", "column_carbon_concrete_per_m2",
+    "column_carbon_structural_steel_per_m2", "column_carbon_rebar_per_m2", "column_carbon_pt_per_m2",
+    "column_carbon_timber_per_m2", "column_carbon_screed_per_m2", "column_concrete_volume_per_m2",
+    "column_structural_steel_volume_per_m2", "column_rebar_volume_per_m2", "column_pt_volume_per_m2",
+    "column_timber_volume_per_m2", "column_screed_volume_per_m2", "column_structural_steel_mass_per_m2",
+    "column_rebar_mass_per_m2", "column_pt_mass_per_m2", "lateral_concrete_material_id",
+    "lateral_structural_steel_material_id", "lateral_rebar_material_id", "lateral_pt_material_id",
+    "lateral_timber_material_id", "lateral_screed_material_id", "lateral_carbon_concrete_per_m2",
+    "lateral_carbon_structural_steel_per_m2", "lateral_carbon_rebar_per_m2", "lateral_carbon_pt_per_m2",
+    "lateral_carbon_timber_per_m2", "lateral_carbon_screed_per_m2", "lateral_concrete_volume_per_m2",
+    "lateral_structural_steel_volume_per_m2", "lateral_rebar_volume_per_m2", "lateral_pt_volume_per_m2",
+    "lateral_timber_volume_per_m2", "lateral_screed_volume_per_m2", "lateral_structural_steel_mass_per_m2",
+    "lateral_rebar_mass_per_m2", "lateral_pt_mass_per_m2", "total_concrete_volume_per_m2",
+    "total_structural_steel_volume_per_m2", "total_rebar_volume_per_m2", "total_pt_volume_per_m2",
+    "total_timber_volume_per_m2", "total_screed_volume_per_m2", "total_structural_steel_mass_per_m2",
+    "total_rebar_mass_per_m2", "total_pt_mass_per_m2", "total_concrete_volume_m3",
+    "total_structural_steel_volume_m3", "total_rebar_volume_m3", "total_pt_volume_m3",
+    "total_timber_volume_m3", "total_screed_volume_m3", "total_structural_steel_mass_kg",
+    "total_rebar_mass_kg", "total_pt_mass_kg", "floor_concrete_mass_per_m2",
+    "floor_timber_mass_per_m2", "floor_screed_mass_per_m2", "beam_concrete_mass_per_m2",
+    "beam_timber_mass_per_m2", "beam_screed_mass_per_m2", "sec_beam_concrete_mass_per_m2",
+    "sec_beam_timber_mass_per_m2", "sec_beam_screed_mass_per_m2", "column_concrete_mass_per_m2",
+    "column_timber_mass_per_m2", "column_screed_mass_per_m2", "lateral_concrete_mass_per_m2",
+    "lateral_timber_mass_per_m2", "lateral_screed_mass_per_m2", "total_concrete_mass_per_m2",
+    "total_concrete_mass_kg", "total_timber_mass_per_m2", "total_timber_mass_kg",
+    "total_screed_mass_per_m2", "total_screed_mass_kg",
+]
+
+assert len(SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA) == len(set(SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA)), (
+    "SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA contains a duplicate column name"
+)
+
+
+def validate_ranked_mass_schema(actual_columns: list[str]) -> None:
+    """Raise if actual_columns does not exactly match the frozen contract.
+
+    Checked by name AND position -- a correct set of columns in the wrong
+    order is still a violation.
+    """
+    expected = SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA
+    actual = list(actual_columns)
+    if actual == expected:
+        return
+    missing = [c for c in expected if c not in actual]
+    extra = [c for c in actual if c not in expected]
+    misplaced = [
+        (i, expected[i], actual[i])
+        for i in range(min(len(expected), len(actual)))
+        if expected[i] != actual[i]
+    ]
+    raise RuntimeError(
+        "summary_assemblies_ranked_mass schema violation\n"
+        f"Missing: {missing}\n"
+        f"Extra: {extra}\n"
+        f"Misplaced: {misplaced[:20]}"
+    )
+
+
 MATERIAL_MAP: dict[str, str] = {
     "concrete": "concrete",
     "rebar": "rebar",
@@ -113,7 +221,7 @@ def build_assembly_mass_summary(
     Material mapping:
     - ``structural_steel`` source columns are reported as ``steel``.
     - ``rebar`` remains separate from ``steel`` to avoid double counting.
-    - ``pt`` is intentionally excluded from the five requested material totals.
+    - ``pt`` is reported as a material and included in the grand totals.
 
     Component mapping:
     - source ``beam`` columns are reported as ``primary_beam``.
@@ -160,6 +268,13 @@ def build_assembly_mass_summary(
 
     out["gfa_m2"] = area
 
+    # Insertion order here is irrelevant: the final column order is forced by
+    # the reindex to SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA below, which
+    # interleaves each status column immediately before its component's
+    # quantity block (the frozen public contract). Assigned via a dict first
+    # only so component_statuses can be looked up per component; do not
+    # infer output order from this loop.
+    component_statuses: dict[str, pd.Series] = {}
     for source_component, output_component in COMPONENT_MAP.items():
         status_col = STATUS_SOURCE[source_component]
         output_status_col = (
@@ -169,7 +284,9 @@ def build_assembly_mass_summary(
             if output_component == "secondary_beam"
             else f"{output_component}_component_status"
         )
-        out[output_status_col] = assemblies[status_col] if status_col in assemblies.columns else ""
+        component_statuses[output_status_col] = (
+            assemblies[status_col] if status_col in assemblies.columns else _blank_series(assemblies)
+        )
 
         for source_material, output_material in {**MATERIAL_MAP, "pt": "pt"}.items():
             for kind, suffix in (("mass", "kg"), ("volume", "m3")):
@@ -182,10 +299,6 @@ def build_assembly_mass_summary(
                 )
 
     complete = _bool_col(assemblies, "assembly_complete", default=True)
-    # "pt" is reported alongside the five requested material totals (its own
-    # component/total columns below) but is deliberately excluded from
-    # total_material_mass_kg/total_material_volume_m3 to preserve that
-    # five-material grand total unchanged for existing consumers.
     for output_material in list(MATERIAL_MAP.values()) + ["pt"]:
         mass_cols = [
             f"{component}_{output_material}_mass_kg"
@@ -200,11 +313,33 @@ def build_assembly_mass_summary(
         out[f"{output_material}_mass_kg"] = out[f"{output_material}_mass_kg"].where(complete, np.nan)
         out[f"{output_material}_volume_m3"] = out[f"{output_material}_volume_m3"].where(complete, np.nan)
 
-    mass_total_cols = [f"{material}_mass_kg" for material in MATERIAL_MAP.values()]
-    volume_total_cols = [f"{material}_volume_m3" for material in MATERIAL_MAP.values()]
+    all_materials = list(MATERIAL_MAP.values()) + ["pt"]
+    mass_total_cols = [f"{material}_mass_kg" for material in all_materials]
+    volume_total_cols = [f"{material}_volume_m3" for material in all_materials]
     out["total_material_mass_kg"] = out[mass_total_cols].sum(axis=1, min_count=1).where(complete, np.nan)
     out["total_material_volume_m3"] = out[volume_total_cols].sum(axis=1, min_count=1).where(complete, np.nan)
 
+    for status_col, values in component_statuses.items():
+        out[status_col] = values
+
+    # Passthrough fields required by the frozen public schema (per-m2 rates,
+    # carbon intensities, material IDs) that are computed upstream in
+    # assembly_summary.py and already present on `assemblies`, not derived
+    # here. Copied verbatim, no computation -- if a schema column is not on
+    # `assemblies` either, it is written as all-NaN rather than omitted
+    # (contract requirement: every column present even when entirely blank).
+    # Built as one concat rather than a column-at-a-time loop to avoid
+    # DataFrame fragmentation from ~95 individual inserts.
+    passthrough = {
+        col: (assemblies[col] if col in assemblies.columns else pd.Series(np.nan, index=out.index))
+        for col in SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA
+        if col not in out.columns
+    }
+    if passthrough:
+        out = pd.concat([out, pd.DataFrame(passthrough, index=out.index)], axis=1)
+
+    out = out.reindex(columns=SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA)
+    validate_ranked_mass_schema(list(out.columns))
     return out
 
 
@@ -215,11 +350,25 @@ def write_assembly_mass_summary(
     total_gfa_m2: float | None = None,
     case_id: str | None = None,
 ) -> pd.DataFrame:
+    # A bill of materials is only defined for a complete assembly.  Rejected
+    # diagnostic combinations remain available in summary_assemblies_ranked.csv
+    # with their rejection reasons; exporting them here produced partially blank
+    # BOM rows that could not truthfully be replaced with zero quantities.
+    complete = _bool_col(assemblies, "assembly_complete", default=True)
+    exportable = assemblies.loc[complete].copy()
     summary = build_assembly_mass_summary(
-        assemblies,
+        exportable,
         total_gfa_m2=total_gfa_m2,
         case_id=case_id,
     )
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(path, index=False)
+
+    # Read the header back from disk (not from the in-memory `summary`) so a
+    # writer-side dtype coercion, encoding issue, or an out-of-band edit to
+    # `path` between write and read cannot silently produce a header that
+    # doesn't match what was actually persisted.
+    on_disk_columns = list(pd.read_csv(path, nrows=0).columns)
+    validate_ranked_mass_schema(on_disk_columns)
+
     return summary

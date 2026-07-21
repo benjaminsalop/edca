@@ -292,7 +292,26 @@ class ControlFile:
         object.__setattr__(self, "program_default", str(raw.get("PROGRAM_DEFAULT", "office")))
         object.__setattr__(self, "program", parse_program(raw.get("PROGRAM", [])))
 
-        object.__setattr__(self, "results_scope", str(raw.get("RESULTS_SCOPE", "PER_SYSTEM")))
+        # RESULTS_SCOPE (PER_SYSTEM/PER_ROW) is DEPRECATED: it is recorded here for
+        # traceability/migration purposes only and has no effect on output. The
+        # actual, unconditional behavior (one row per structural_class, via
+        # `build_assembly_rankings`'s `groupby("structural_class").idxmin()` in
+        # assembly_summary.py) matches "PER_SYSTEM" semantics regardless of this
+        # setting. Confirmed 2026-07-21: no other code in the repository reads
+        # `.results_scope` to branch behavior. Do not rely on this field to change
+        # output granularity -- it will be removed in a future control-file schema
+        # version. Control files setting RESULTS_SCOPE: PER_ROW get a one-time
+        # warning below so this silent no-op is visible rather than assumed to work.
+        _results_scope_raw = raw.get("RESULTS_SCOPE")
+        object.__setattr__(self, "results_scope", str(_results_scope_raw) if _results_scope_raw is not None else "PER_SYSTEM")
+        if _results_scope_raw is not None and str(_results_scope_raw).strip().upper() != "PER_SYSTEM":
+            import logging as _logging_rs
+            _logging_rs.getLogger("parse").warning(
+                "[deprecated] RESULTS_SCOPE=%r has no effect -- output is always one row per "
+                "structural_class regardless of this setting (see ControlFile.results_scope docstring "
+                "in edca_code/scripts/core/parse.py). This field will be removed in a future schema version.",
+                _results_scope_raw,
+            )
         object.__setattr__(self, "notes", str(raw.get("NOTES", "")))
         object.__setattr__(self, "factored_loads", _coerce_bool(raw.get("FACTORED_LOADS"), default=True))
         object.__setattr__(self, "columns_by_floor", _coerce_bool(raw.get("COLUMNS_BY_FLOOR"), default=True))

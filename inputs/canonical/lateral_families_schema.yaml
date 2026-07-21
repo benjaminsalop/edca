@@ -1,5 +1,5 @@
 name: lateral_families
-description: Auto-generated schema for lateral_families on 2026-07-14T09:18:18.890241+00:00
+description: Auto-generated schema for lateral_families on 2026-07-21T05:17:10.868323+00:00
 columns:
 - name: lateral_family_id
   type: string

@@ -657,8 +657,20 @@ class TestAssemblyCompletenessComputed:
                 assert (beam_fail["eligible_for_ranking"] == False).all()
                 assert beam_fail["rank_carbon"].isna().all()
 
-    def test_composite_deck_unavailable_secondary_spacing_is_ineligible(self):
-        """Composite deck rows with unknown secondary spacing must not rank."""
+    def test_composite_deck_secondary_spacing_resolves_from_max_span_and_ranks(self):
+        """Composite deck rows must resolve secondary-beam spacing from
+        max_span (the same fallback steel/precast decks already use) and
+        rank normally -- not be permanently rejected.
+
+        Regression guard for a prior defect where composite deck's
+        secondary_beam_spacing_m (a catalogue deck trough pitch, not a
+        structural spacing) caused _secondary_spacing_from_floor to return
+        None unconditionally, which made every composite-deck assembly
+        requiring a secondary beam permanently incomplete/ineligible in
+        every case study (assembly_rejection_reason
+        "sec_beam:secondary_spacing_unverified"), since nearly every
+        composite-deck catalogue row declares beam_requirements="secondary".
+        """
         floors = _make_minimal_floors(
             system_variant="composite_deck",
             system_family="composite_deck",
@@ -678,19 +690,22 @@ class TestAssemblyCompletenessComputed:
         )
         assert not result.empty
         row = result.iloc[0]
-        assert row["secondary_spacing_status"] == "DECK_SPAN_CAPACITY_UNAVAILABLE"
-        assert row["assembly_complete"] == False
-        assert row["eligible_for_ranking"] == False
-        assert row["assembly_rejection_reason"] == "sec_beam:secondary_spacing_unverified"
-        assert row["sec_beam_component_status"] == "secondary_spacing_unverified"
-        assert pd.isna(row["rank_carbon"])
-        assert pd.isna(row["total_embodied_carbon_per_m2"])
+        assert row["secondary_spacing_status"] is None or pd.isna(row["secondary_spacing_status"])
+        assert row["secondary_beam_spacing_source"] == "max_span_structural"
+        assert row["assembly_complete"] == True
+        assert row["eligible_for_ranking"] == True
+        assert row["assembly_rejection_reason"] in ("", None) or pd.isna(row["assembly_rejection_reason"])
+        assert row["sec_beam_component_status"] == "selected"
+        assert not pd.isna(row["rank_carbon"])
+        assert not pd.isna(row["total_embodied_carbon_per_m2"])
         sec_qty_cols = [
             c for c in result.columns
             if c.startswith("sec_beam_") and (c.endswith("_mass_per_m2") or c.endswith("_volume_per_m2"))
         ]
         assert sec_qty_cols
-        assert row[sec_qty_cols].isna().all()
+        # At least the concrete/steel BOM columns for the selected secondary
+        # beam must be populated (not NaN) now that the assembly is complete.
+        assert row[sec_qty_cols].notna().any()
 
     def test_incomplete_assemblies_excluded_from_ranking(self):
         """When some combos are incomplete and some are complete, only complete ones get ranked."""

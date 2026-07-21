@@ -47,6 +47,21 @@ MANIFEST_TO_CONTROL_FILE = {
     "kumar": "control_file_kumar.yaml",
     "zeitz": "control_file_zeitz.yaml",
     "ucsb": "control_file_ucsb.yaml",
+    # 2026-07-21: each Zeitz reference option now has its own dedicated manifest
+    # (previously all 4 shared the single generic "zeitz" control file, which
+    # matched none of the 4 real buildings on span/floor-count/area -- see
+    # setup/control_files/control_file_zeitz.yaml's own NOTES field).
+    "zeitz_precast": "control_file_zeitz_precast.yaml",
+    "zeitz_cellular_steel": "control_file_zeitz_cellular_steel.yaml",
+    "zeitz_mass_timber": "control_file_zeitz_mass_timber.yaml",
+    "zeitz_pt": "control_file_zeitz_pt.yaml",
+    "hawkins_concrete": "control_file_hawkins_concrete.yaml",
+    "hawkins_steel": "control_file_hawkins_steel.yaml",
+    "hawkins_timber": "control_file_hawkins_timber.yaml",
+    "mka_A": "control_file_mka_A.yaml",
+    "mka_B": "control_file_mka_B.yaml",
+    "mka_C": "control_file_mka_C.yaml",
+    "mka_D": "control_file_mka_D.yaml",
 }
 
 # Boundary transformations already authoritatively documented in a prior session

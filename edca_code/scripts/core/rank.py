@@ -443,6 +443,7 @@ def rank_and_export_summary(
     material_col: _Optional_r[str] = None,
     material_map: _Optional_r[_Dict_r[str, _List_r[str]]] = None,
     logger: _Optional_r[Any] = None,
+    write_names: _Optional_r[set] = None,
 ) -> _Dict_r[str, pd.DataFrame]:
     """
     Produce summary tables:
@@ -509,6 +510,8 @@ def rank_and_export_summary(
         out_dir.mkdir(parents=True, exist_ok=True)
 
         def _write(name: str, df: pd.DataFrame) -> None:
+            if write_names is not None and name not in write_names:
+                return
             fp = out_dir / f"{file_prefix}_{name}.csv"
             try:
                 df_out = df.copy()

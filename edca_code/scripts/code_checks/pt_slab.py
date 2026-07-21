@@ -1,0 +1,228 @@
+"""
+Post-tensioned flat-slab load-balancing design check.
+
+Methodology: the T.Y. Lin load-balancing method, using the exact parameters
+already documented (but never re-run against actual project demand) in this
+project's own PT catalog rows -- see
+`inputs/source/presets/systems/floor_systems.csv`, `notes` column,
+`ec_pt_flatplate_*` family: "PT load-balancing per TR43/EC2: 80% of permanent
+load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape."
+
+  w_bal = f_bal * (w_self + w_sdl)          balanced fraction of permanent load (kPa)
+  e     = h - c_e                            tendon drape/eccentricity (m)
+  P_e   = w_bal * L^2 / (8 * e)              effective prestress force per m width (kN/m)
+  A_p   = P_e / f_pe                         required tendon area per m width (mm^2/m)
+  sigma_cp = P_e / (h * 1000)                average precompression stress (MPa)
+
+The load-balancing relation itself is code-family-agnostic structural
+mechanics (T.Y. Lin, "Load-Balancing Method for Design and Analysis of
+Prestressed Concrete Structures", ACI Journal, 1963) -- both the Eurocode
+(TR43-style) and ACI catalog families in this project's data cite the same
+underlying physics with different supplementary code checks. Only the
+supplementary minimum-bonded-reinforcement / minimum-average-prestress check
+differs by code family:
+  - EC:  EC2 9.2.1.1 minimum tension reinforcement (reused directly from
+         edca_code.scripts.code_checks.rc_beam._As_min).
+  - ACI: ACI 318-19 Table 8.6.2.3 minimum average effective prestress
+         (125 psi = 0.862 MPa) and a fixed 0.075% minimum bonded
+         reinforcement ratio in the tension zone over supports.
+
+Scope: applies only to cast-in-place `floor_type == "pt_slab"` catalog rows.
+Precast prestressed products (double-tee, hollowcore, etc.) that also carry
+a populated `pt_volume` field are a fixed, manufacturer-published strand
+pattern -- a different physical situation entirely -- and must not be routed
+through this check.
+
+No parameter here was fitted or tuned against any reference/validation
+observation; every default is taken directly from the catalog's own
+documented values (see the docstring above) or from a cited code minimum.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Any, Dict
+
+from edca_code.scripts.code_checks.rc_beam import _As_min
+
+logger = logging.getLogger(__name__)
+
+# ── Load-balancing defaults, taken directly from this project's own catalog
+#    documentation (not fitted or tuned here) ──────────────────────────────
+F_BAL_DEFAULT = 0.80            # fraction of permanent load balanced
+F_PE_MPA_DEFAULT = 1200.0       # effective prestress after losses (MPa)
+C_E_M_DEFAULT = 0.068           # drape/eccentricity allowance: e = h - c_e (m)
+SIGMA_CP_TARGET_MPA = 2.0       # target average precompression stress (MPa) -- soft design target
+SIGMA_CP_ACI_MIN_MPA = 0.862    # ACI 318-19 Table 8.6.2.3 minimum average effective prestress (125 psi)
+ACI_MIN_BONDED_RATIO = 0.00075  # ACI 318-19 Table 8.6.2.3 minimum bonded reinforcement ratio (tension zone at supports)
+
+
+@dataclass
+class PTSlabResult:
+    status: str = "OK"
+    error: str = ""
+    code_family: str = "EC"
+
+    # geometry / loads
+    h_m: float = 0.0
+    L_m: float = 0.0
+    e_m: float = 0.0
+    w_self_kpa: float = 0.0
+    w_sdl_kpa: float = 0.0
+    w_bal_kpa: float = 0.0
+
+    # load-balancing tendon sizing
+    P_e_kN_per_m: float = 0.0
+    A_p_mm2_per_m: float = 0.0
+    sigma_cp_MPa: float = 0.0
+    sigma_cp_target_MPa: float = 0.0
+    precompression_within_target: bool = True
+
+    # supplementary code-specific check
+    As_bonded_min_mm2: float = 0.0
+
+    # material quantities (per m-run of a 1m-wide design strip == per m2 of plan area)
+    pt_volume_m3_per_m: float = 0.0
+    bonded_rebar_volume_m3_per_m: float = 0.0
+
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+def check_pt_slab(
+    *,
+    h_m: float = 0.20,
+    L_m: float = 6.6,
+    w_self_kpa: float = 4.8,
+    w_sdl_kpa: float = 1.5,
+    code_family: str = "EC",
+    f_bal: float = F_BAL_DEFAULT,
+    f_pe_MPa: float = F_PE_MPA_DEFAULT,
+    c_e_m: float = C_E_M_DEFAULT,
+    f_ck_MPa: float = 30.0,
+    f_yk_MPa: float = 500.0,
+    c_nom_mm: float = 25.0,
+    phi_main_mm: float = 12.0,
+    log_messages: bool = True,
+) -> Dict[str, Any]:
+    """
+    Design check for a cast-in-place PT flat slab using the T.Y. Lin
+    load-balancing method, with the exact parameters already documented in
+    this project's own PT catalog rows.
+
+    Parameters
+    ----------
+    h_m : overall slab depth (m)
+    L_m : design span in the direction being checked (m)
+    w_self_kpa : slab self-weight (kPa == kN/m^2)
+    w_sdl_kpa : superimposed dead load (kPa)
+    code_family : "EC" or "ACI" -- selects the supplementary minimum-
+        reinforcement / minimum-prestress check only; the core
+        load-balancing physics is identical for both.
+    f_bal : fraction of permanent load balanced (catalog default 0.80)
+    f_pe_MPa : effective prestress after losses (catalog default 1200 MPa)
+    c_e_m : drape/eccentricity allowance, e = h - c_e (catalog default 0.068 m)
+
+    Returns
+    -------
+    dict with keys: success, status, error, h_m, L_m, e_m, w_bal_kpa,
+    P_e_kN_per_m, A_p_mm2_per_m, sigma_cp_MPa, sigma_cp_target_MPa,
+    precompression_within_target, As_bonded_min_mm2, pt_volume_m3_per_m,
+    bonded_rebar_volume_m3_per_m, ...full PTSlabResult fields.
+    """
+    res = PTSlabResult(
+        h_m=h_m, L_m=L_m, w_self_kpa=w_self_kpa, w_sdl_kpa=w_sdl_kpa,
+        code_family=str(code_family or "EC").strip().upper(),
+        sigma_cp_target_MPa=SIGMA_CP_TARGET_MPA,
+    )
+
+    try:
+        # ── 1. Drape / eccentricity ─────────────────────────────────────────
+        e_m = h_m - c_e_m
+        res.e_m = e_m
+        if e_m <= 0:
+            raise ValueError(f"Drape e={e_m*1000:.1f}mm <= 0; slab too thin for c_e={c_e_m*1000:.0f}mm allowance.")
+        if L_m <= 0:
+            raise ValueError(f"Span L={L_m}m <= 0.")
+
+        # ── 2. Balanced load and required effective prestress force ────────
+        w_bal = f_bal * (w_self_kpa + w_sdl_kpa)
+        P_e = w_bal * L_m ** 2 / (8.0 * e_m)
+        res.w_bal_kpa = w_bal
+        res.P_e_kN_per_m = P_e
+
+        # ── 3. Required tendon area (smeared, per m width) ──────────────────
+        if f_pe_MPa <= 0:
+            raise ValueError(f"f_pe={f_pe_MPa} MPa <= 0.")
+        A_p = P_e * 1000.0 / f_pe_MPa  # mm^2 per m width
+        res.A_p_mm2_per_m = A_p
+
+        # A 1m-wide-by-L-long design strip: tendon volume per unit plan area
+        # = (smeared area per m width) x 1 mm-per-mm length, i.e. the length
+        # dependence cancels (same b_m=1.0-strip convention already used for
+        # the two-way-slab rebar override in run_edca.py).
+        res.pt_volume_m3_per_m = A_p * 1e-6
+
+        # ── 4. Average precompression stress check (soft target, EC; hard
+        #      code minimum, ACI) ───────────────────────────────────────────
+        sigma_cp = P_e / (h_m * 1000.0)  # MPa
+        res.sigma_cp_MPa = sigma_cp
+
+        if res.code_family == "ACI":
+            res.precompression_within_target = sigma_cp >= SIGMA_CP_ACI_MIN_MPA
+            if log_messages and not res.precompression_within_target:
+                logger.warning(
+                    "[pt_slab] ACI 318-19 Table 8.6.2.3 minimum average effective "
+                    "prestress not met: sigma_cp=%.3f MPa < %.3f MPa minimum.",
+                    sigma_cp, SIGMA_CP_ACI_MIN_MPA,
+                )
+        else:
+            res.precompression_within_target = sigma_cp <= SIGMA_CP_TARGET_MPA
+            if log_messages and not res.precompression_within_target:
+                logger.warning(
+                    "[pt_slab] Average precompression sigma_cp=%.3f MPa exceeds the "
+                    "%.3f MPa TR43/EC2 design target.", sigma_cp, SIGMA_CP_TARGET_MPA,
+                )
+
+        # ── 5. Supplementary minimum bonded reinforcement ───────────────────
+        if res.code_family == "ACI":
+            # ACI 318-19 Table 8.6.2.3: fixed minimum bonded-reinforcement
+            # ratio in the tension zone at supports, over the gross section.
+            As_bonded_min = ACI_MIN_BONDED_RATIO * 1000.0 * (h_m * 1000.0)  # mm^2 per m width
+        else:
+            # EC2 9.2.1.1 minimum tension reinforcement (same formula
+            # check_rc_beam already applies to ordinary RC members).
+            d_m = h_m - (c_nom_mm + phi_main_mm / 2.0) / 1000.0
+            As_bonded_min = _As_min(1.0, max(d_m, 0.0), f_ck_MPa, f_yk_MPa) if d_m > 0 else 0.0
+
+        res.As_bonded_min_mm2 = As_bonded_min
+        res.bonded_rebar_volume_m3_per_m = As_bonded_min * 1e-6
+
+        res.status = "OK"
+
+    except Exception as exc:
+        res.status = "FAILED"
+        res.error = str(exc)
+        if log_messages:
+            logger.error("[pt_slab] check failed: %s", exc)
+
+    out = {
+        "success": res.status == "OK",
+        "status": res.status,
+        "error": res.error,
+        "code_family": res.code_family,
+        "h_m": res.h_m,
+        "L_m": res.L_m,
+        "e_m": res.e_m,
+        "w_self_kpa": res.w_self_kpa,
+        "w_sdl_kpa": res.w_sdl_kpa,
+        "w_bal_kpa": res.w_bal_kpa,
+        "P_e_kN_per_m": res.P_e_kN_per_m,
+        "A_p_mm2_per_m": res.A_p_mm2_per_m,
+        "sigma_cp_MPa": res.sigma_cp_MPa,
+        "sigma_cp_target_MPa": res.sigma_cp_target_MPa,
+        "precompression_within_target": res.precompression_within_target,
+        "As_bonded_min_mm2": res.As_bonded_min_mm2,
+        "pt_volume_m3_per_m": res.pt_volume_m3_per_m,
+        "bonded_rebar_volume_m3_per_m": res.bonded_rebar_volume_m3_per_m,
+    }
+    return out

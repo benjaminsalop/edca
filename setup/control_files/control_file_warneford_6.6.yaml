@@ -5,7 +5,7 @@
 USE_CSV: false
 DATA_DIR: "inputs"
 
-PROJECT_NAME: "Warneford Project Sample"
+PROJECT_NAME: "Warneford validation 6.6 m - all eligible variants"
 LOCATION: "1 Main St, Oxford"
 REGION: UK
 UNIT: metric
@@ -18,7 +18,8 @@ FLOOR_TO_FLOOR_HEIGHT: 3.1
 NUM_FLOORS: 3
 INCLUDE_LATERAL_SYSTEM: false
 DEPTH_LIMIT_ENABLED: false
-NOTES: "Warneford validation reference case; 3 structural levels; 5690 m²/floor; symmetric 6.6 m bay; Assembly_EC + Laboratory_EC occupancies; gravity system only."
+NOTES: "Warneford validation reference case; 3 structural levels; 5690 m²/floor; symmetric 6.6 m bay; Assembly_EC + Laboratory_EC
+  occupancies; gravity system only."
 
 SPANS:
   mode: list
@@ -36,18 +37,18 @@ FACTORED_LOADS: false
 
 LOAD_BASIS_BY_CATEGORY:
   cast_in_place: factored
-  composite:     factored
-  pt:            factored
-  precast:       unfactored
-  timber:        unfactored
-  other:         factored
+  composite: factored
+  pt: factored
+  precast: unfactored
+  timber: unfactored
+  other: factored
 
 PROGRAM:
-  - floors: [0, 1]
-    occupancy: Assembly_EC
-  - floors: [2]
-    occupancy: Laboratory_EC
+- floors: [0, 1]
+  occupancy: Assembly_EC
+- floors: [2]
+  occupancy: Laboratory_EC
 
 PROGRAM_DEFAULT: Assembly_EC
 
-RESULTS_SCOPE: PER_SYSTEM
+RESULTS_SCOPE: PER_ROW

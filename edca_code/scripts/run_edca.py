@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import logging
 import math
+import time as _time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -841,6 +842,273 @@ def run_codechecks_on_winners(
         return pd.DataFrame()
 
 
+# ---------------------------------------------------------------------------
+# Fast, family-filtered validation runs — SYSTEM_FILTERS resolution + application
+# ---------------------------------------------------------------------------
+
+_SYSTEM_FILTER_KEYS: Dict[str, str] = {
+    "floor_families": "FLOOR_FAMILIES",
+    "floor_variants": "FLOOR_VARIANTS",
+    "primary_beam_families": "PRIMARY_BEAM_FAMILIES",
+    "primary_beam_variants": "PRIMARY_BEAM_VARIANTS",
+    "secondary_beam_families": "SECONDARY_BEAM_FAMILIES",
+    "secondary_beam_variants": "SECONDARY_BEAM_VARIANTS",
+    "column_families": "COLUMN_FAMILIES",
+    "column_variants": "COLUMN_VARIANTS",
+    "lateral_families": "LATERAL_FAMILIES",
+    "lateral_variants": "LATERAL_VARIANTS",
+    # Higher-level, ID-free filters — the normal quick-diagnostic interface.
+    # These match the catalog's material_family/category/type columns, so
+    # they automatically cover every current and future family in that
+    # bucket rather than naming exact family IDs.
+    "floor_material_families": "FLOOR_MATERIAL_FAMILIES",
+    "floor_categories": "FLOOR_CATEGORIES",
+    "floor_types": "FLOOR_TYPES",
+    "primary_beam_material_families": "PRIMARY_BEAM_MATERIAL_FAMILIES",
+    "primary_beam_categories": "PRIMARY_BEAM_CATEGORIES",
+    "primary_beam_types": "PRIMARY_BEAM_TYPES",
+    "secondary_beam_material_families": "SECONDARY_BEAM_MATERIAL_FAMILIES",
+    "secondary_beam_categories": "SECONDARY_BEAM_CATEGORIES",
+    "secondary_beam_types": "SECONDARY_BEAM_TYPES",
+    "column_material_families": "COLUMN_MATERIAL_FAMILIES",
+    "column_categories": "COLUMN_CATEGORIES",
+    "column_types": "COLUMN_TYPES",
+    "lateral_material_families": "LATERAL_MATERIAL_FAMILIES",
+    "lateral_categories": "LATERAL_CATEGORIES",
+    "lateral_types": "LATERAL_TYPES",
+}
+
+# CLI dest names (argparse turns --floor-family into args.floor_family, a list
+# because action="append") mapped onto the same internal filter keys.
+_SYSTEM_FILTER_CLI_DEST: Dict[str, str] = {
+    "floor_families": "floor_family",
+    "floor_variants": "floor_variant",
+    "primary_beam_families": "primary_beam_family",
+    "primary_beam_variants": "primary_beam_variant",
+    "secondary_beam_families": "secondary_beam_family",
+    "secondary_beam_variants": "secondary_beam_variant",
+    "column_families": "column_family",
+    "column_variants": "column_variant",
+    "lateral_families": "lateral_family",
+    "lateral_variants": "lateral_variant",
+    "floor_material_families": "floor_material_family",
+    "floor_categories": "floor_category",
+    "floor_types": "floor_type",
+    "primary_beam_material_families": "primary_beam_material_family",
+    "primary_beam_categories": "primary_beam_category",
+    "primary_beam_types": "primary_beam_type",
+    "secondary_beam_material_families": "secondary_beam_material_family",
+    "secondary_beam_categories": "secondary_beam_category",
+    "secondary_beam_types": "secondary_beam_type",
+    "column_material_families": "column_material_family",
+    "column_categories": "column_category",
+    "column_types": "column_type",
+    "lateral_material_families": "lateral_material_family",
+    "lateral_categories": "lateral_category",
+    "lateral_types": "lateral_type",
+}
+
+
+def _resolve_system_filters(cf: Any, args: argparse.Namespace) -> Dict[str, List[str]]:
+    """Merge SYSTEM_FILTERS from the control-file YAML with CLI overrides.
+
+    CLI options override the corresponding YAML list entirely (per key), they
+    do not merge with it — an operator passing --floor-family on the command
+    line means exactly those families, not YAML's plus the CLI's.
+    Empty/omitted lists mean "no restriction" for that key.
+    """
+    raw_block = (getattr(cf, "_raw", {}) or {}).get("SYSTEM_FILTERS", {}) or {}
+    resolved: Dict[str, List[str]] = {}
+    for key, yaml_key in _SYSTEM_FILTER_KEYS.items():
+        cli_values = [str(v).strip() for v in (getattr(args, _SYSTEM_FILTER_CLI_DEST[key], None) or []) if str(v).strip()]
+        if cli_values:
+            resolved[key] = cli_values
+            continue
+        yaml_values = raw_block.get(yaml_key) or []
+        resolved[key] = [str(v).strip() for v in yaml_values if str(v).strip()]
+    return resolved
+
+
+# Catalog column each criteria-dict key matches against. "families"/
+# "variants" are the exact-ID narrow mode; the rest are the higher-level,
+# ID-free quick-diagnostic fields — every component catalog carries all five
+# under these same normalized names after _load_component_catalog.
+_CRITERIA_COLUMN: Dict[str, str] = {
+    "families": "system_family",
+    "variants": "system_variant",
+    "material_families": "material_family",
+    "categories": "category",
+    "types": "type",
+}
+
+
+def build_criteria(resolved_filters: Dict[str, List[str]], prefix: str) -> Dict[str, List[str]]:
+    """Pull the (families, variants, material_families, categories, types)
+    criteria for one component/role out of the flat resolved-filters dict,
+    e.g. prefix="primary_beam" reads primary_beam_families,
+    primary_beam_material_families, etc. Empty criteria are omitted."""
+    criteria: Dict[str, List[str]] = {}
+    for suffix in _CRITERIA_COLUMN:
+        values = resolved_filters.get(f"{prefix}_{suffix}") or []
+        if values:
+            criteria[suffix] = values
+    return criteria
+
+
+def _validate_criteria_exist(catalog: pd.DataFrame, criteria: Dict[str, List[str]], *, role: str) -> None:
+    """Raise ConfigurationError if any requested value (family, variant,
+    material_family, category, or type) matches zero catalog rows. Checked
+    against the full (unfiltered, pre-code-check) catalog so a value that
+    merely fails code checks for this project is never confused with a value
+    that does not exist at all."""
+    if not criteria:
+        return
+    if catalog.empty:
+        raise ConfigurationError(
+            f"SYSTEM_FILTERS: cannot apply {role} filter — catalog is empty before filtering."
+        )
+    for key, values in criteria.items():
+        column = _CRITERIA_COLUMN[key]
+        if column not in catalog.columns:
+            raise ConfigurationError(
+                f"SYSTEM_FILTERS: cannot filter {role} by {key} — catalog has no '{column}' column."
+            )
+        present = set(catalog[column].astype(str).str.strip())
+        missing = sorted(set(values) - present)
+        if missing:
+            raise ConfigurationError(
+                f"SYSTEM_FILTERS: requested {role} {key} not found in catalog: {missing}"
+            )
+
+
+def _criteria_mask(catalog: pd.DataFrame, criteria: Dict[str, List[str]]) -> Optional[pd.Series]:
+    """AND-mask across every criteria key present (union of values within a
+    key, e.g. multiple material_families); None means "unrestricted"."""
+    if not criteria:
+        return None
+    mask = pd.Series(True, index=catalog.index)
+    for key, values in criteria.items():
+        column = _CRITERIA_COLUMN[key]
+        mask &= catalog[column].astype(str).str.strip().isin(values)
+    return mask
+
+
+def _log_surviving_ids(catalog: pd.DataFrame, *, role: str, logger: logging.Logger, cap: int = 200) -> None:
+    """Print the actual variant IDs that survive filtering (not just family
+    names) — these are the exact ids that flow into candidate generation."""
+    ids = sorted(catalog["system_variant"].astype(str).str.strip().unique().tolist()) if "system_variant" in catalog.columns else []
+    shown = ids[:cap]
+    suffix = f" ... (+{len(ids) - cap} more)" if len(ids) > cap else ""
+    logger.info("[filter] %s IDs (%d):\n  %s%s", role, len(ids), "\n  ".join(shown), suffix)
+
+
+def _raise_if_empty_after_filter(filtered: pd.DataFrame, criteria: Dict[str, List[str]], *, role: str) -> None:
+    """Abort if applying the filter left 0 rows, even when every requested
+    value individually exists in the catalog (e.g. a requested family and a
+    requested variant that belong to different rows, or a material_family
+    and a floor_type that never co-occur). This must never be downgraded to
+    a warning: a silently empty pool for one role (e.g. primary beam) lets
+    candidate generation quietly fall through to an entirely different,
+    unrestricted typology instead of failing loudly."""
+    if not criteria:
+        return
+    if filtered.empty:
+        described = ", ".join(f"{k}={v}" for k, v in criteria.items())
+        raise ConfigurationError(
+            f"SYSTEM_FILTERS: requested {role} filter ({described}) matched 0 rows once "
+            "combined, even though each requested value exists individually in the "
+            "catalog. Refusing to silently substitute a different system — fix the "
+            "SYSTEM_FILTERS/CLI request."
+        )
+
+
+def _apply_family_variant_filter(
+    catalog: pd.DataFrame,
+    *,
+    families: List[str] | None = None,
+    variants: List[str] | None = None,
+    material_families: List[str] | None = None,
+    categories: List[str] | None = None,
+    types: List[str] | None = None,
+    role: str,
+    logger: logging.Logger,
+) -> pd.DataFrame:
+    """Restrict a component catalog to the given criteria (AND across
+    families/variants/material_families/categories/types; union of values
+    within each). Higher-level material_family/category/type filters match
+    all current and future families in that bucket -- they never require an
+    exact family ID.
+
+    Raises ConfigurationError if any requested value matches zero rows in
+    the catalog, or if the combination matches zero rows once combined —
+    filters must never silently fall back to a different system.
+    """
+    criteria = {
+        k: v for k, v in {
+            "families": families, "variants": variants,
+            "material_families": material_families, "categories": categories, "types": types,
+        }.items() if v
+    }
+    if not criteria:
+        return catalog
+    _validate_criteria_exist(catalog, criteria, role=role)
+    mask = _criteria_mask(catalog, criteria)
+    filtered = catalog[mask].copy()
+    _raise_if_empty_after_filter(filtered, criteria, role=role)
+    logger.info(
+        "[filter] %s: %d rows -> %d rows after SYSTEM_FILTERS (%s)",
+        role, len(catalog), len(filtered), ", ".join(f"{k}={v}" for k, v in criteria.items()),
+    )
+    _log_surviving_ids(filtered, role=role, logger=logger)
+    return filtered
+
+
+def _narrow_beam_catalog_for_roles(
+    catalog: pd.DataFrame,
+    *,
+    primary_criteria: Dict[str, List[str]],
+    secondary_criteria: Dict[str, List[str]],
+    logger: logging.Logger,
+) -> pd.DataFrame:
+    """Early speed optimization for the shared beam catalog.
+
+    Primary and secondary beams are selected from the same catalog at
+    different points (build_assembly_rankings), so this may only narrow the
+    catalog to rows usable by AT LEAST ONE role. If either role is
+    unrestricted, that role can use any row, so the union is the whole
+    catalog and no narrowing is possible here — the actual per-role
+    distinction is enforced later in build_assembly_rankings.
+    """
+    _validate_criteria_exist(catalog, primary_criteria, role="primary beam")
+    _validate_criteria_exist(catalog, secondary_criteria, role="secondary beam")
+
+    primary_mask = _criteria_mask(catalog, primary_criteria)
+    secondary_mask = _criteria_mask(catalog, secondary_criteria)
+
+    # Validate each restricted role independently, BEFORE taking the union —
+    # a union can be non-empty even when one role's own criteria combination
+    # matches 0 rows (e.g. secondary has matches, primary doesn't), which
+    # would otherwise hide that the primary-beam request is unsatisfiable
+    # and let candidate generation quietly fall through to a beamless
+    # typology for every primary-beam-requiring floor.
+    if primary_mask is not None and not primary_mask.any():
+        _raise_if_empty_after_filter(catalog[primary_mask], primary_criteria, role="primary beam")
+    if secondary_mask is not None and not secondary_mask.any():
+        _raise_if_empty_after_filter(catalog[secondary_mask], secondary_criteria, role="secondary beam")
+
+    if primary_mask is None or secondary_mask is None:
+        return catalog
+
+    combined = primary_mask | secondary_mask
+    filtered = catalog[combined].copy()
+    logger.info(
+        "[filter] beam: %d rows -> %d rows after SYSTEM_FILTERS (primary+secondary union)",
+        len(catalog), len(filtered),
+    )
+    _log_surviving_ids(filtered, role="beam (primary+secondary union)", logger=logger)
+    return filtered
+
+
 COMPONENT_TABLES: Dict[str, Dict[str, str]] = {
     "floor": {
         "variant_file": "floor_variants",
@@ -1493,6 +1761,73 @@ def _component_pass_flags(
     if "needs_secondary_beam" not in d.columns:
         d["needs_secondary_beam"] = False
 
+    # ── flat-plate span-gate rescue via genuine code check ────────────────
+    # `aci_cip_flatplate_*` / `ec_cip_flatplate_*` catalog rows carry a
+    # single static `max_span` bracket per depth, baked in for one specific
+    # reference bay. That static number can be MORE conservative than the
+    # code-agnostic span/depth serviceability screen this codebase already
+    # trusts elsewhere (`aci_min_flat_plate_thickness_m` /
+    # `ec2_min_flat_plate_thickness_m`, reused by the thinning-only override
+    # in `_evaluate_component_carbon` below) -- e.g. `ec_cip_flatplate_300`
+    # (300mm) is tagged max_span=8.0m, but EC2 7.4.2's own l/d~=31.2 screen
+    # allows a 300mm flat plate up to ln/31.2<=0.3 => ln<=9.36m, comfortably
+    # covering a 9.0m demand span. Rather than reject such a row on static
+    # metadata alone, re-run it through the SAME genuine design check (no
+    # new methodology invented) at the row's own catalog depth and the
+    # full demand span+load; only rows that a real calculation confirms
+    # adequate (serviceability screen AND punching shear) are rescued --
+    # this does not bypass the check, it is the check.
+    if (
+        component == "floor"
+        and "floor_type" in d.columns
+        and span_req > 0
+        and "pass_span" in d.columns
+    ):
+        _is_flat_plate = d["floor_type"].fillna("").astype(str).str.strip().str.lower().eq("flat_slab")
+        _needs_rescue = _is_flat_plate & ~d["pass_span"].fillna(False).astype(bool)
+        if _needs_rescue.any():
+            from edca_code.scripts.code_checks.aci_flatplate import (
+                check_aci_flat_plate_ddm, aci_min_flat_plate_thickness_m,
+            )
+            from edca_code.scripts.code_checks.ec2_flatplate import (
+                check_ec2_flat_plate, ec2_min_flat_plate_thickness_m,
+            )
+            _c_default_m = 0.4572  # 18in representative gravity column, same default used downstream
+            _br_lower_rescue = (
+                d["beam_requirements"].fillna("").str.strip().str.lower()
+                if "beam_requirements" in d.columns else pd.Series("", index=d.index)
+            )
+            for _idx in d.index[_needs_rescue]:
+                _row = d.loc[_idx]
+                try:
+                    _h_cat_m = _rc_section_dim_to_m(_row.get("slab_depth", _row.get("overall_depth")), _row)
+                    if not _h_cat_m or float(_h_cat_m) <= 0:
+                        continue
+                    _req_span_m = beam_span_m if (beam_span_m > span_req and _br_lower_rescue.get(_idx, "") == "none") else span_req
+                    _l2_m = trib_width_m if trib_width_m > 0 else _req_span_m
+                    _unit_str = str(_row.get("unit", "") or "").strip().lower()
+                    _fp_is_imperial = _unit_str in ("imperial", "ft")
+                    _ln_m = max(_req_span_m - _c_default_m, 0.65 * _req_span_m)
+                    _check_fn = check_aci_flat_plate_ddm if _fp_is_imperial else check_ec2_flat_plate
+                    _min_thickness_fn = aci_min_flat_plate_thickness_m if _fp_is_imperial else ec2_min_flat_plate_thickness_m
+                    _h_min_m = _min_thickness_fn(_ln_m)
+                    if float(_h_cat_m) + 1e-6 < _h_min_m:
+                        continue  # catalog depth genuinely too thin for this span -- not a metadata artifact
+                    _w_self = float(_h_cat_m) * _CONCRETE_UNIT_WEIGHT_KN_M3
+                    _fp_out = _check_fn(
+                        h_m=float(_h_cat_m), l1_m=_req_span_m, l2_m=_l2_m,
+                        c1_m=_c_default_m, c2_m=_c_default_m,
+                        g_k_kPa=_w_self + sdl_req, q_k_kPa=ll_req,
+                        log_messages=False,
+                    )
+                    if _fp_out.get("success") and _fp_out.get("punching_pass"):
+                        d.loc[_idx, "pass_span"] = True
+                        if "diag_span_rescued_by_code_check" not in d.columns:
+                            d["diag_span_rescued_by_code_check"] = False
+                        d.loc[_idx, "diag_span_rescued_by_code_check"] = True
+                except Exception:
+                    continue  # leave pass_span as-is (still failing) on any check error
+
     # ── floor: total load capacity (SDL + LL combined) ────────────────────
     # The catalog sdl/ll fields are the design loads under which max_span was
     # derived (i.e. span-table parameters), not independent capacity limits.
@@ -1968,6 +2303,13 @@ def _evaluate_component_carbon(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     from edca_code.scripts.code_checks.rc_beam   import check_rc_beam
     from edca_code.scripts.code_checks.rc_column import check_rc_column
+    from edca_code.scripts.code_checks.pt_slab   import check_pt_slab
+    from edca_code.scripts.code_checks.aci_flatplate import (
+        check_aci_flat_plate_ddm, aci_min_flat_plate_thickness_m,
+    )
+    from edca_code.scripts.code_checks.ec2_flatplate import (
+        check_ec2_flat_plate, ec2_min_flat_plate_thickness_m,
+    )
 
     _sdl      = float((required_loads or {}).get("max_sdl",           0.0) or 0.0)
     _ll       = float((required_loads or {}).get("max_ll",            0.0) or 0.0)
@@ -1976,13 +2318,30 @@ def _evaluate_component_carbon(
     _bay_area = span_x_m * span_y_m
 
     def _get_material_props(mat_conc_id: str, mat_rebar_id: str):
+        # materials_df stores concrete_f_ck/steel_fy in whatever unit the
+        # source catalog used them in -- imperial-tagged rows are PSI for
+        # concrete_f_ck (e.g. concrete_5000psi -> 5000.0) but KSI for
+        # steel_fy (e.g. rebar_60ksi -> 60.0, not 60000.0), an inconsistent
+        # convention within the same "imperial" tag, and a few imperial rows
+        # (e.g. pc_coreslab_orlando) already store MPa directly. Every
+        # caller of this helper (PT slab check, two-way-slab rebar override,
+        # flat-plate DDM override) needs true MPa, so normalize by magnitude
+        # rather than trusting the row's own unit tag: no real structural
+        # concrete exceeds ~120 MPa (psi values are 2000-10000, unambiguous),
+        # and no real rebar/steel grade is under 100 MPa (ksi values are
+        # 30-100, also unambiguous) -- same magnitude-heuristic pattern
+        # already used by _rc_section_dim_to_m elsewhere in this file.
         f_ck, f_yk = 30.0, 500.0
         try:
             f_ck = float(materials_df.loc[mat_conc_id].get("concrete_f_ck", 30.0) or 30.0)
+            if f_ck > 100.0:
+                f_ck *= 0.00689476  # psi -> MPa
         except Exception:
             pass
         try:
             f_yk = float(materials_df.loc[mat_rebar_id].get("steel_fy", 500.0) or 500.0)
+            if f_yk < 100.0:
+                f_yk *= 6.89476  # ksi -> MPa
         except Exception:
             pass
         return f_ck, f_yk
@@ -2178,6 +2537,207 @@ def _evaluate_component_carbon(
             except Exception:
                 pass  # fall back to catalog rebar unchanged
 
+        # ── PT flat-slab load-balancing check ───────────────────────────────────
+        # Cast-in-place PT slabs (floor_type == "pt_slab") previously had NO live
+        # sizing check at all: pt_volume was a static catalog lookup, picked by
+        # nearest (depth, sdl/ll bracket) match, never re-derived for the
+        # project's actual span -- unlike every other RC-adjacent quantity in
+        # this file (beam/column rebar, two-way-slab rebar above), which all get
+        # an EC2 code-check override. This applies the T.Y. Lin load-balancing
+        # method already documented (but never re-run) in this catalog's own
+        # `notes` column for both the Eurocode (TR43/EC2) and ACI (318 S26.10.2 /
+        # S8.6.2.3) families -- see
+        # outputs/candidate_corrections/DESIGN_pt_slab_load_balancing_check_20260716.md.
+        # Scoped to floor_type == "pt_slab" only (not pt_volume > 0 generally):
+        # most pt_volume > 0 rows are precast double-tee/hollowcore products
+        # whose strand pattern is a fixed manufacturer spec, correctly left as a
+        # static lookup.
+        elif (
+            _component == "floor"
+            and str(row.get("floor_type", "") or "").strip().lower() == "pt_slab"
+            and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
+        ):
+            try:
+                # Unlike the two-way-slab branch above (metric-only in this
+                # catalog), the pt_slab family includes a genuine ACI/imperial
+                # sub-family (pt_flat_10in_aci/pt_flat_12in_aci) whose
+                # slab_depth is recorded in INCHES, not millimetres -- reuse
+                # the shared, unit-aware section-dimension helper (already
+                # handles EC mm-or-m and ACI inches correctly) rather than the
+                # plain ">10 => mm" heuristic, which would misread e.g. a
+                # 12-inch slab as 12mm.
+                _h_m = _rc_section_dim_to_m(row.get("slab_depth", row.get("overall_depth")), row)
+                if _h_m and float(_h_m) > 0:
+                    _f_ck, _f_yk = _get_material_props(
+                        str(row.get("material_concrete_id", "") or "").strip(),
+                        str(row.get("material_rebar_id",   "") or "").strip(),
+                    )
+                    _unit_str = str(row.get("unit", "") or "").strip().lower()
+                    _pt_is_imperial = _unit_str in ("imperial", "ft")
+                    _pt_code_family = "ACI" if _pt_is_imperial else "EC"
+                    _w_self = float(_h_m) * _CONCRETE_UNIT_WEIGHT_KN_M3
+                    # span_x_m/span_y_m are both pinned to the floor system's own
+                    # one-way panel-span override in irregular-bay mode (see the
+                    # two-way-slab branch's own comment above) -- use the
+                    # governing (longer) bay span for the true second direction,
+                    # same as that branch.
+                    _span_y_for_pt = max(span_y_m, governing_bay_span_m)
+                    _pt_x = check_pt_slab(
+                        h_m=float(_h_m), L_m=span_x_m,
+                        w_self_kpa=_w_self, w_sdl_kpa=_sdl,
+                        code_family=_pt_code_family,
+                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        log_messages=False,
+                    )
+                    _pt_y = check_pt_slab(
+                        h_m=float(_h_m), L_m=_span_y_for_pt,
+                        w_self_kpa=_w_self, w_sdl_kpa=_sdl,
+                        code_family=_pt_code_family,
+                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        log_messages=False,
+                    )
+                    if _pt_x.get("success") and _pt_y.get("success"):
+                        # check_pt_slab always returns true SI (m3/m2); but
+                        # bom_per_m2_from_system_row (takeoff.py) re-multiplies
+                        # any "imperial"-tagged row's volumetric fields by 0.3048
+                        # (the same ft-equivalent-depth convention used for
+                        # concrete_volume/screed_volume/timber on such rows) --
+                        # so the catalog's own raw pt_volume/rebar_volume on an
+                        # imperial row is stored in ft-equivalent units, and
+                        # whatever is written back here must be too, or it will
+                        # be silently re-scaled a second time downstream.
+                        _cc_pt = (
+                            float(_pt_x.get("pt_volume_m3_per_m", 0.0) or 0.0)
+                            + float(_pt_y.get("pt_volume_m3_per_m", 0.0) or 0.0)
+                        )
+                        _cat_pt_raw = float(row.get("pt_volume", 0.0) or 0.0)
+                        _cat_pt_si = _cat_pt_raw * _FT_TO_M if _pt_is_imperial else _cat_pt_raw
+                        if _cc_pt > 0:
+                            _pt_winner_si = max(_cat_pt_si, _cc_pt) if _cat_pt_si > 0 else _cc_pt
+                            row["pt_volume"] = _pt_winner_si / _FT_TO_M if _pt_is_imperial else _pt_winner_si
+
+                        _cc_bonded = (
+                            float(_pt_x.get("bonded_rebar_volume_m3_per_m", 0.0) or 0.0)
+                            + float(_pt_y.get("bonded_rebar_volume_m3_per_m", 0.0) or 0.0)
+                        )
+                        _cat_rebar_raw = float(row.get("rebar_volume", 0.0) or 0.0)
+                        _cat_rebar_si = _cat_rebar_raw * _FT_TO_M if _pt_is_imperial else _cat_rebar_raw
+                        if _cc_bonded > 0:
+                            _rebar_winner_si = max(_cat_rebar_si, _cc_bonded) if _cat_rebar_si > 0 else _cc_bonded
+                            row["rebar_volume"] = _rebar_winner_si / _FT_TO_M if _pt_is_imperial else _rebar_winner_si
+            except Exception:
+                pass  # fall back to catalog pt_volume/rebar_volume unchanged
+
+        # ── Beamless flat-plate depth+rebar code-check override ────────────────
+        # The `aci_cip_flatplate_*` / `ec_cip_flatplate_*` catalog families are a
+        # coarse set of static depths (9-12in / 225-300mm), each baked in for a
+        # specific reference bay (e.g. the 9in row is calibrated to a 22x24ft
+        # bay -- see its own `source`/`slab_length`/`slab_width` fields). For a
+        # smaller project span, the thinnest available catalog depth is still
+        # selected (it's structurally adequate, just conservative), but neither
+        # its depth nor its rebar_volume is ever re-derived for the smaller
+        # span -- unlike beam-supported two-way slabs and PT slabs above, this
+        # family had no live per-span check of any kind. That is confirmed by
+        # calibration analysis (2026-07-19, UCSB case study): floor concrete
+        # +58.8% and floor rebar +50.6% over the reference building's actual
+        # mass, both traced to exactly this gap, with the cascading column
+        # concrete/rebar overprediction (+52.4%/+72.3%) explained by the
+        # oversized floor self-weight feeding into column design load below.
+        # Scope: floor_type=="flat_slab" (true flat plate, no drop panels --
+        # the ACI/EC2 minimum-thickness tables used here are specifically the
+        # no-drop-panel case) with beam_requirements=="none" (beamless,
+        # column-supported directly) and pt_volume==0 (ordinary mild-steel
+        # reinforcement only; PT flat slabs are handled by the branch above).
+        # This only ever THINS the slab relative to the catalog pick (never
+        # thickens it) -- the catalog depth is already a safe upper bound by
+        # construction, so this is strictly narrowing an over-conservative
+        # static default down to the code-computed minimum for the actual
+        # span, not a general re-design.
+        elif (
+            _component == "floor"
+            and str(row.get("floor_type", "") or "").strip().lower() == "flat_slab"
+            and str(row.get("beam_requirements", "") or "").strip().lower() == "none"
+            and not (pd.to_numeric(pd.Series([row.get("pt_volume")]), errors="coerce").iloc[0] > 0.0)
+            and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
+        ):
+            try:
+                _h_cat_m = _rc_section_dim_to_m(row.get("slab_depth", row.get("overall_depth")), row)
+                if _h_cat_m and float(_h_cat_m) > 0:
+                    _f_ck, _f_yk = _get_material_props(
+                        str(row.get("material_concrete_id", "") or "").strip(),
+                        str(row.get("material_rebar_id",   "") or "").strip(),
+                    )
+                    _unit_str = str(row.get("unit", "") or "").strip().lower()
+                    _fp_is_imperial = _unit_str in ("imperial", "ft")
+                    # Exact column size isn't finalized until the assembly-
+                    # building stage (this runs per floor candidate, before
+                    # column selection) -- use the same 18in/0.4572m
+                    # representative gravity-column width already common
+                    # across this catalog's default column families.
+                    _c_default_m = 0.4572
+                    _span_y_for_fp = max(span_y_m, governing_bay_span_m)
+
+                    if _fp_is_imperial:
+                        _ln_m = max(span_x_m - _c_default_m, 0.65 * span_x_m)
+                        _h_min_raw_m = aci_min_flat_plate_thickness_m(_ln_m, fy_MPa=_f_yk)
+                    else:
+                        _ln_m = max(span_x_m - _c_default_m, 0.65 * span_x_m)
+                        _h_min_raw_m = ec2_min_flat_plate_thickness_m(_ln_m)
+
+                    # Round up to a practical increment (0.5in / 5mm) so the
+                    # design depth is buildable, not a raw code-formula value.
+                    _step_m = 0.0127 if _fp_is_imperial else 0.005
+                    import math as _math_fp
+                    _h_design_m = _math_fp.ceil(_h_min_raw_m / _step_m) * _step_m
+
+                    if _h_design_m < float(_h_cat_m) - 1e-6:
+                        _w_self = _h_design_m * _CONCRETE_UNIT_WEIGHT_KN_M3
+                        _check_fn = check_aci_flat_plate_ddm if _fp_is_imperial else check_ec2_flat_plate
+                        _fp_out = _check_fn(
+                            h_m=_h_design_m, l1_m=span_x_m, l2_m=_span_y_for_fp,
+                            c1_m=_c_default_m, c2_m=_c_default_m,
+                            g_k_kPa=_w_self + _sdl, q_k_kPa=_ll,
+                            f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                            log_messages=False,
+                        )
+                        if _fp_out.get("success") and _fp_out.get("punching_pass"):
+                            row["concrete_volume"] = (
+                                _h_design_m / _FT_TO_M if _fp_is_imperial else _h_design_m
+                            )
+                            _cc_rebar_si = float(_fp_out.get("rebar_volume_m3_per_m2", 0.0) or 0.0)
+                            if _cc_rebar_si > 0:
+                                row["rebar_volume"] = (
+                                    _cc_rebar_si / _FT_TO_M if _fp_is_imperial else _cc_rebar_si
+                                )
+                            row["slab_depth"] = (
+                                _h_design_m / 0.0254 if _fp_is_imperial else _h_design_m * 1000.0
+                            )
+                            row["overall_depth"] = row["slab_depth"]
+                            # swt authoritative-if-present (_floor_self_weight_kpa):
+                            # a value <=10 is read straight through as kPa, which
+                            # every realistic thin-flat-plate self-weight is.
+                            row["swt"] = _w_self
+                            # `out` was snapshotted from the untouched catalog row
+                            # at the very top of this loop (out = row.to_dict()),
+                            # before any override in this function runs -- it is
+                            # what gets written to candidates_floor.csv and, from
+                            # there, re-read as `best_floor` by assembly_summary.py
+                            # to size beams/columns (via swt) and to report depth.
+                            # Without this sync, the corrected quantities compute
+                            # a lower carbon_per_m2 (out reads bom/carbon results
+                            # from the mutated `row` further below) but the depth
+                            # and self-weight downstream of THIS row's floor pick
+                            # would silently stay stuck at the stale catalog value,
+                            # breaking the column self-weight cascade this override
+                            # exists to fix in the first place.
+                            for _sync_col in (
+                                "concrete_volume", "rebar_volume",
+                                "slab_depth", "overall_depth", "swt",
+                            ):
+                                out[_sync_col] = row[_sync_col]
+            except Exception:
+                pass  # fall back to catalog depth/concrete/rebar unchanged
+
         scaled_row = _scale_row_to_per_m2(row, span_x_m, span_y_m, storey_height_m)
         bom = takeoff_mod.bom_per_m2_from_system_row(scaled_row)
         carbon = carbon_mod.compute_assembly_carbon_from_bom(bom, materials_df)
@@ -2318,6 +2878,8 @@ def evaluate_and_write_component_catalogs(
     required_loads: Dict[str, float],
     materials_df: pd.DataFrame,
     logger: logging.Logger,
+    system_filters: Optional[Dict[str, List[str]]] = None,
+    summary_only: bool = False,
 ) -> pd.DataFrame:
     component_root = utils_mod.ensure_dir(Path(out_dir) / "components")
     evaluated_parts: List[pd.DataFrame] = []
@@ -2327,15 +2889,61 @@ def evaluate_and_write_component_catalogs(
     _beam_span_override = float(getattr(cf, "one_way_beam_min_span", None) or 0.0) or None
     _slab_span_override = float(getattr(cf, "one_way_slab_min_span", None) or 0.0) or None
 
+    _filters = system_filters or {}
+
     for component in COMPONENT_TABLES:
         catalog = _load_component_catalog(
             canonical_dir=canonical_dir,
             component=component,
             unit_filter=unit_filter,
         )
+        _n_loaded = len(catalog)
+        logger.info("[catalog] Loaded %s rows: %d", component, _n_loaded)
         comp_dir = utils_mod.ensure_dir(component_root / component)
         if catalog.empty:
             logger.warning("[components] %s: no canonical variants found.", component)
+            pd.DataFrame().to_csv(comp_dir / f"candidates_{component}.csv", index=False)
+            continue
+
+        # ── SYSTEM_FILTERS: applied immediately after catalog load, before any
+        # code check / candidate generation, so filtered runs never pay for
+        # evaluating systems the user has already excluded. Each branch below
+        # raises ConfigurationError (never warns-and-continues) if the
+        # request matches 0 rows — see _apply_family_variant_filter /
+        # _narrow_beam_catalog_for_roles / _raise_if_empty_after_filter.
+        # Criteria combine exact family/variant IDs (narrow mode) with
+        # higher-level material_family/category/type filters (the normal
+        # quick-diagnostic interface) — all ANDed together.
+        if component == "floor":
+            catalog = _apply_family_variant_filter(
+                catalog, role="floor", logger=logger, **build_criteria(_filters, "floor"),
+            )
+        elif component == "column":
+            catalog = _apply_family_variant_filter(
+                catalog, role="column", logger=logger, **build_criteria(_filters, "column"),
+            )
+        elif component == "lateral":
+            catalog = _apply_family_variant_filter(
+                catalog, role="lateral", logger=logger, **build_criteria(_filters, "lateral"),
+            )
+        elif component == "beam":
+            # Validate primary/secondary requests against the full catalog now
+            # (a system failing code checks later must not be confused with a
+            # system that never existed); the shared catalog itself is only
+            # narrowed to the union of both roles — per-role distinction is
+            # enforced later in build_assembly_rankings.
+            catalog = _narrow_beam_catalog_for_roles(
+                catalog,
+                primary_criteria=build_criteria(_filters, "primary_beam"),
+                secondary_criteria=build_criteria(_filters, "secondary_beam"),
+                logger=logger,
+            )
+        logger.info("[catalog] Remaining %s rows: %d (loaded %d)", component, len(catalog), _n_loaded)
+        if catalog.empty:
+            # Unreachable when SYSTEM_FILTERS requested a restriction for this
+            # component (that path always raises above instead); kept as a
+            # defensive guard for a genuinely empty, unfiltered catalog.
+            logger.warning("[components] %s: no variants remain.", component)
             pd.DataFrame().to_csv(comp_dir / f"candidates_{component}.csv", index=False)
             continue
 
@@ -2400,7 +3008,7 @@ def evaluate_and_write_component_catalogs(
             takeoffs.to_csv(comp_dir / f"takeoff_{component}_per_variant.csv", index=False)
             takeoff_parts.append(takeoffs)
 
-        if component == "lateral":
+        if component == "lateral" and not summary_only:
             wall_cols = [c for c in ["type", "category", "lateral_type_detail"] if c in evaluated.columns]
             if wall_cols:
                 wall_mask = (
@@ -2420,6 +3028,10 @@ def evaluate_and_write_component_catalogs(
                 logger.info("[components] wall: wrote %d lateral wall variants -> %s", len(walls), wall_dir / "candidates_wall.csv")
 
         try:
+            # summary_only keeps only ranked_all (the file build_assembly_rankings
+            # reads back via _load_comp) and skips the lowest_* presentation
+            # tables, which are duplicate views of the same data never read
+            # elsewhere in the pipeline.
             rank_mod.rank_and_export_summary(
                 evaluated,
                 out_dir=comp_dir,
@@ -2429,6 +3041,7 @@ def evaluate_and_write_component_catalogs(
                 brand_col="system_variant",
                 material_col=("material_family" if "material_family" in evaluated.columns else None),
                 logger=logger,
+                write_names=({"ranked_all"} if summary_only else None),
             )
         except Exception:
             logger.exception("[components] %s: failed writing ranked summaries", component)
@@ -2440,10 +3053,14 @@ def evaluate_and_write_component_catalogs(
         all_components = pd.concat(evaluated_parts, ignore_index=True, sort=False)
     else:
         all_components = pd.DataFrame()
-    all_components.to_csv(component_root / "component_candidates_all.csv", index=False)
 
-    if takeoff_parts:
-        pd.concat(takeoff_parts, ignore_index=True, sort=False).to_csv(component_root / "component_takeoffs_all.csv", index=False)
+    if not summary_only:
+        # component_candidates_all.csv / component_takeoffs_all.csv are a
+        # convenience concatenation of the per-component CSVs above, only
+        # consumed by the (plot-only) sensitivity figure bundle.
+        all_components.to_csv(component_root / "component_candidates_all.csv", index=False)
+        if takeoff_parts:
+            pd.concat(takeoff_parts, ignore_index=True, sort=False).to_csv(component_root / "component_takeoffs_all.csv", index=False)
 
     return all_components
 
@@ -2546,6 +3163,65 @@ def main(argv: Optional[List[str]] = None) -> None:
     p.add_argument("--debug-save-snapshots", action="store_true",
                    help="Write debug snapshots (CSV) into <out>/debug/.")
 
+    # --- Fast, family-filtered validation runs ---
+    # Exact family/variant IDs — optional narrow mode.
+    p.add_argument("--floor-family", action="append", default=[], help="Restrict to this floor family (repeatable).")
+    p.add_argument("--floor-variant", action="append", default=[], help="Restrict to this floor variant (repeatable).")
+    p.add_argument("--primary-beam-family", action="append", default=[], help="Restrict primary beams to this family (repeatable).")
+    p.add_argument("--primary-beam-variant", action="append", default=[], help="Restrict primary beams to this variant (repeatable).")
+    p.add_argument("--secondary-beam-family", action="append", default=[], help="Restrict secondary beams to this family (repeatable).")
+    p.add_argument("--secondary-beam-variant", action="append", default=[], help="Restrict secondary beams to this variant (repeatable).")
+    p.add_argument("--column-family", action="append", default=[], help="Restrict to this column family (repeatable).")
+    p.add_argument("--column-variant", action="append", default=[], help="Restrict to this column variant (repeatable).")
+    p.add_argument("--lateral-family", action="append", default=[], help="Restrict to this lateral family (repeatable).")
+    p.add_argument("--lateral-variant", action="append", default=[], help="Restrict to this lateral variant (repeatable).")
+    # Higher-level material/category/type — the normal quick-diagnostic
+    # interface. Matches every current and future family in that bucket;
+    # never requires an exact family ID. Repeatable (union); combine
+    # different flags for AND (e.g. --floor-material-family timber
+    # --primary-beam-material-family timber).
+    p.add_argument("--floor-material-family", action="append", default=[],
+                    help="Restrict floors to this material_family, e.g. timber/concrete/precast/composite (repeatable).")
+    p.add_argument("--floor-category", action="append", default=[],
+                    help="Restrict floors to this floor_category, e.g. timber/cast_in_place/precast/composite (repeatable).")
+    p.add_argument("--floor-type", action="append", default=[],
+                    help="Restrict floors to this floor_type, e.g. clt_floor/pt_slab/waffle_slab/composite_deck (repeatable).")
+    p.add_argument("--primary-beam-material-family", action="append", default=[],
+                    help="Restrict primary beams to this material_family, e.g. timber/steel/concrete (repeatable).")
+    p.add_argument("--primary-beam-category", action="append", default=[],
+                    help="Restrict primary beams to this beam_category (repeatable).")
+    p.add_argument("--primary-beam-type", action="append", default=[],
+                    help="Restrict primary beams to this beam_type (repeatable).")
+    p.add_argument("--secondary-beam-material-family", action="append", default=[],
+                    help="Restrict secondary beams to this material_family, e.g. timber/steel/concrete (repeatable).")
+    p.add_argument("--secondary-beam-category", action="append", default=[],
+                    help="Restrict secondary beams to this beam_category (repeatable).")
+    p.add_argument("--secondary-beam-type", action="append", default=[],
+                    help="Restrict secondary beams to this beam_type (repeatable).")
+    p.add_argument("--column-material-family", action="append", default=[],
+                    help="Restrict columns to this material_family, e.g. concrete/steel/timber (repeatable).")
+    p.add_argument("--column-category", action="append", default=[],
+                    help="Restrict columns to this column_category (repeatable).")
+    p.add_argument("--column-type", action="append", default=[],
+                    help="Restrict columns to this column_type (repeatable).")
+    p.add_argument("--lateral-material-family", action="append", default=[],
+                    help="Restrict lateral systems to this material_family (repeatable).")
+    p.add_argument("--lateral-category", action="append", default=[],
+                    help="Restrict lateral systems to this lateral_category (repeatable).")
+    p.add_argument("--lateral-type", action="append", default=[],
+                    help="Restrict lateral systems to this lateral_type (repeatable).")
+    p.add_argument("--no-plots", action="store_true",
+                   help="Skip all figure/chart/plot generation (PNG/SVG/PDF, plotly, heatmaps).")
+    p.add_argument("--summary-only", action="store_true",
+                   help="Write only ranked-summary/provenance outputs; skip dashboards, HTML reports, "
+                        "presentation tables, and figures. Implies --no-plots.")
+    p.add_argument("--full-sweep", action="store_true",
+                   help="Also write assembly_full_sweep.csv, a supplementary diagnostic listing every "
+                        "floor-variant x primary-beam-variant combination in the filtered scope "
+                        "(requires SYSTEM_FILTERS/filter flags; OFF by default -- a broad filter can "
+                        "still match thousands of variants and this is expensive). "
+                        "summary_assemblies_ranked.csv is unaffected either way.")
+
     args = p.parse_args(argv)
     configure_logging(args.verbose)
 
@@ -2553,6 +3229,12 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     cf = ControlFile.from_path(args.control)
     default_code_standard_if_missing(cf)
+
+    system_filters = _resolve_system_filters(cf, args)
+    no_plots = bool(getattr(args, "no_plots", False) or getattr(args, "summary_only", False))
+    summary_only = bool(getattr(args, "summary_only", False))
+    _run_t0 = _time.perf_counter()
+    _stage_diag: Dict[str, Any] = {}
 
     # Warn on intra-standard contradictions (e.g. CODE_FAMILY=ASCE + CODE_STANDARD=EN1990).
     # UNIT vs CODE_FAMILY combinations are NOT flagged (metric+ASCE is a valid combination).
@@ -2658,6 +3340,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     # Component-aware catalog outputs. The legacy span sweep below remains the
     # floor-specific path, but this writes evaluated floor/beam/column/lateral
     # candidate, summary, and takeoff outputs from the canonical component catalogs.
+    _codecheck_t0 = _time.perf_counter()
     try:
         evaluate_and_write_component_catalogs(
             canonical_dir=_canonical_dir,
@@ -2668,9 +3351,17 @@ def main(argv: Optional[List[str]] = None) -> None:
             required_loads=required_loads_global,
             materials_df=materials_df,
             logger=logger,
+            system_filters=system_filters,
+            summary_only=summary_only,
         )
+    except ConfigurationError:
+        # SYSTEM_FILTERS requested a family/variant that does not exist —
+        # never silently fall back, terminate the run with the clear error.
+        raise
     except Exception:
         logger.exception("[components] Failed evaluating component catalogs")
+    _stage_diag["code_check_runtime_s"] = _time.perf_counter() - _codecheck_t0
+    logger.info("[timing] code-check runtime: %.2fs", _stage_diag["code_check_runtime_s"])
 
     # -------------------------
     # Per-case sweep + rank exports
@@ -2964,30 +3655,34 @@ def main(argv: Optional[List[str]] = None) -> None:
         logger.exception("[codechecks] unexpected failure in codechecks block")
 
     # -------------------------
-    # Reporting (global)
+    # Reporting (global) — entirely plotly/matplotlib figure + HTML-fallback
+    # generation (dashboards/heatmaps/scatter plots); skipped under --no-plots.
     # -------------------------
-    try:
-        ranked_union = pd.concat(all_ranked_all, ignore_index=True, sort=False) if all_ranked_all else pd.DataFrame()
-        if ranked_union is None or ranked_union.empty:
-            logger.warning('[reporting] No ranked results to report; skipping.')
-        else:
-            evaluated_union = pd.concat(all_evaluated, ignore_index=True, sort=False) if all_evaluated else pd.DataFrame()
+    if no_plots:
+        logger.info("[reporting] Skipped (--no-plots/--summary-only).")
+    else:
+        try:
             ranked_union = pd.concat(all_ranked_all, ignore_index=True, sort=False) if all_ranked_all else pd.DataFrame()
-            if evaluated_union is None or evaluated_union.empty:
-                logger.warning("[reporting] No evaluated results (post systems.py) to report; skipping.")
+            if ranked_union is None or ranked_union.empty:
+                logger.warning('[reporting] No ranked results to report; skipping.')
             else:
-                # Use ranked_union ONLY as the source of "which variants are passing"
-                # (reporting.py will infer the passing set via pass_overall/success mask)
-                reporting_mod.write_edca_reports(
-                    candidates_input=evaluated_union,  # <-- Option B denom (post systems.py)
-                    summary_df=ranked_union,           # <-- pass-set source (NOT the denom)
-                    out_dir=out_dir,
-                    metric="carbon_per_m2",
-                    materials_properties_path=str(args.materials)
-                )
-            logger.info('[reporting] Wrote reports -> %s', Path(out_dir) / 'reporting')
-    except Exception:
-        logger.exception('[reporting] Failed to write reports')
+                evaluated_union = pd.concat(all_evaluated, ignore_index=True, sort=False) if all_evaluated else pd.DataFrame()
+                ranked_union = pd.concat(all_ranked_all, ignore_index=True, sort=False) if all_ranked_all else pd.DataFrame()
+                if evaluated_union is None or evaluated_union.empty:
+                    logger.warning("[reporting] No evaluated results (post systems.py) to report; skipping.")
+                else:
+                    # Use ranked_union ONLY as the source of "which variants are passing"
+                    # (reporting.py will infer the passing set via pass_overall/success mask)
+                    reporting_mod.write_edca_reports(
+                        candidates_input=evaluated_union,  # <-- Option B denom (post systems.py)
+                        summary_df=ranked_union,           # <-- pass-set source (NOT the denom)
+                        out_dir=out_dir,
+                        metric="carbon_per_m2",
+                        materials_properties_path=str(args.materials)
+                    )
+                logger.info('[reporting] Wrote reports -> %s', Path(out_dir) / 'reporting')
+        except Exception:
+            logger.exception('[reporting] Failed to write reports')
 
      # -------------------------
     # Finalize root summaries LAST (prevents later steps from leaving a long-form summary_ranked_all.csv)
@@ -3001,7 +3696,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     # Assembly-level ranking — combine per-component summaries into full buildings
     # -------------------------
     try:
-        from edca_code.scripts.core.assembly_summary import build_assembly_rankings
+        from edca_code.scripts.core.assembly_summary import build_assembly_rankings, build_full_assembly_sweep
         from edca_code.scripts.core.visualize import (
             plot_structural_class_comparison,
             write_assembly_sensitivity_figure_bundle,
@@ -3047,11 +3742,12 @@ def main(argv: Optional[List[str]] = None) -> None:
             else 0.0
         )
 
-        df_assemblies = build_assembly_rankings(
-            floors_df     = _load_comp("floor"),
-            beams_df      = _load_comp("beam"),
-            columns_df    = _load_comp("column"),
-            laterals_df   = _load_comp("lateral"),
+        _floors_for_assembly   = _load_comp("floor")
+        _beams_for_assembly    = _load_comp("beam")
+        _columns_for_assembly  = _load_comp("column")
+        _laterals_for_assembly = _load_comp("lateral")
+
+        _assembly_rankings_kwargs: Dict[str, Any] = dict(
             total_gfa_m2  = _total_gfa_m2,
             storey_height_m = float(getattr(cf, "floor_to_floor_height", 0.0) or 0.0),
             columns_by_floor = bool(getattr(cf, "columns_by_floor", True)),
@@ -3077,7 +3773,63 @@ def main(argv: Optional[List[str]] = None) -> None:
                 True,
             ),
             strict_validation = _strict_validation,
+            primary_beam_families = system_filters.get("primary_beam_families", []),
+            primary_beam_variants = system_filters.get("primary_beam_variants", []),
+            primary_beam_material_families = system_filters.get("primary_beam_material_families", []),
+            primary_beam_categories = system_filters.get("primary_beam_categories", []),
+            primary_beam_types = system_filters.get("primary_beam_types", []),
+            secondary_beam_families = system_filters.get("secondary_beam_families", []),
+            secondary_beam_variants = system_filters.get("secondary_beam_variants", []),
+            secondary_beam_material_families = system_filters.get("secondary_beam_material_families", []),
+            secondary_beam_categories = system_filters.get("secondary_beam_categories", []),
+            secondary_beam_types = system_filters.get("secondary_beam_types", []),
         )
+
+        df_assemblies = build_assembly_rankings(
+            floors_df     = _floors_for_assembly,
+            beams_df      = _beams_for_assembly,
+            columns_df    = _columns_for_assembly,
+            laterals_df   = _laterals_for_assembly,
+            **_assembly_rankings_kwargs,
+        )
+
+        # ── Mode B diagnostic export — OPT-IN ONLY (--full-sweep) ──────────
+        # Optional, supplementary to summary_assemblies_ranked.csv (which is
+        # the primary and default Mode B output): every complete/eligible
+        # floor-variant x primary-beam-variant combination within the
+        # requested scope. This must never run automatically just because
+        # SYSTEM_FILTERS is present: a "quick diagnostic" filter like
+        # --floor-material-family concrete can still match thousands of
+        # floor variants (e.g. 14,532 raw concrete floor variants in the
+        # current catalog) x hundreds of beam variants each, which turns one
+        # filtered run into hundreds of thousands of build_assembly_rankings
+        # calls -- exactly the multi-hour blowup this flag exists to prevent.
+        if bool(getattr(args, "full_sweep", False)) and any(system_filters.get(k) for k in system_filters):
+            try:
+                df_full_sweep = build_full_assembly_sweep(
+                    floors_df   = _floors_for_assembly,
+                    beams_df    = _beams_for_assembly,
+                    columns_df  = _columns_for_assembly,
+                    laterals_df = _laterals_for_assembly,
+                    **_assembly_rankings_kwargs,
+                )
+                sweep_path = out_dir / "assembly_full_sweep.csv"
+                df_full_sweep.to_csv(sweep_path, index=False)
+                logger.info(
+                    "[assembly] Wrote assembly_full_sweep.csv (%d rows; diagnostic export, "
+                    "not exhaustive, not validation evidence)",
+                    len(df_full_sweep),
+                )
+            except Exception:
+                logger.exception("[assembly] Failed to write assembly_full_sweep.csv")
+
+        _stage_diag["candidate_assemblies_generated"] = len(df_assemblies)
+        _stage_diag["eligible_assemblies"] = (
+            int(df_assemblies["eligible_for_ranking"].fillna(False).astype(bool).sum())
+            if "eligible_for_ranking" in df_assemblies.columns else len(df_assemblies)
+        )
+        logger.info("[assembly] candidate assemblies generated: %d", _stage_diag["candidate_assemblies_generated"])
+        logger.info("[assembly] eligible assemblies: %d", _stage_diag["eligible_assemblies"])
 
         if not df_assemblies.empty:
             asm_path = out_dir / "summary_assemblies_ranked.csv"
@@ -3127,85 +3879,100 @@ def main(argv: Optional[List[str]] = None) -> None:
             except Exception:
                 logger.exception("[diagnostic] Failed to write run_diagnostic.txt")
 
-            from edca_code.scripts.core.visualize import plot_material_breakdown_comparison
+            if no_plots:
+                logger.info("[figures] Skipped all chart/figure generation (--no-plots/--summary-only).")
+            else:
+                from edca_code.scripts.core.visualize import plot_material_breakdown_comparison
 
-            _SUBTITLE_BASE = "Best assembly per structural class | per-component pass criteria applied"
+                _SUBTITLE_BASE = "Best assembly per structural class | per-component pass criteria applied"
 
-            for _excl, _suffix in [(False, ""), (True, "_no_lateral")]:
+                for _excl, _suffix in [(False, ""), (True, "_no_lateral")]:
+                    try:
+                        plot_structural_class_comparison(
+                            df_assemblies,
+                            title="Superstructure Options — Embodied Carbon (kgCO₂e/m² GFA)",
+                            subtitle=_SUBTITLE_BASE + (" | excl. lateral system" if _excl else ""),
+                            out_path=out_dir / f"comparison_chart{_suffix}.png",
+                            exclude_lateral=_excl,
+                        )
+                        logger.info("[assembly] Wrote comparison_chart%s.png", _suffix)
+                    except Exception:
+                        logger.exception("[assembly] Failed to write comparison_chart%s.png", _suffix)
+
+                    try:
+                        plot_material_breakdown_comparison(
+                            df_assemblies,
+                            title="Superstructure Options — Embodied Carbon by Material (kgCO₂e/m² GFA)",
+                            subtitle=_SUBTITLE_BASE + (" | excl. lateral system" if _excl else ""),
+                            out_path=out_dir / f"material_breakdown_chart{_suffix}.png",
+                            exclude_lateral=_excl,
+                        )
+                        logger.info("[assembly] Wrote material_breakdown_chart%s.png", _suffix)
+                    except Exception:
+                        logger.exception("[assembly] Failed to write material_breakdown_chart%s.png", _suffix)
+
                 try:
-                    plot_structural_class_comparison(
-                        df_assemblies,
-                        title="Superstructure Options — Embodied Carbon (kgCO₂e/m² GFA)",
-                        subtitle=_SUBTITLE_BASE + (" | excl. lateral system" if _excl else ""),
-                        out_path=out_dir / f"comparison_chart{_suffix}.png",
-                        exclude_lateral=_excl,
-                    )
-                    logger.info("[assembly] Wrote comparison_chart%s.png", _suffix)
+                    _paths = write_selected_typology_comparison_charts(df_assemblies, out_dir)
+                    logger.info("[assembly] Wrote %d selected-typology comparison charts", len(_paths))
                 except Exception:
-                    logger.exception("[assembly] Failed to write comparison_chart%s.png", _suffix)
+                    logger.exception("[assembly] Failed to write selected-typology comparison charts")
 
                 try:
-                    plot_material_breakdown_comparison(
-                        df_assemblies,
-                        title="Superstructure Options — Embodied Carbon by Material (kgCO₂e/m² GFA)",
-                        subtitle=_SUBTITLE_BASE + (" | excl. lateral system" if _excl else ""),
-                        out_path=out_dir / f"material_breakdown_chart{_suffix}.png",
-                        exclude_lateral=_excl,
-                    )
-                    logger.info("[assembly] Wrote material_breakdown_chart%s.png", _suffix)
+                    component_fig_root = out_dir / "figures" / "components"
+                    component_sources = {
+                        "floor": _load_comp("floor"),
+                        "beam": _load_comp("beam"),
+                        "column": _load_comp("column"),
+                        "lateral": _load_comp("lateral"),
+                        "wall": _load_comp("wall"),
+                        "foundation": _load_comp("foundation"),
+                        "cladding": _load_comp("cladding"),
+                    }
+                    for _component, _df_component in component_sources.items():
+                        if _df_component.empty:
+                            continue
+                        _paths = write_component_figure_bundle(
+                            _df_component,
+                            component_fig_root / _component,
+                            component=_component,
+                        )
+                        logger.info(
+                            "[figures] Wrote %d %s component figures -> %s",
+                            len(_paths),
+                            _component,
+                            component_fig_root / _component,
+                        )
                 except Exception:
-                    logger.exception("[assembly] Failed to write material_breakdown_chart%s.png", _suffix)
+                    logger.exception("[figures] Failed to write component figure bundle")
 
-            try:
-                _paths = write_selected_typology_comparison_charts(df_assemblies, out_dir)
-                logger.info("[assembly] Wrote %d selected-typology comparison charts", len(_paths))
-            except Exception:
-                logger.exception("[assembly] Failed to write selected-typology comparison charts")
-
-            try:
-                component_fig_root = out_dir / "figures" / "components"
-                component_sources = {
-                    "floor": _load_comp("floor"),
-                    "beam": _load_comp("beam"),
-                    "column": _load_comp("column"),
-                    "lateral": _load_comp("lateral"),
-                    "wall": _load_comp("wall"),
-                    "foundation": _load_comp("foundation"),
-                    "cladding": _load_comp("cladding"),
-                }
-                for _component, _df_component in component_sources.items():
-                    if _df_component.empty:
-                        continue
-                    _paths = write_component_figure_bundle(
-                        _df_component,
-                        component_fig_root / _component,
-                        component=_component,
+                try:
+                    comp_all_path = comp_dir / "component_candidates_all.csv"
+                    comp_all_df = pd.read_csv(comp_all_path, low_memory=False) if comp_all_path.exists() else pd.DataFrame()
+                    _paths = write_assembly_sensitivity_figure_bundle(
+                        df_assemblies,
+                        out_dir / "figures" / "sensitivity",
+                        component_candidates_df=comp_all_df,
                     )
-                    logger.info(
-                        "[figures] Wrote %d %s component figures -> %s",
-                        len(_paths),
-                        _component,
-                        component_fig_root / _component,
-                    )
-            except Exception:
-                logger.exception("[figures] Failed to write component figure bundle")
-
-            try:
-                comp_all_path = comp_dir / "component_candidates_all.csv"
-                comp_all_df = pd.read_csv(comp_all_path, low_memory=False) if comp_all_path.exists() else pd.DataFrame()
-                _paths = write_assembly_sensitivity_figure_bundle(
-                    df_assemblies,
-                    out_dir / "figures" / "sensitivity",
-                    component_candidates_df=comp_all_df,
-                )
-                logger.info("[figures] Wrote %d sensitivity figures -> %s", len(_paths), out_dir / "figures" / "sensitivity")
-            except Exception:
-                logger.exception("[figures] Failed to write sensitivity figure bundle")
+                    logger.info("[figures] Wrote %d sensitivity figures -> %s", len(_paths), out_dir / "figures" / "sensitivity")
+                except Exception:
+                    logger.exception("[figures] Failed to write sensitivity figure bundle")
         else:
             logger.warning("[assembly] No assembly rows generated — skipping chart")
     except Exception:
         logger.exception("[assembly] Failed to build assembly summary")
 
+    _stage_diag["total_runtime_s"] = _time.perf_counter() - _run_t0
+    logger.info(
+        "[timing] --- run diagnostics summary ---\n"
+        "  candidate assemblies generated: %s\n"
+        "  eligible assemblies: %s\n"
+        "  code-check runtime: %.2fs\n"
+        "  total runtime: %.2fs",
+        _stage_diag.get("candidate_assemblies_generated", "n/a"),
+        _stage_diag.get("eligible_assemblies", "n/a"),
+        _stage_diag.get("code_check_runtime_s", 0.0),
+        _stage_diag["total_runtime_s"],
+    )
     logger.info("[run_edca] Done.")
 
 

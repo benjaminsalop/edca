@@ -26,7 +26,7 @@ UNIT:   imperial                                            # metric | imperial
 CODE_FAMILY: ASCE                                          # explicit: consistent with UNIT=imperial and Parking_ASCE occupancy (runtime used ASCE7_LRFD)
 FLOOR_PLATE:
   mode: area                                              # dims | area
-  area_per_floor: 44000                                    # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below
+  area_per_floor: 16350                                    # m^2 if metric, ft^2 if imperial; ignored if plate dimensions provided below
   length:                                                 
   width:                                                  
 FLOOR_TO_FLOOR_HEIGHT: 11.0                               # m or ft

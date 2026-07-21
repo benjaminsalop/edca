@@ -1,5 +1,5 @@
 name: column_systems
-description: Auto-generated schema for column_systems on 2026-07-14T09:18:05.496415+00:00
+description: Auto-generated schema for column_systems on 2026-07-21T05:16:40.379833+00:00
 columns:
 - name: component
   type: string

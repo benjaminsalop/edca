@@ -1,5 +1,5 @@
 name: lateral_variants
-description: Auto-generated schema for lateral_variants on 2026-07-14T09:18:18.918362+00:00
+description: Auto-generated schema for lateral_variants on 2026-07-21T05:17:10.870882+00:00
 columns:
 - name: lateral_variant_id
   type: string
