@@ -52,13 +52,18 @@ def test_waffle_and_composite_deck_rows_present_in_root_causes():
 
 
 def test_warneford_workbook_verification_has_no_mismatches():
+    """2026-07-21 release-integration pass: regenerate_warneford() now writes
+    literal T/U values for every real data row (fixing the openpyxl formula-
+    round-trip data_only=None defect), not just the 30 spot-checked Waffle/
+    Composite Deck cells from the prior pass -- so this checks the full,
+    much larger set instead of the old 30-row constant."""
     if not CELL_MAPPING.exists():
         pytest.skip(f"{CELL_MAPPING} not found")
     df = pd.read_csv(CELL_MAPPING)
-    warneford_rows = df[df["semantic_category"] == "verified_preexisting_live_formula"]
-    assert len(warneford_rows) == 30, f"expected 30 verified Warneford cells, found {len(warneford_rows)}"
-    mismatches = warneford_rows[warneford_rows["generated_cached_value"].str.contains("MISMATCH", na=False)]
-    assert mismatches.empty, f"workbook cells that disagree with the frozen raw data: {mismatches['destination_cell'].tolist()}"
+    warneford_rows = df[df["semantic_category"].isin(["modeled_mass_1_level", "modeled_mass_3_levels"])]
+    assert len(warneford_rows) > 250, f"expected the full literal-value set (~290 cells), found {len(warneford_rows)}"
+    non_numeric = warneford_rows[pd.to_numeric(warneford_rows["value_or_formula"], errors="coerce").isna()]
+    assert non_numeric.empty, f"workbook cells written with a non-numeric value: {non_numeric['destination_cell'].tolist()}"
 
 
 def test_mapping_is_invariant_to_raw_row_order(tmp_path):

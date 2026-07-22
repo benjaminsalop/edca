@@ -93,7 +93,7 @@ KU02,Kumar,Kumar/Mendeley RC-IVB-IBC24,floor_slab,,,770.1444,,False,ambiguous
 KU03,Kumar,Kumar/Mendeley RC-IVB-IBC24,other_structural,,,366.47,,False,excluded_noncomparable
 Z01,Zeitz,Zeitz Cellular steel parking garage,typology_total,,,172.0,,False,unavailable
 Z02,Zeitz,Zeitz Mass timber parking garage,typology_total,,,231.0,,False,unavailable
-Z03,Zeitz,Zeitz Post-tensioned concrete parking garage,typology_total,,,370.0,,False,unavailable
+Z03,Zeitz,Zeitz Post-tensioned concrete parking garage,typology_total,"CIP PT Flat Slab Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",463.9248060581056,370.0,25.385082718406927,False,uniquely_mapped
 Z04,Zeitz,Zeitz Precast concrete parking garage,typology_total,,,319.0,,False,unavailable
 H03,Hawkins,Hawkins Timber option,concrete_and_rebar,,,656.6501,,False,excluded_noncomparable
 H04,Hawkins,Hawkins Timber option,hot_rolled_section,,,6.716666666666667,,False,excluded_noncomparable
@@ -142,3 +142,6 @@ W103,Warneford,Composite Steel frame 6.6x9.0,floor_steel_deck,"Composite Deck Fl
 W104,Warneford,Composite Steel frame 6.6x9.0,primary_beam,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",190.57706666666664,119.730236,59.17204628801253,False,uniquely_mapped
 W105,Warneford,Composite Steel frame 6.6x9.0,secondary_beam,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",154.84386666666666,455.829228,-66.03029003952624,False,uniquely_mapped
 W106,Warneford,Composite Steel frame 6.6x9.0,column,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",29.033115,27.12,7.054258849557514,True,uniquely_mapped
+MK08,MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,beam_and_column_steel_combined,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",191.746802183429,63.39679118542,202.455058999148,False,uniquely_mapped
+MK09,MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,floor_steel_deck,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",28.98490777742857,34.41540092922799,-15.779252907634914,True,uniquely_mapped
+MK10,MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,floor_slab,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",791.5464285714286,45.2312272088854,,False,excluded_noncomparable

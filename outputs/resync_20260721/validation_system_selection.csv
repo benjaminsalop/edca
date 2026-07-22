@@ -93,7 +93,7 @@ KU02,Kumar,,,,,,,
 KU03,Kumar,,,,,,,
 Z01,Zeitz,,,,,,,
 Z02,Zeitz,,,,,,,
-Z03,Zeitz,,,,,,,
+Z03,Zeitz,"CIP PT Flat Slab Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",ec_pt_flatplate_300_37_primary_beams,aisc_w1100x548_1,aisc_w1100x390_1,aisc_hss558.8x558.8x25.4,zeitz_pt,
 Z04,Zeitz,,,,,,,
 H03,Hawkins,,,,,,,
 H04,Hawkins,,,,,,,
@@ -142,3 +142,6 @@ W103,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams
 W104,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
 W105,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
 W106,Warneford,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",S350_normal_weight_3,uk_ub_610x178x100_1,uk_ub_610x178x82_1,uk_hfchs_323p9x10,warneford_9.0,28.0
+MK08,MKA,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",,aisc_w530x72_1,aisc_w690x125_1,aisc_hss508x7.9,mka_B,
+MK09,MKA,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",,,,,mka_B,
+MK10,MKA,"Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",,,,,mka_B,
