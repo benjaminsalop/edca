@@ -56,6 +56,142 @@ Two items flagged as open in the 11th pass above have now been forensically reso
 
 **Remaining production defects that still need a targeted run**: none identified as requiring a pipeline re-run this pass — both fixes above were reference-workbook/mapping-layer corrections, not EDCA code or catalog changes. The still-open, disclosed residuals requiring separate engineering attention (not a rerun) are: UC02 (UCSB floor rebar, root cause not mechanical/not diagnosed), and every `valid_model_form_residual`/`reference_system_mismatch` observation already on record in `validation_final_results.csv` (e.g. Warneford's non-monotonic reference beam masses, Kumar's steel/rebar scope mismatches, Zeitz Z02/Z04's unsupported structural systems) — none of these are new to this pass.
 
+## 13th pass (2026-07-22, same day) — UCSB scope model reopened from first principles; proven by direct code trace, not sibling-cell inference
+
+The 12th pass above concluded AC2/AE2 should be whole-building by analogy with sibling cells BP2/CC2. That inference was correct, but it was still an inference. This pass traces the actual production code to prove it directly, tests all three possible scope interpretations without picking based on residual size, and separates mild rebar from PT tendon steel before drawing conclusions.
+
+### 1. Scope of every UCSB raw field, from code
+
+**Exact code path — does `total_gfa_m2` include `NUM_FLOORS`?** Yes, unconditionally, for every case study:
+
+```python
+# edca_code/scripts/run_edca.py, lines 3978-3980
+_total_gfa_m2 = (
+    float(getattr(cf, "area_per_floor", 0.0) or 0.0)
+    * int(getattr(cf, "num_floors", 1) or 1)
+)
+```
+
+This `_total_gfa_m2` is passed, unmodified, into both `write_assembly_mass_summary(...)` (line 4093, writes `summary_assemblies_ranked_mass.csv` — the file every UCSB/MKA/Warneford/etc. observation in this study is read from) and `write_validation_line_items(...)` (line 4118).
+
+**Exact code path — do floor AND column/wall/beam quantities share the same area, with no per-component branching?** Yes:
+
+```python
+# edca_code/scripts/core/assembly_mass_summary.py, line 199
+source = _num(assemblies, f"{component}_{source_material}_{kind}_per_m2") * normalization_area_m2
+```
+```python
+# lines 216-237
+def build_assembly_mass_summary(assemblies, *, total_gfa_m2=None, case_id=None):
+    ...
+    area = float(total_gfa_m2 or 0.0)
+    ...
+```
+```python
+# lines 126-132 -- COMPONENT_MAP includes floor, beam, sec_beam, column, lateral,
+# ALL iterated identically at lines 278-299 calling _quantity_kg_or_m3(..., normalization_area_m2=area)
+COMPONENT_MAP: dict[str, str] = {
+    "floor": "floor", "beam": "primary_beam", "sec_beam": "secondary_beam",
+    "column": "column", "lateral": "lateral",
+}
+```
+
+There is **no** floor-specific area variable and **no** per-component branching anywhere in `build_assembly_mass_summary`/`_quantity_kg_or_m3` — every component (floor, primary beam, secondary beam, column, lateral/wall) is normalized by the *exact same* `total_gfa_m2` (= `area_per_floor × NUM_FLOORS`, i.e. whole-building GFA). This directly disproves the concern that floor quantities might follow a different (one-floor-only) scope than column/wall quantities within this pipeline: the code shows one shared area basis, used identically for all five component types.
+
+**Why this is still physically correct for both a repeated-independent component (floor slabs) and a stacked component (columns), not just "the same number by coincidence":**
+- Floor: `floor_concrete_volume_per_m2` is a simple, floor-count-independent intrinsic property — the slab thickness (e.g. `pt_flat_10in_aci`'s `concrete_volume` catalog field = 0.833333 ft = 10in, per `outputs/resync_reproduction/ucsb/components/floor/candidates_floor.csv` — a pure thickness, no area or floor-count baked in). `thickness × total_gfa_m2 (=NUM_FLOORS × one-floor-area)` = `NUM_FLOORS ×` (one floor's own slab volume) = the sum of `NUM_FLOORS` physically separate slabs' volumes = true whole-building floor concrete.
+- Column: `column_concrete_volume_per_m2` is computed in `assembly_summary.py`'s `_select_column_schedule` (lines 2423-2449, 2587-2610) as one column *segment's* volume (one storey's worth), normalized per m² of *one* floor's tributary area (`segment_weight = storeys/floorplates`, which collapses to 1.0 whenever `storeys == floorplates`, i.e. always here). `(one segment per one-floor-area) × total_gfa_m2 (=NUM_FLOORS × one-floor-area)` = `NUM_FLOORS ×` (one segment) = the sum of `NUM_FLOORS` stacked segments = true whole-building column concrete (there genuinely are `NUM_FLOORS` stacked column segments, one per level).
+
+Both mechanisms converge on the same answer — whole-building totals for both a spatially-repeated component (floor) and a vertically-stacked component (column) — via the identical `total_gfa_m2` multiplication, for a physically sound (not coincidental) reason.
+
+**Scope table (UCSB, `pt_flat_10in_aci_3` / `CIP PT Flat Slab Floor, RC Columns`):**
+
+| Semantic component | Raw field | Raw value | Unit | Scope | Evidence (code) | Evidence (control) | Workbook conversion |
+|---|---|---|---|---|---|---|---|
+| Floor concrete | `floor_concrete_volume_m3` | 457.7890015924392 | m³ | whole_building | `assembly_mass_summary.py`:199, `total_gfa_m2` uniform across components | `control_file_ucsb.yaml`: `area_per_floor=9700 ft²`, `NUM_FLOORS=2` → `_total_gfa_m2`=19,400 ft² (`run_edca.py`:3978) | `U5 = AC2×2400/1000/NUM_FLOORS(2)` (AC2 must hold this same whole-building value) |
+| Floor mild rebar | `floor_rebar_volume_m3` | 0.6866835298558197 | m³ | whole_building | same as above | same as above | `U6 = AE2×7850/1000/2` |
+| Floor PT tendon | `floor_pt_mass_kg` | 2234.240227219512 | kg | whole_building | same as above (`pt` is a `MATERIAL_MAP`-equivalent material, same loop, same area) | same as above | not wired to any workbook cell (no PT line item in the reference workbook) |
+| Column concrete | `column_concrete_volume_m3` | (39.00270311999999 m³ post-fix) | m³ | whole_building | `assembly_summary.py`:2587-2610 segment-weighted, ×`total_gfa_m2` in `assembly_mass_summary.py`:199 | `STRUCTURAL_GRID` override, `NUM_FLOORS=2` | `U9 = BP2×2400/1000/2` |
+| Wall (lateral) concrete | `lateral_concrete_volume_m3` | (174.66482265417216 m³) | m³ | whole_building | same code path, `lateral` in `COMPONENT_MAP` | `INCLUDE_LATERAL_SYSTEM: true` | `U7 = CC2×2400/1000/2` |
+| Beams | `primary_beam_*`/`secondary_beam_*` | 0 (this structural class is beamless) | — | whole_building (n/a here) | same code path | UCSB's selected class has no beam component | n/a |
+
+### 2. Reconstruct from physical dimensions
+
+Reference: `9700 ft²` **per floor** is EDCA's *modeled* input (`control_file_ucsb.yaml`), not a reference-side figure — the reference workbook does not separately publish a bay/floor area figure in the rows read for this study (its own GFA context is `19,400 ft²`/`2` floors per `control_file_ucsb.yaml`'s own NOTES field, consistent). There is no independent "9,150 ft³ total reference slab volume" figure found anywhere in `outputs/resync_20260721/validation_reference_row_specification.csv`, the UCSB reference workbook's `Sheet1`/`UCSB_tool` sheets, or any control file for this case study — the only reference slab-concrete figure on record is the mass-basis `Superstructure - Floor Concrete = 311.36569872958256 t (per level)` / `622.7313974591651 t (whole building, `C5`)`. (If a `9,150 ft³` figure exists in a document outside this repo, it was not located here; the audit below proceeds from the values actually present in this repo's reference workbook and control files.)
+
+Recalculating **EDCA's own** physical volume directly from geometry (independent of any cached workbook cell):
+```
+one_floor_area   = 9700 ft² × 0.09290304 m²/ft² = 901.159488 m²
+slab_thickness   = 10 in × 0.0254 m/in         = 0.254 m
+one_floor_volume = 901.159488 × 0.254           = 228.894509952 m³   <- matches stale AC2 exactly
+whole_bldg_volume = one_floor_volume × NUM_FLOORS(2) = 457.789019904 m³  <- matches live pipeline output to 8 sig figs
+```
+`228.8945 m³` is **the one-modeled-floor-assembly quantity** (confirmed both by this hand geometry calc and by being exactly half the whole-building figure). `457.7890 m³` was **not** "created by multiplying by two during workbook regeneration" — it is what `outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv` (a pipeline output already on disk from the 10th-pass final full run, not regenerated by the workbook script) reports directly for `floor_concrete_volume_m3`, and it independently reconciles with the `_total_gfa_m2 = area_per_floor × NUM_FLOORS` code path above. The workbook-regeneration script only *copied* this pre-existing pipeline number into the cell; it did not compute or double it.
+
+### 3. All three interpretations, tested against evidence (not chosen by residual size)
+
+```
+Interpretation A -- both reference and EDCA are per-floor:
+  EDCA per-floor  = 228.894509952 m3 (one modeled floor assembly)
+  reference per-floor = 622.7313974591651 t / 2 = 311.36569872958256 t  [already per-level by the workbook's own D5=C5/2]
+  => compare 228.8945 m3 x 2400/1000 = 549.347 t (this is NOT per-floor -- see below) ... this interpretation
+     requires EDCA's raw floor_concrete_volume_m3 to itself be per-floor, which code trace #1 above DISPROVES
+     (it is whole-building by construction). REJECTED by code evidence, not by residual size.
+
+Interpretation B -- reference is whole-building, EDCA raw is one-floor, multiply EDCA by floor count:
+  EDCA whole-building = 228.894509952 m3 (one-floor) x NUM_FLOORS(2) = 457.789019904 m3
+  This is the manual reconstruction of what the pipeline ALREADY outputs directly
+  (457.7890015924392 m3) -- i.e. this interpretation is only valid if EDCA's raw
+  summary output is itself one-floor, which code trace #1 DISPROVES (it is already
+  whole-building). REJECTED: the pipeline does not need a second multiplication --
+  it already performs this multiplication internally via total_gfa_m2.
+
+Interpretation C -- both values are already whole-building (no further level normalization
+  needed before dividing by NUM_FLOORS to get a per-level comparison figure):
+  EDCA whole-building (from code, confirmed by every historical run) = 457.7890015924392 m3
+  reference whole-building (workbook's own C5)                        = 622.7313974591651 t
+  Both divided by NUM_FLOORS=2 for a per-level comparison (matching the reference
+  workbook's own D5=C5/2 convention) -> 549.347 t/level vs 311.366 t/level.
+  SUPPORTED by code trace #1 (total_gfa_m2 already includes NUM_FLOORS) and by
+  reconciliation against every historical pipeline run.
+```
+
+**Interpretation C is the one supported by source evidence** (the `run_edca.py`/`assembly_mass_summary.py` code trace, not the size of the resulting residual). Interpretations A and B both require EDCA's raw `summary_assemblies_ranked_mass.csv` output to be a one-floor quantity, which the code proves it is not.
+
+### 4. Was the original (stale) workbook value based on a coherent, matched scope?
+
+No. `274.6734119424 t/level` = `AC2(228.894509952 one-floor m³) × 2400/1000/NUM_FLOORS(2)`, i.e. **one floor's volume divided by 2 again** — a double-division of a quantity that was never a whole-building total to begin with. This is not a second legitimate semantic quantity (e.g. a different but coherent one-floor-basis comparison) — it is the same `AC2` cell, in the same formula, just with a scope mismatch between what `AC2` actually holds (one floor) and what the formula's `/NUM_FLOORS` assumes it holds (whole building). There is no coherent alternative reading under which `274.673 t/level` is correct; **not restored.**
+
+### 5. Mild rebar vs. PT tendon steel — separated, per instruction
+
+The selected UCSB assembly (`CIP PT Flat Slab Floor, RC Columns`) is post-tensioned. The reference workbook has **no separate PT/tendon line item** anywhere in the rows read for this study (`validation_reference_row_specification.csv`'s only UCSB rebar-adjacent row is `Superstructure - Floor Rebar`) — so it cannot be confirmed from this repo's own reference data whether that reference figure includes prestressing steel. Computed all three quantities to check anyway:
+
+```
+mild floor reinforcement (whole-building, from live pipeline) = 5389.823660269183 kg
+  -> per level: 5389.82366.../1000/2 = 2.6949118301345916 t/level
+PT tendon steel (whole-building)                                = 2234.240227219512 kg
+  -> per level: 2234.24022.../1000/2 = 1.117120113609756 t/level
+combined floor steel (mild + PT), per level                      = 2.6949118301345916 + 1.117120113609756
+                                                                  = 3.8120319437443477 t/level
+reference reinforcement boundary (per level, workbook D6)        = 11.521246198 t/level
+```
+
+| Comparison | Modeled (t/level) | Reference (t/level) | Signed error |
+|---|---|---|---|
+| Mild rebar only | 2.6949 | 11.5212 | **-76.61%** |
+| PT tendon only | 1.1171 | 11.5212 | -90.30% |
+| Combined mild + PT | 3.8120 | 11.5212 | **-66.91%** |
+
+**Even the combined mild+PT figure does not reconcile with the reference** — the gap shrinks from -76.6% to -66.9% but remains large. This rules out "the reference includes PT and EDCA was only comparing mild rebar" as a *sufficient* explanation (it is at most a partial contributor). Per instruction not to calibrate a non-mechanical discrepancy, this residual remains genuinely open — reported as both mild-only and combined, not forced to either.
+
+### 6. Final UCSB classification
+
+- **UC01 (floor concrete): CLOSED, mechanical.** Corrected value **549.3468019109271 t/level** vs reference **311.36569872958256 t/level = +76.43%**. Proven by direct code trace (not sibling-cell inference): `total_gfa_m2` includes `NUM_FLOORS` uniformly for every component; `AC2`'s stale value was one-floor, inconsistent with that convention. `comparable=True`, `in_band=False`. This IS a real, now-correctly-computed EDCA-vs-reference gap (a genuine model-form question — why EDCA's PT flat-plate slab assembly contains this much more concrete than the reference building — not an arithmetic defect), left for separate structural/engineering review, not further "fixed" here.
+- **UC02 (floor rebar): OPEN, disclosed, not calibrated.** Mild-only: **2.6949 t/level** (-76.61%); combined mild+PT: **3.8120 t/level** (-66.91%). Neither reconciles. `comparable=True`, `in_band=False`. Root cause not identified; the mild/PT split hypothesis is ruled out as a *complete* explanation (tested directly, not assumed).
+- Both remain **excluded from the frozen in-band regression-fixture set** (`tests/test_frozen_baseline_in_band_typologies.py` was never modified to include them — no change needed there).
+
+No values in `validation_final_results.csv`/`validation_normalization_audit.csv` changed as a result of this pass — the 12th-pass figures are confirmed, now with code-level proof superseding the earlier sibling-cell inference. `validation_reference_row_specification.csv` gained two new columns (`raw_output_scope`, `floor_count_conversion`) across all 87 rows, generalizing this pass's proof (uniform `total_gfa_m2` scoping applies identically to every case study, not just UCSB) into the semantic-mapping schema per the master task's scope-transparency requirement.
+
 ## 0. Final full pipeline run — confirmation
 
 `bash outputs/resync_20260721/reproduce.sh` run to completion (not a targeted/partial run): full 400-test suite, all 19 case-study controls, observation-mapping rebuild, and workbook regeneration. **Exit code 0. Every stage PASS**:
