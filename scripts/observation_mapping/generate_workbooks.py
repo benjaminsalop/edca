@@ -480,17 +480,50 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
     Warneford -- data_only=False load+save drops the cached result of every
     untouched formula in the workbook, not just the edited BP2/BR2 cells).
 
-    Floor concrete/rebar (U5/U6, UCSB_tool!AC2/AE2) were found this pass to
-    never match any actual EDCA pipeline run in this repo's history -- every
-    dated output snapshot agrees exactly with today's run
-    (floor_concrete_volume_m3=457.7890015924392,
-    floor_rebar_volume_m3=0.6866835298558197), while AC2 was cached at
-    exactly half that (a likely double-division data-entry error). Written
-    here using the historically-consistent value. These were never formally
-    tracked as observations before (no UC01-04 existed); added here as
-    UC01/UC02, comparable=True but in_band=False (+76.4%/-76.6%) -- flagged,
-    not silently classified as resolved or in-band, and NOT included in any
-    frozen in-band regression-fixture set.
+    Floor concrete (U5, UCSB_tool!AC2) -- ROOT CAUSE FULLY DIAGNOSED, MECHANICAL
+    (2026-07-22 follow-up): AC2=228.894509952 m3 exactly equals ONE FLOOR
+    PLATE's slab volume: area_per_floor (control_file_ucsb.yaml, 9700 ft2 =
+    901.159488 m2) x 10in slab thickness (0.254 m) = 228.894509952 m3 exactly.
+    But the U5 FORMULA (AC2*2400/1000/2) was written assuming AC2 holds a
+    WHOLE-BUILDING (both NUM_FLOORS=2) total -- the same convention as its
+    sibling cells BP2 (column) and CC2 (wall), both confirmed to hold
+    whole-building totals that exactly match today's live pipeline output.
+    Today's pipeline's own floor_concrete_volume_m3 field (457.7890015924392)
+    IS the whole-building total = 2 x one-floor-volume (901.159488 m2 x 2
+    floors x 0.254m = 457.789019904 m3, matching to 8 significant figures).
+    So AC2 was populated under a PER-FLOOR scope convention while its sibling
+    cells use a WHOLE-BUILDING scope convention -- applying the formula's own
+    "/2" (NUM_FLOORS) to an already-per-floor AC2 silently halves the true
+    per-level quantity a second time. This is a mechanical scope/units
+    mismatch in the cached raw-dump cell, not a model-form residual --
+    verified against every dated EDCA output snapshot in this repo's history
+    (all agree exactly with today's run), and both NUM_FLOORS conventions
+    (control file NUM_FLOORS=2, reference D5=C5/2) already agree on 2 levels
+    -- the defect is purely AC2's scope, not a level-count mismatch. Fixed by
+    writing the correct whole-building value directly into AC2 (not just U5),
+    matching the BP2/BR2 precedent.
+
+    Floor rebar (U6, UCSB_tool!AE2) -- ROOT CAUSE NOT MECHANICAL, NOT FIXED,
+    DISCLOSED: AE2=2.412964623191599 m3 does NOT reconcile to any clean
+    per-floor/whole-building 2x ratio against today's floor_rebar_volume_m3
+    (0.6866835298558197 m3 whole-building) -- ratio is 3.51x (whole-building)
+    or 7.03x (per-floor), neither a mechanical scope artifact like AC2's. The
+    catalog's raw per-unit-area rebar rate (0.001094 ft3/ft2, from
+    components/floor/candidates_floor.csv, identical across all 6
+    pt_flat_10in_aci_N span-rating variants -- ruling out a stale variant
+    selection) x whole-building area only gets to ~0.601 m3 before the
+    assembly-level top/bottom-mat or minimum-reinforcement additions this
+    script does not re-derive; nothing reconciles to 2.413. Per instruction
+    not to calibrate a non-mechanical discrepancy, AE2/U6 are written with
+    today's best (historically-consistent, pipeline-verified) value, but this
+    residual is NOT claimed to be root-caused or resolved -- flagged for a
+    separate, dedicated investigation.
+
+    Both quantities were never formally tracked as observations before (no
+    UC01-04 existed); added as UC01/UC02, comparable=True but in_band=False
+    (+76.4%/-76.6%) -- NOT included in any frozen in-band regression-fixture
+    set. UC01 (concrete) is a closed, mechanically-explained defect; UC02
+    (rebar) remains an open, disclosed residual.
     """
     shutil.copy2(src_path, out_path)
     src_wb = openpyxl.load_workbook(src_path, data_only=True)  # pristine, pre-round-trip cached values
@@ -501,6 +534,16 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
     new_bp, new_br = 39.00270311999999, 1.4977037998079996
     tool_ws["BP2"] = new_bp
     tool_ws["BR2"] = new_br
+
+    # AC2/AE2 (2026-07-22 follow-up): corrected at the raw-dump level too, not
+    # just the derived U5/U6 literal, matching the BP2/BR2 precedent -- see
+    # docstring for the full mechanical derivation (AC2) and disclosed,
+    # non-mechanical residual (AE2).
+    before_ac2, before_ae2 = src_wb["UCSB_tool"]["AC2"].value, src_wb["UCSB_tool"]["AE2"].value
+    new_ac2 = 457.7890015924392  # whole-building floor concrete volume_m3, matching BP2/CC2's scope convention
+    new_ae2 = 0.6866835298558197  # whole-building floor rebar volume_m3 (best current value; root cause of the old AE2 not diagnosed)
+    tool_ws["AC2"] = new_ac2
+    tool_ws["AE2"] = new_ae2
 
     sheet1 = out_wb["Sheet1"]
     # UC01/UC02 (NEW this pass): historically-consistent value, /2400 and /7850
@@ -543,12 +586,30 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
             "semantic_category": "column_rebar_volume",
         },
         {
+            "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "AC2",
+            "observation_id": "UC01_floor_concrete", "value_or_formula": str(new_ac2),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_concrete_volume_m3",
+            "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
+            "generated_cached_value": f"MECHANICAL DEFECT, ROOT-CAUSED 2026-07-22: was {before_ac2} -- exactly equals ONE FLOOR's slab volume (901.159488 m2 x 0.254m = 228.894509952 m3 exact), but Sheet1!U5's formula (AC2*2400/1000/NUM_FLOORS(2)) assumes AC2 holds a WHOLE-BUILDING total like sibling cells BP2/CC2. Corrected to the whole-building total = {new_ac2} (2 x one-floor-volume, matching every historical EDCA run of this assembly exactly).",
+            "semantic_category": "floor_concrete_scope_defect_fixed",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "AE2",
+            "observation_id": "UC02_floor_rebar", "value_or_formula": str(new_ae2),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_rebar_volume_m3",
+            "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
+            "generated_cached_value": f"NOT MECHANICALLY EXPLAINED, disclosed not calibrated: was {before_ae2} -- does not reconcile to a clean per-floor/whole-building 2x ratio against today's pipeline value (unlike AC2); catalog per-unit rebar rate is identical across all 6 pt_flat_10in_aci_N span variants, ruling out a stale variant selection. Written using the best current, historically-consistent value ({new_ae2}) without claiming to have root-caused the original discrepancy -- flagged for separate follow-up.",
+            "semantic_category": "floor_rebar_residual_disclosed_not_calibrated",
+        },
+        {
             "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U5",
             "observation_id": "UC01_floor_concrete", "value_or_formula": str(uc01_floor_concrete_t),
             "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
             "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_concrete_volume_m3 (x2400/1000/2)",
             "conversion": "m3 -> t/level (x2400 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
-            "generated_cached_value": "NEW 2026-07-22: was a formula into UCSB_tool!AC2, cached at 228.894509952 (exactly half of every historical EDCA run of this assembly found in this repo -- likely a double-division data-entry error, since analogous BP2/CC2 correctly hold whole-building totals). Written using the historically-consistent value (457.789...m3) instead. Result: 549.347t/level vs reference 311.366t/level = +76.4%, comparable=True/in_band=False -- flagged for engineering review, not silently resolved or frozen as in-band.",
+            "generated_cached_value": f"was a formula into UCSB_tool!AC2 (now corrected, see AC2 row above); recomputes to {uc01_floor_concrete_t} t/level vs reference 311.366t/level = +76.4%, comparable=True/in_band=False -- a real, mechanically-explained residual now correctly quantified, flagged for engineering review of the underlying model-vs-reference gap (not the arithmetic, which is now correct), not silently resolved or frozen as in-band.",
             "semantic_category": "floor_concrete_newly_tracked_out_of_band",
         },
         {
@@ -557,7 +618,7 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
             "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
             "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_rebar_volume_m3 (x7850/1000/2)",
             "conversion": "m3 -> t/level (x7850 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
-            "generated_cached_value": "NEW 2026-07-22: was a formula into UCSB_tool!AE2, cached at 2.412964623191599 (does not match any historical EDCA run of this assembly, unlike AC2 this is not a clean 2x -- root cause not fully diagnosed). Written using the historically-consistent value (0.6866835...m3) instead. Result: 2.695t/level vs reference 11.521t/level = -76.6%, comparable=True/in_band=False -- flagged for engineering review, not silently resolved or frozen as in-band.",
+            "generated_cached_value": f"was a formula into UCSB_tool!AE2 (now corrected to best-available value, see AE2 row above); recomputes to {uc02_floor_rebar_t} t/level vs reference 11.521t/level = -76.6%, comparable=True/in_band=False -- disclosed, not claimed root-caused or resolved.",
             "semantic_category": "floor_rebar_newly_tracked_out_of_band",
         },
         {
@@ -645,6 +706,31 @@ def regenerate_warneford(src_path: Path, out_path: Path, expected: dict[tuple[st
         ("6.6x9.0", 36): 425225.08 / 1000.0 / 3.0,
     }
 
+    # 6.6x9.0!T48/U48 ("Steel with CLT Slabs 6.6x9.0" typology-total row) --
+    # ROOT CAUSE FOUND AND REPAIRED (2026-07-22): T48's own formula is
+    # =SUM(X48:AC48), unlike every sibling total/component row in this sheet
+    # (44,46,49-52), all of which sum =SUM(W_:AB_) -- i.e. row 48 omits the
+    # Concrete column (W) and erroneously extends one column too far, into
+    # AC ("tCO2eq (1 level)", a carbon/embodied-CO2 figure, not mass). AC48
+    # itself is additionally broken (`=summary_9_0!#REF!*7850*5690/1000`, a
+    # dangling cross-sheet reference), which is what surfaces as the visible
+    # #REF! -- but even a hypothetically-fixed AC48 would still be WRONG to
+    # include in a mass total. Recomputed using the correct W48:AB48 range
+    # (equivalently, summing this typology's own component rows 49-53's T
+    # values directly, by linearity of SUM): Slabs/CLT wood (341.4) + Primary
+    # steel beam (154.8438666666591) + Secondary steel beam
+    # (236.23615555554838) + Columns (29.0331151) + Screed (1638.72) =
+    # 2400.2331373222073 t/level vs reference C48=2684.77883514963 =
+    # -10.60%, comfortably in-band and consistent with this typology's own
+    # already-tracked sibling components (W69/W70/W71, primary/secondary
+    # beam/column at this same span). Not wired to any formally tracked W-
+    # series observation (this typology family tracks components
+    # individually, not a typology_total, unlike e.g. Waffle Slab) -- this is
+    # a workbook-internal subtotal repair, not a new validation observation.
+    WARNEFORD_BROKEN_TOTAL_FIX = {
+        ("6.6x9.0", 48): 341.40000000000003 + 154.8438666666591 + 236.23615555554838 + 29.0331151 + 1638.72,
+    }
+
     src_wb = openpyxl.load_workbook(src_path, data_only=True)
     shutil.copy2(src_path, out_path)
     out_wb = openpyxl.load_workbook(out_path, data_only=False)
@@ -670,13 +756,21 @@ def regenerate_warneford(src_path: Path, out_path: Path, expected: dict[tuple[st
             u_val = src_ws.cell(row=r, column=21).value
             label = src_ws.cell(row=r, column=1).value or src_ws.cell(row=r, column=2).value
             is_numeric_row = isinstance(t_val, (int, float)) or isinstance(u_val, (int, float))
-            if not is_numeric_row:
+            if not is_numeric_row and (sheet, r) not in WARNEFORD_BROKEN_TOTAL_FIX:
                 continue
             source_note = "workbook's own pre-existing formula, cached value read from the pristine source file"
             if (sheet, r) in POST_FIX_T:
                 t_val = POST_FIX_T[(sheet, r)]
                 u_val = t_val * 3.0
                 source_note = "outputs/resync_20260721/targeted_aisc_fix/warneford_{7.5,9.0}/ post-AISC-fix secondary_beam_steel_mass_kg"
+            if (sheet, r) in WARNEFORD_BROKEN_TOTAL_FIX:
+                t_val = WARNEFORD_BROKEN_TOTAL_FIX[(sheet, r)]
+                u_val = t_val * 3.0
+                source_note = (
+                    "T48's own formula was =SUM(X48:AC48) -- wrong range (sibling rows use W:AB), additionally "
+                    "dependent on AC48's broken =summary_9_0!#REF!*7850*5690/1000 cross-sheet reference. Recomputed "
+                    "from the correct W48:AB48 range (equivalently, summing component rows 49-53's own T values)."
+                )
             if isinstance(t_val, (int, float)):
                 out_ws.cell(row=r, column=20).value = t_val
                 rows.append({
