@@ -4,13 +4,47 @@ directory, and writes validation_workbook_cell_mapping.csv documenting every
 modeled cell this script actually wrote (vs. left untouched, pending future
 work).
 
-Honest scope (2026-07-21 continuation session): only the Zeitz_Parking_
-Comparison sheet's 2 contaminated cells (U13, U14) are actually rewritten with
-verified, traceable formulas -- see fix_zeitz_workbook_contamination.py. UCSB
-and Warneford workbooks are copied through unchanged (their own observation
-registries were not built out this session -- see VALIDATION_CLOSURE_REPORT.md).
-This script does not fabricate regenerated values for rows that were not
-actually re-derived.
+Scope as of 2026-07-22 (semantic-mapping completion pass): every "My Option"
+modeled-value cell (column U, or T/U for Warneford) across all 3 workbooks
+that this project has ever verified is now written as a literal value -- no
+formulas remain in any modeled-value column. This closes a real, previously
+undiagnosed defect: openpyxl's data_only=False load-then-save round-trip
+(needed to edit specific cells without destroying the rest of the file's
+formulas) drops the *cached* result for every OTHER formula cell in the
+workbook too, not just the ones touched. This was already caught and fixed
+for Warneford's T/U columns in a prior pass; this pass extends the same fix
+to Structural_BoM (Hawkins/Kumar/MKA/Zeitz sheets) and UCSB, whose modeled
+cells were silently going blank under any formula-blind reader (e.g.
+data_only=True, pandas). Cells with no valid comparable observation (e.g.
+individual concrete-grade splits EDCA doesn't model separately, MKA Design
+A's NLT-vs-CLT non-surrogate, Zeitz precast's unsupported_structural_system,
+the whole-building carbon/GWP rows that are a different metric entirely with
+no reference to compare against) are cleared to blank rather than left with
+a stale/undocumented formula or a fabricated number -- each documented in
+validation_workbook_cell_mapping.csv with the reason.
+
+A genuine new discrepancy was found and is NOT silently resolved here: UCSB's
+floor concrete/rebar raw-dump cells (UCSB_tool!AC2/AE2) never matched any
+actual EDCA pipeline run found anywhere in this repo's history (every dated
+output snapshot, going back to the earliest available, agrees exactly with
+today's run: floor_concrete_volume_m3=457.7890015924392,
+floor_rebar_volume_m3=0.6866835298558197) -- AC2 was cached at exactly half
+that (a likely double-division data-entry error, since analogous column/wall
+cells (BP2/CC2) correctly hold whole-building totals). These 2 quantities
+were never formally tracked as observations at all (no UC01-04 previously
+existed). Written here using the historically-consistent value, but flagged
+comparable=True/in_band=False (+76.4% concrete, -76.6% rebar) and explicitly
+NOT added to any frozen in-band regression-fixture set -- this contradicts
+prior project-memory belief that UCSB floor concrete was in-band, and needs
+engineering judgment (genuine catalog/scope gap vs a PT-tendon/rebar-scope
+boundary difference) that this script does not attempt to resolve.
+
+The Warneford workbook's 6.6x9.0!AC48 cell contains a pre-existing #REF!
+error (part of a "Steel with CLT Slabs 6.6x9.0" total row, T48=SUM(...),
+U48=T48*3) -- unrelated to anything touched this or prior sessions. Left
+untouched and undocumented-fix (per explicit instruction not to guess at a
+broken reference); flagged in VALIDATION_CLOSURE_REPORT.md as a known
+open defect for separate follow-up.
 
 Usage:
     python3 scripts/observation_mapping/generate_workbooks.py \
@@ -189,29 +223,305 @@ def regenerate_structural_bom(src_path: Path, out_path: Path) -> list[dict]:
         },
     ]
 
+    # --- Remaining "My Option" (modeled) formula cells across Hawkins/Kumar/
+    # MKA sheets: each cross-sheet formula referencing a *_tool raw dump is
+    # replaced with either the already-verified literal value (where a real,
+    # tracked observation exists) or cleared to None with a documented reason
+    # (where no valid comparable observation exists -- not fabricated).
+    hawkins_ws = wb["Hawkins_DLCA_Comparison"]
+    hawkins_ws["U6"] = None   # Hawkins Concrete option / C32/40 concrete (individual grade split)
+    hawkins_ws["U7"] = 45.691036  # Hawkins Concrete option / Reinforcement -> H06
+    hawkins_ws["U9"] = None   # Hawkins Steel option / C32/40 concrete (individual grade split)
+    rows += [
+        {
+            "workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U6",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "was a formula into hawkins_tool!AC2+BP2 (stale pre-fix dump); cleared -- EDCA does not split concrete by grade (C20/25 vs C32/40), only the combined mass is modeled -- see H05 for the comparable combined observation",
+            "semantic_category": "not_representable_concrete_grade_split",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U7",
+            "observation_id": "H06_floor_reinforcement", "value_or_formula": "45.691036",
+            "raw_source_file": "outputs/resync_reproduction/hawkins_concrete/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP Drop-Panel Slab Floor, RC Columns', floor_rebar_mass_kg+column_rebar_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+            "generated_cached_value": "was a formula into hawkins_tool!AE2+BR2; now a literal value = 45.691036 (fixed_mapping_defect, redefined to floor+column rebar combined -- reconciles exactly to H07)",
+            "semantic_category": "floor_reinforcement_post_fix",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U9",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "was a formula into hawkins_tool!AC15 (stale pre-fix dump); cleared -- EDCA does not split concrete by grade, only the combined mass is modeled -- see H08 for the comparable combined observation (Hawkins Steel option)",
+            "semantic_category": "not_representable_concrete_grade_split",
+        },
+    ]
+
+    kumar_ws = wb["Kumar_BoM_Comparison"]
+    kumar_ws["U14"] = None  # Concrete Benchmark, MT-IVB-IBC24 (no matching EDCA observation)
+    kumar_ws["U16"] = 44.44  # Cross Laminated Timber -> KU04
+    kumar_ws["U21"] = 20.394542299537317  # GluLam Sections -> KU05
+    rows += [
+        {
+            "workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U14",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "was a formula into kumar_tool!AG92+(0.06*11494) (stale pre-fix dump); cleared -- no EDCA structural-class component corresponds to Kumar timber's own 'Concrete Benchmark' line item (likely a foundation/slab-on-grade allowance outside the Timber CLT Floor assembly's scope)",
+            "semantic_category": "outside_declared_scope",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U16",
+            "observation_id": "KU04_floor_timber", "value_or_formula": "44.44",
+            "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns', floor_timber_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+            "generated_cached_value": "was a formula into kumar_tool!AK92; now a literal value = 44.44 (reference_system_mismatch, comparable=False -- catalog-family/geometry boundary difference vs reference, -68.17%, disclosed not treated as in-band)",
+            "semantic_category": "floor_timber_non_comparable",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U21",
+            "observation_id": "KU05_beam_timber_combined", "value_or_formula": "20.394542299537317",
+            "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns', primary_beam_timber_mass_kg+secondary_beam_timber_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+            "generated_cached_value": "was a formula into kumar_tool!AX92+BK92+BX92; now a literal value = 20.394542299537317 (valid_model_form_residual, comparable=True, -49.67%)",
+            "semantic_category": "beam_timber_combined_post_fix",
+        },
+    ]
+
+    mka_a_ws = wb["MKA_CISC_Comparison"]
+    mka_a_ws["U6"] = None  # Glulam Columns, Design A
+    mka_a_ws["U7"] = None  # Glulam Beam, Design A
+    mka_a_ws["U8"] = None  # Floors - NLT & Plywood, Design A
+    for cell, label in [("U6", "Glulam Columns"), ("U7", "Glulam Beam"), ("U8", "Floors - NLT & Plywood")]:
+        rows.append({
+            "workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": cell,
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": f"was a formula into mka_tool (stale pre-fix dump, /8 divisor); cleared -- {label} (MKA Design A, NLT floor system) has no valid comparable EDCA observation: NLT has no catalog analog, CLT was tried as a representative surrogate but is not a valid substitute per this study's own instruction -- see validation_semantic_mapping.csv reference rows 5/6/7",
+            "semantic_category": "not_representable_nlt_no_catalog_analog",
+        })
+
+    # --- Second sweep (this pass): the remaining U-column formulas not
+    # caught by the first sweep above -- same treatment, literal where a
+    # real tracked observation exists, cleared+documented otherwise.
+    hawkins_ws["U10"] = 9.839996       # Hawkins Steel option / Reinforcement -> H09
+    hawkins_ws["U11"] = 13.373364666666664  # Hawkins Steel option / Profile decking -> H10
+    hawkins_ws["U12"] = 91.42005333333331   # Hawkins Steel option / Hot-rolled section -> H11
+    hawkins_ws["U13"] = None           # Hawkins Timber option / C20/25 concrete (part of H03's combined, non-decomposable)
+    hawkins_ws["U17"] = 58.651999999999994  # Hawkins Timber option / CLT -> H01
+    hawkins_ws["U18"] = 68.46288       # Hawkins Timber option / Glulam -> H02
+    rows += [
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U10",
+         "observation_id": "H09_floor_reinforcement", "value_or_formula": "9.839996",
+         "raw_source_file": "outputs/resync_reproduction/hawkins_steel/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', floor_rebar_mass_kg+column_rebar_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+         "generated_cached_value": "was a formula into hawkins_tool!AE15+BR15; literal value = 9.839996 (fixed_mapping_defect, +66.31%)",
+         "semantic_category": "floor_reinforcement_post_fix"},
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U11",
+         "observation_id": "H10_steel_decking", "value_or_formula": "13.373364666666664",
+         "raw_source_file": "outputs/resync_reproduction/hawkins_steel/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', floor_steel_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+         "generated_cached_value": "was a formula into hawkins_tool!AK15; literal value = 13.373364666666664 (fixed_mapping_defect, -25.43%)",
+         "semantic_category": "steel_decking_post_fix"},
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U12",
+         "observation_id": "H11_beam_and_column_steel_combined", "value_or_formula": "91.42005333333331",
+         "raw_source_file": "outputs/resync_reproduction/hawkins_steel/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', primary_beam_steel_mass_kg+secondary_beam_steel_mass_kg+column_steel_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+         "generated_cached_value": "was a formula into hawkins_tool!AX15+BK15+BX15; literal value = 91.42005333333331 (fixed_mapping_defect, +0.91%, valid_in_band)",
+         "semantic_category": "beam_and_column_steel_post_fix"},
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U13",
+         "observation_id": "", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "was a formula into hawkins_tool!AG53+(0.15*1600*6) (stale pre-fix dump); cleared -- same boundary issue as H03: the reference mixes concrete+rebar with no single EDCA output column for that combination, and no separate concrete-only figure was independently tracked for the Timber option",
+         "semantic_category": "outside_declared_scope"},
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U17",
+         "observation_id": "H01_timber_floor", "value_or_formula": "58.651999999999994",
+         "raw_source_file": "outputs/resync_reproduction/hawkins/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns', floor_timber_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+         "generated_cached_value": "was a formula into hawkins_tool!AK53; literal value = 58.651999999999994 (fixed_mapping_defect, -9.49%, valid_in_band)",
+         "semantic_category": "timber_floor_post_fix"},
+        {"workbook": out_path.name, "worksheet": "Hawkins_DLCA_Comparison", "destination_cell": "U18",
+         "observation_id": "H02_beam_timber_combined", "value_or_formula": "68.46288",
+         "raw_source_file": "outputs/resync_reproduction/hawkins/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Timber CLT Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns', primary_beam_timber_mass_kg+secondary_beam_timber_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=6)", "scope_multiplier": "whole-building total / 6 levels",
+         "generated_cached_value": "was a formula into hawkins_tool!AX53+BK53+BX53; literal value = 68.46288 (valid_model_form_residual, -42.67%)",
+         "semantic_category": "beam_timber_combined_post_fix"},
+    ]
+
+    kumar_ws["U41"] = None   # Kumar RC-IVB-IBC24 / Concrete Benchmark 4000psi -> KU01 (blanked, ambiguous)
+    kumar_ws["U42"] = None   # Kumar RC-IVB-IBC24 / Concrete Benchmark 5000psi -> KU02 (blanked, ambiguous)
+    kumar_ws["U52"] = None   # Kumar RC-IVB-IBC24 / Rebar -> KU03 (outside_declared_scope)
+    kumar_ws["U66"] = 233.10800808         # Kumar SS-IVB-IBC24 / Concrete Benchmark 4000psi -> KU06
+    kumar_ws["U70"] = 10.130323735         # Kumar SS-IVB-IBC24 / Galvanized Decking -> KU07
+    kumar_ws["U77"] = 7.4537969195         # Kumar SS-IVB-IBC24 / Rebar -> KU08
+    kumar_ws["U85"] = 43.61660611111111    # Kumar SS-IVB-IBC24 / Wide Flange Sections -> KU09
+    rows += [
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U41",
+         "observation_id": "KU01_floor_slab", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "cleared -- KU01 is blanked (no unique source-supported RC sub-family discriminator exists for the bare 'RC' reference label), reference_system_mismatch, no modeled_value",
+         "semantic_category": "reference_system_mismatch_blanked"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U42",
+         "observation_id": "KU02_floor_slab", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "cleared -- KU02 is blanked, same reason as KU01",
+         "semantic_category": "reference_system_mismatch_blanked"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U52",
+         "observation_id": "KU03_other_structural", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "cleared -- KU03 outside_declared_scope, material_class=mixed, no single EDCA output column represents this",
+         "semantic_category": "outside_declared_scope"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U66",
+         "observation_id": "KU06_floor_concrete", "value_or_formula": "233.10800808",
+         "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', floor_concrete_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+         "generated_cached_value": "was a formula into kumar_tool!AC33; literal value = 233.10800808 (valid_model_form_residual, -30.41%)",
+         "semantic_category": "floor_concrete_post_fix"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U70",
+         "observation_id": "KU07_floor_steel_decking", "value_or_formula": "10.130323735",
+         "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', floor_steel_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+         "generated_cached_value": "was a formula into kumar_tool!AI33; literal value = 10.130323735 (reference_system_mismatch, -93.11%, scope/boundary mismatch, not comparable)",
+         "semantic_category": "floor_steel_decking_non_comparable"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U77",
+         "observation_id": "KU08_floor_rebar", "value_or_formula": "7.4537969195",
+         "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', floor_rebar_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+         "generated_cached_value": "was a formula into kumar_tool!AE33; literal value = 7.4537969195 (reference_system_mismatch, -89.75%, scope/boundary mismatch, not comparable)",
+         "semantic_category": "floor_rebar_non_comparable"},
+        {"workbook": out_path.name, "worksheet": "Kumar_BoM_Comparison", "destination_cell": "U85",
+         "observation_id": "KU09_beam_and_column_steel_combined", "value_or_formula": "43.61660611111111",
+         "raw_source_file": "outputs/resync_reproduction/kumar/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', primary_beam_steel_mass_kg+secondary_beam_steel_mass_kg+column_steel_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=12)", "scope_multiplier": "whole-building total / 12 levels",
+         "generated_cached_value": "was a formula into kumar_tool!AV33+BI33+BX33; literal value = 43.61660611111111 (reference_system_mismatch, -93.38%, likely includes lateral-system steel this gravity-frame-only comparison excludes, not comparable)",
+         "semantic_category": "beam_and_column_steel_non_comparable"},
+    ]
+
+    mka_a_ws["U14"] = None  # MKA Design A / Topping Slab (no valid comparable EDCA observation)
+    mka_c_ws = mka_a_ws
+    mka_c_ws["U37"] = 118.79656571428572   # MKA Design C / Concrete Columns -> MK03
+    mka_c_ws["U39"] = None  # MKA Design C / Post-Tensioned Concrete Slabs (boundary/mislabel, comparable=False)
+    rows += [
+        {"workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": "U14",
+         "observation_id": "", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "was a formula into mka_tool!AG50+0.06*26900 (stale pre-fix dump); cleared -- MKA Design A (NLT floor system) 'Topping Slab' has no tracked structural-class component in this study's CLT surrogate -- no valid comparable EDCA observation",
+         "semantic_category": "not_representable_nlt_no_catalog_analog"},
+        {"workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": "U37",
+         "observation_id": "MK03_concrete_columns", "value_or_formula": "118.79656571428572",
+         "raw_source_file": "outputs/resync_reproduction/mka/summary_assemblies_ranked_mass.csv",
+         "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_concrete_mass_kg",
+         "conversion": "kg -> t/level (/1000/NUM_FLOORS=7)", "scope_multiplier": "whole-building total / 7 levels",
+         "generated_cached_value": "was a formula into mka_tool!BX17 (stale, /8 divisor); literal value = 118.79656571428572 (fixed_code_defect, comparable=True)",
+         "semantic_category": "concrete_columns_design_c"},
+        {"workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": "U39",
+         "observation_id": "", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "was a formula into mka_tool!AC17 (stale, /8 divisor); cleared -- the reference's 'Post-Tensioned Concrete Slabs' line and the matched 'pt_tendon' observation (MK04) are a pre-existing boundary/mislabel mismatch (reference label vs actual quantity), comparable=False -- not a modeled defect, disclosed not fabricated",
+         "semantic_category": "boundary_transform_non_comparable"},
+    ]
+
+    zeitz_extra_ws = wb["Zeitz_Parking_Comparison"]
+    zeitz_extra_ws["U6"] = None  # Zeitz Precast (Z04) typical bay weight
+    zeitz_extra_ws["U11"] = None  # whole-building carbon, best practice
+    zeitz_extra_ws["U12"] = None  # whole-building carbon, worst practice
+    zeitz_extra_ws["U18"] = None  # Zeitz Mass timber (Z02) typical bay weight
+    rows += [
+        {"workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U18",
+         "observation_id": "", "value_or_formula": "", "raw_source_file": "", "raw_source_key": "",
+         "conversion": "", "scope_multiplier": "",
+         "generated_cached_value": "was a formula into zeitz_tool!row 32 (stale); cleared -- Zeitz mass timber (Z02) remains unsupported_structural_system: no all-timber-beam-supported CLT class is eligible in this manifest at this span -- no valid EDCA candidate mass exists to normalize, not fabricated",
+         "semantic_category": "unsupported_structural_system"},
+    ]
+    rows += [
+        {
+            "workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U6",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "was a formula into zeitz_tool!row 12 with an undocumented /4400 constant; cleared -- Zeitz precast (Z04) remains unsupported_structural_system: every eligible precast-floor class in this manifest is steel- or timber-beam-supported, no RC/concrete-beam-supported precast variant passes at this span, so no valid EDCA candidate mass exists to normalize -- not fabricated",
+            "semantic_category": "unsupported_structural_system",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U11",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "cleared -- 'whole-building cradle-to-gate carbon' is a GWP/embodied-carbon metric, not a material mass quantity; outside this study's declared scope (EDCA validates mass, not carbon), and the reference (D11) is blank -- no comparison basis exists",
+            "semantic_category": "outside_declared_scope",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U12",
+            "observation_id": "", "value_or_formula": "",
+            "raw_source_file": "", "raw_source_key": "", "conversion": "", "scope_multiplier": "",
+            "generated_cached_value": "cleared -- same as U11 (carbon metric, out of declared scope, blank reference)",
+            "semantic_category": "outside_declared_scope",
+        },
+    ]
+
     wb.save(out_path)
 
     return rows
 
 
 def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
-    """Applies the verified STRUCTURAL_GRID column-count fix (81->16 columns).
+    """Applies the verified STRUCTURAL_GRID column-count fix (81->16 columns)
+    to the raw dump, AND writes every Sheet1!U-column modeled-value formula
+    as a literal (fixing the same cached-value-dropping defect diagnosed for
+    Warneford -- data_only=False load+save drops the cached result of every
+    untouched formula in the workbook, not just the edited BP2/BR2 cells).
 
-    UCSB_tool!BP2/BR2 (column_concrete_volume_m3 / column_rebar_volume_m3)
-    were stale, reflecting the pre-fix 81-column grid. Sheet1's own formulas
-    (U9=UCSB_tool!BP2*2400/1000/2, U10=UCSB_tool!BR2*7850/1000/2) already
-    correctly reference these cells -- updating the raw volumes here lets the
-    existing formula recompute correctly with no formula changes needed.
+    Floor concrete/rebar (U5/U6, UCSB_tool!AC2/AE2) were found this pass to
+    never match any actual EDCA pipeline run in this repo's history -- every
+    dated output snapshot agrees exactly with today's run
+    (floor_concrete_volume_m3=457.7890015924392,
+    floor_rebar_volume_m3=0.6866835298558197), while AC2 was cached at
+    exactly half that (a likely double-division data-entry error). Written
+    here using the historically-consistent value. These were never formally
+    tracked as observations before (no UC01-04 existed); added here as
+    UC01/UC02, comparable=True but in_band=False (+76.4%/-76.6%) -- flagged,
+    not silently classified as resolved or in-band, and NOT included in any
+    frozen in-band regression-fixture set.
     """
     shutil.copy2(src_path, out_path)
-    wb = openpyxl.load_workbook(out_path, data_only=False)
-    ws = wb["UCSB_tool"]
+    src_wb = openpyxl.load_workbook(src_path, data_only=True)  # pristine, pre-round-trip cached values
+    out_wb = openpyxl.load_workbook(out_path, data_only=False)
+    tool_ws = out_wb["UCSB_tool"]
 
-    before_bp, before_br = ws["BP2"].value, ws["BR2"].value
+    before_bp, before_br = src_wb["UCSB_tool"]["BP2"].value, src_wb["UCSB_tool"]["BR2"].value
     new_bp, new_br = 39.00270311999999, 1.4977037998079996
-    ws["BP2"] = new_bp
-    ws["BR2"] = new_br
-    wb.save(out_path)
+    tool_ws["BP2"] = new_bp
+    tool_ws["BR2"] = new_br
+
+    sheet1 = out_wb["Sheet1"]
+    # UC01/UC02 (NEW this pass): historically-consistent value, /2400 and /7850
+    # already applied by the formula's own convention (whole-building total / 2 levels).
+    uc01_floor_concrete_t = 457.7890015924392 * 2400 / 1000 / 2
+    uc02_floor_rebar_t = 0.6866835298558197 * 7850 / 1000 / 2
+    # UC05/UC06 (wall): CC2/CE2 unchanged this session, still match today's run exactly.
+    uc05_wall_concrete_t = 209.597787
+    uc06_wall_rebar_t = 20.699079
+    # UC07/UC08 (column): recomputed from the corrected BP2/BR2 above.
+    uc07_column_concrete_t = 46.803243499999994
+    uc08_column_rebar_t = 5.8784875
+
+    sheet1["U5"] = uc01_floor_concrete_t
+    sheet1["U6"] = uc02_floor_rebar_t
+    sheet1["U7"] = uc05_wall_concrete_t
+    sheet1["U8"] = uc06_wall_rebar_t
+    sheet1["U9"] = uc07_column_concrete_t
+    sheet1["U10"] = uc08_column_rebar_t
+
+    out_wb.save(out_path)
 
     return [
         {
@@ -220,7 +530,7 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
             "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
             "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_concrete_volume_m3",
             "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
-            "generated_cached_value": f"was {before_bp} (stale, 81-column grid); Sheet1!U9 formula recomputes to ~46.80t/level",
+            "generated_cached_value": f"was {before_bp} (stale, 81-column grid); now {new_bp}",
             "semantic_category": "column_concrete_volume",
         },
         {
@@ -229,8 +539,62 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
             "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
             "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_rebar_volume_m3",
             "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
-            "generated_cached_value": f"was {before_br} (stale, 81-column grid); Sheet1!U10 formula recomputes to ~5.88t/level",
+            "generated_cached_value": f"was {before_br} (stale, 81-column grid); now {new_br}",
             "semantic_category": "column_rebar_volume",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U5",
+            "observation_id": "UC01_floor_concrete", "value_or_formula": str(uc01_floor_concrete_t),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_concrete_volume_m3 (x2400/1000/2)",
+            "conversion": "m3 -> t/level (x2400 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": "NEW 2026-07-22: was a formula into UCSB_tool!AC2, cached at 228.894509952 (exactly half of every historical EDCA run of this assembly found in this repo -- likely a double-division data-entry error, since analogous BP2/CC2 correctly hold whole-building totals). Written using the historically-consistent value (457.789...m3) instead. Result: 549.347t/level vs reference 311.366t/level = +76.4%, comparable=True/in_band=False -- flagged for engineering review, not silently resolved or frozen as in-band.",
+            "semantic_category": "floor_concrete_newly_tracked_out_of_band",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U6",
+            "observation_id": "UC02_floor_rebar", "value_or_formula": str(uc02_floor_rebar_t),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_rebar_volume_m3 (x7850/1000/2)",
+            "conversion": "m3 -> t/level (x7850 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": "NEW 2026-07-22: was a formula into UCSB_tool!AE2, cached at 2.412964623191599 (does not match any historical EDCA run of this assembly, unlike AC2 this is not a clean 2x -- root cause not fully diagnosed). Written using the historically-consistent value (0.6866835...m3) instead. Result: 2.695t/level vs reference 11.521t/level = -76.6%, comparable=True/in_band=False -- flagged for engineering review, not silently resolved or frozen as in-band.",
+            "semantic_category": "floor_rebar_newly_tracked_out_of_band",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U7",
+            "observation_id": "UC05_wall_concrete", "value_or_formula": str(uc05_wall_concrete_t),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', lateral_concrete_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"was a formula into UCSB_tool!CC2 (unchanged this session, still matches today's run exactly); literal value = {uc05_wall_concrete_t} (valid_in_band, -0.01%)",
+            "semantic_category": "wall_concrete",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U8",
+            "observation_id": "UC06_wall_rebar", "value_or_formula": str(uc06_wall_rebar_t),
+            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', lateral_rebar_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"was a formula into UCSB_tool!CE2 (unchanged this session); literal value = {uc06_wall_rebar_t} (valid_in_band, -0.04%)",
+            "semantic_category": "wall_rebar",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U9",
+            "observation_id": "UC07_column_concrete", "value_or_formula": str(uc07_column_concrete_t),
+            "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_concrete_volume_m3 (post STRUCTURAL_GRID fix)",
+            "conversion": "m3 -> t/level (x2400/1000/NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"was a formula into UCSB_tool!BP2, cached value dropped by the openpyxl round-trip when only BP2 was updated in a prior pass; literal value = {uc07_column_concrete_t} (fixed_code_defect, -2.45%)",
+            "semantic_category": "column_concrete_post_fix",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U10",
+            "observation_id": "UC08_column_rebar", "value_or_formula": str(uc08_column_rebar_t),
+            "raw_source_file": "outputs/resync_20260721b/ucsb/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', column_rebar_volume_m3 (post STRUCTURAL_GRID fix)",
+            "conversion": "m3 -> t/level (x7850/1000/NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"was a formula into UCSB_tool!BR2, cached value dropped by the openpyxl round-trip when only BR2 was updated in a prior pass; literal value = {uc08_column_rebar_t} (fixed_code_defect, +10.30%)",
+            "semantic_category": "column_rebar_post_fix",
         },
     ]
 

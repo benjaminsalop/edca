@@ -93,12 +93,19 @@ def test_reported_counts_match_recomputed_canonical_counts(final_results):
     reclassified under the corrected MKA Design D two-way structural class,
     new MK11 (disclosed non-comparable beam concrete), Z01 unlocked
     (fixed_code_defect), and 6 new Kumar timber/steel rows (KU04-KU09) that
-    had no observation at all before this pass."""
+    had no observation at all before this pass.
+
+    2026-07-22 semantic-mapping-completion pass added 2 more rows (153->155):
+    UC01/UC02 (UCSB floor concrete/rebar), never formally tracked before --
+    investigating a workbook-regeneration gap found the reference workbook's
+    raw-dump cell (UCSB_tool!AC2) disagreed with every historical EDCA run of
+    the same assembly by exactly 2x. Both comparable=True but in_band=False
+    (+76.4%/-76.6%) -- added to the count of comparable rows, not in_band."""
     total = len(final_results)
     comparable = final_results[final_results["comparable"] == True]  # noqa: E712
     in_band = comparable[comparable["in_band"] == True]  # noqa: E712
-    assert total == 153
-    assert len(comparable) == 127
+    assert total == 155
+    assert len(comparable) == 129
     assert len(in_band) == 59
 
 
