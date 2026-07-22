@@ -34,16 +34,38 @@ CODE_FAMILY: ASCE                                          # explicit: ASCE 7 lo
 #   Final fix (2026-07-04): reverted to UNIT: imperial; all dimensional inputs converted to ft.
 #
 #   SOURCES:
-#   area_per_floor: derived from workbook (Structural_BoM_Validation_Comparison_Format_Final.xlsx,
-#     sheet MKA_CISC_Comparison), which states total GFA = 279,532 ft² over 7 floors.
+#   area_per_floor: CONFIRMED 2026-07-22 against the original primary source -- Davies, D.,
+#     Johnson, L., Doepker, B., Hedlund, M. (2017) "Quantifying Environmental Impacts of
+#     Structural Material Choices Using Life Cycle Assessment: A Case Study," IOP Conf.
+#     Series (MKA/CISC), archived at inputs/reference_workbooks/MKA_Davies_2017_Case_Study.pdf.
+#     The paper (p.6, "Case Study Parameters") states the case-study building is "seven
+#     above-grade floors, with one floor of below grade parking." Appendix A (Tables 1A-2D)
+#     gives "Gross Project Floor Area" = 279,532 ft², identical across all four designs, used
+#     to normalize whole-building quantities (e.g. Miscellaneous Steel, 0.02 lb/ft²). The
+#     below-grade parking level is NOT part of this 279,532 ft² figure -- it is tracked
+#     separately in every design's table as "Slab on Grade" = 29,740 ft² (a distinct, much
+#     smaller footprint, consistent with a slab-on-grade parking level rather than a repeated
+#     elevated floor plate). Therefore 279,532 ft² is the sum of the 7 above-grade floor
+#     plates only, and the correct divisor is 7, not 8.
 #     → 279,532 / 7 = 39,933.142857 ft²/floor (exact).
-#   FLOOR_TO_FLOOR_HEIGHT: ASSUMED MODELLING INPUT — value 3.7 m (12.139 ft) not confirmed
-#     in available source documentation. Carried forward from prior control file entry.
-#   SPANS / ONE_WAY spans: ASSUMED MODELLING INPUT — value 9.0 m (29.528 ft) not confirmed
-#     in available source documentation. Carried forward from prior control file entry.
+#     This independently corroborates the prior workbook-internal cross-check (this control
+#     file's earlier note, and Structural_BoM_Validation_Comparison_Format_Final.xlsx sheet
+#     MKA_CISC_Comparison's own "Weight (1 level)" = "Weight (total)"/7 formula) -- the paper
+#     is the authoritative primary source; the workbook formula is now corroborating evidence,
+#     not the basis.
+#   FLOOR_TO_FLOOR_HEIGHT: CONFIRMED 2026-07-22 -- the same paper (p.6) states the building
+#     height is "85 feet above grade" for the seven above-grade floors: 85 / 7 = 12.142857
+#     ft/floor, matching the previously-ASSUMED value of 3.7 m (12.139 ft) to within 0.03%
+#     (0.004 ft). Value left unchanged (12.139 ft) since the discrepancy is immaterial and a
+#     pipeline re-run is out of scope for this documentation-only correction; no longer an
+#     unconfirmed assumption.
+#   SPANS / ONE_WAY spans: ASSUMED MODELLING INPUT — value 9.0 m (29.528 ft) still not
+#     confirmed in available source documentation (the paper's Appendix A gives areas and
+#     per-area material intensities, not bay/span dimensions). Carried forward from prior
+#     control file entry.
 FLOOR_PLATE:
   mode: area                                              # dims | area
-  area_per_floor: 39933.142857                            # ft²; source: 279,532 ft² total GFA / 7 floors (workbook MKA_CISC_Comparison)
+  area_per_floor: 39933.142857                            # ft²; source: 279,532 ft² Gross Project Floor Area / 7 above-grade floors (Davies et al. 2017, MKA/CISC paper Appendix A; see changelog)
   length:
   width:
 FLOOR_TO_FLOOR_HEIGHT: 12.139                             # ft; = 3.7 m converted; ASSUMED MODELLING INPUT (see changelog above)
