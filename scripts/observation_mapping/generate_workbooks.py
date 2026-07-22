@@ -129,6 +129,66 @@ def regenerate_structural_bom(src_path: Path, out_path: Path) -> list[dict]:
         },
     ]
 
+    # --- Zeitz Cellular steel (Z01): row 10's U cell was a formula into a
+    # stale zeitz_tool!row 5 (pre-AISC-fix, pre-dedicated-manifest raw dump)
+    # with an undocumented /4400 constant. Now that the AISC beam eligibility
+    # fix (commit 4c6b468) unlocks a genuine all-steel composite-deck assembly
+    # for this manifest (targeted_aisc_fix/zeitz_cellular_steel/), written as
+    # a literal value using the SAME explicit, documented normalization as
+    # Z03 (whole-building mass / gross floor area x typical bay area), not
+    # the old undocumented constant.
+    zeitz_ws = wb["Zeitz_Parking_Comparison"]
+    z01_bay_t = 5521907.0 / 1000.0 / 13300.0 * (34.2 * 17.9)
+    zeitz_ws["U10"] = z01_bay_t
+    rows.append({
+        "workbook": out_path.name, "worksheet": "Zeitz_Parking_Comparison", "destination_cell": "U10",
+        "observation_id": "Z01_typical_bay_weight", "value_or_formula": str(z01_bay_t),
+        "raw_source_file": "outputs/resync_20260721/targeted_aisc_fix/zeitz_cellular_steel/summary_assemblies_ranked_mass.csv",
+        "raw_source_key": "structural_class='Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns', total_material_mass_kg",
+        "conversion": "kg -> t/m2 (/1000/gross building area 13,300 m2), x typical bay area 612.18 m2 (34.2m x 17.9m, this sheet's own row 9/10 source note) -- same explicit normalization form as Z03, not the old /4400 constant",
+        "scope_multiplier": "one typical structural bay, one level",
+        "generated_cached_value": f"was a formula into zeitz_tool!AD5/AW5/BJ5/BW5/AH5 (stale pre-AISC-fix dump) with an undocumented /4400 constant; now a literal value = {z01_bay_t}",
+        "semantic_category": "typical_structural_bay_total_weight_post_fix",
+    })
+
+    # --- MKA Design D (MK06/MK07/MK11): U48 combined column concrete with
+    # primary beam concrete (=(mka_tool!AP2+mka_tool!BP2)*2400/1000/8);
+    # U50 read from kumar_tool instead of mka_tool
+    # (=(kumar_tool!AC2)*2400/1000/8). Both replaced with literal values from
+    # the corrected two-way structural class (targeted_aisc_fix/mka_D/), and
+    # the /7 divisor (not this sheet's own /8) -- confirmed correct via this
+    # same sheet's own reference-side D column, which is always exactly
+    # C/7 (e.g. D48=166.7166.../C48=1167.0165...=1/7 exactly), so the /8 in
+    # the "My Option" formulas was always inconsistent with the sheet's own
+    # reference convention, not evidence of an 8-level building.
+    mka_d_column_concrete_t = 831575.96041 / 1000.0 / 7.0
+    mka_d_slab_concrete_t = 1.266474e7 / 1000.0 / 7.0
+    mka_d_ws = wb["MKA_CISC_Comparison"]
+    mka_d_ws["U48"] = mka_d_column_concrete_t
+    mka_d_ws["U50"] = mka_d_slab_concrete_t
+    rows += [
+        {
+            "workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": "U48",
+            "observation_id": "MK06_concrete_columns", "value_or_formula": str(mka_d_column_concrete_t),
+            "raw_source_file": "outputs/resync_20260721/targeted_aisc_fix/mka_D/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP 2-Way Slab Floor, RC Primary Beams, RC Columns', column_concrete_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=7, per control_file_mka_D.yaml and this sheet's own D=C/7 reference convention)",
+            "scope_multiplier": "whole-building total / 7 levels",
+            "generated_cached_value": f"was a formula combining mka_tool!AP2 (primary_beam_concrete_volume_m3) + BP2 (column_concrete_volume_m3) -- beam concrete wrongly included in 'Concrete Columns'; now column concrete only, literal value = {mka_d_column_concrete_t}",
+            "semantic_category": "concrete_columns_post_fix",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "MKA_CISC_Comparison", "destination_cell": "U50",
+            "observation_id": "MK07_mild_reinforced_concrete_slabs", "value_or_formula": str(mka_d_slab_concrete_t),
+            "raw_source_file": "outputs/resync_20260721/targeted_aisc_fix/mka_D/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP 2-Way Slab Floor, RC Primary Beams, RC Columns', floor_concrete_mass_kg",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=7)",
+            "scope_multiplier": "whole-building total / 7 levels",
+            "generated_cached_value": f"was a formula reading kumar_tool!AC2 (a different case study's raw dump) instead of mka_tool; now mka_D's own floor_concrete_mass_kg, literal value = {mka_d_slab_concrete_t}",
+            "semantic_category": "mild_reinforced_concrete_slabs_post_fix",
+        },
+    ]
+
     wb.save(out_path)
 
     return rows
@@ -323,10 +383,10 @@ def main() -> None:
         ("6.6x6.6", 35): 122.73136022727077, ("6.6x6.6", 36): 90.1451181818173, ("6.6x6.6", 37): 28.41816965,
         ("6.6x7.5", 18): 2219.1, ("6.6x7.5", 19): 139.49883948, ("6.6x7.5", 21): 131.2416, ("6.6x7.5", 22): 20.99740608,
         ("6.6x7.5", 32): 57.070833715, ("6.6x7.5", 33): 1313.25204552, ("6.6x7.5", 34): 41.9921826455,
-        ("6.6x7.5", 35): 140.57027438016098, ("6.6x7.5", 36): 99.69562799999842, ("6.6x7.5", 37): 27.823665599999742,
+        ("6.6x7.5", 35): 140.57027438016098, ("6.6x7.5", 36): 79.32770399999922, ("6.6x7.5", 37): 27.823665599999742,
         ("6.6x9.0", 18): 2351.385672, ("6.6x9.0", 19): 139.13168085, ("6.6x9.0", 21): 110.2793999999992, ("6.6x9.0", 22): 17.64365372,
         ("6.6x9.0", 32): 57.070833715, ("6.6x9.0", 33): 1313.25204552, ("6.6x9.0", 34): 41.9921826455,
-        ("6.6x9.0", 35): 190.57706666666274, ("6.6x9.0", 36): 154.8438666666591, ("6.6x9.0", 37): 29.0331151,
+        ("6.6x9.0", 35): 190.57706666666274, ("6.6x9.0", 36): 141.74169333332915, ("6.6x9.0", 37): 29.0331151,
     }
     warneford_out = out_dir / "Warneford_Comparison_Regenerated_REGEN.xlsx"
     rows += regenerate_warneford(Path(args.warneford), warneford_out, warneford_expected)

@@ -87,13 +87,19 @@ def test_no_unsupported_or_outside_scope_row_is_comparable(final_results):
 def test_reported_counts_match_recomputed_canonical_counts(final_results):
     """Simulates the recomputation the closure report claims and checks it
     actually reproduces the same numbers -- guards against the report and
-    the table drifting apart in a future edit."""
+    the table drifting apart in a future edit.
+
+    2026-07-22 row-by-row repair pass added 7 rows (146->153): MK06/MK07
+    reclassified under the corrected MKA Design D two-way structural class,
+    new MK11 (disclosed non-comparable beam concrete), Z01 unlocked
+    (fixed_code_defect), and 6 new Kumar timber/steel rows (KU04-KU09) that
+    had no observation at all before this pass."""
     total = len(final_results)
     comparable = final_results[final_results["comparable"] == True]  # noqa: E712
     in_band = comparable[comparable["in_band"] == True]  # noqa: E712
-    assert total == 146
-    assert len(comparable) == 122
-    assert len(in_band) == 58
+    assert total == 153
+    assert len(comparable) == 127
+    assert len(in_band) == 59
 
 
 def test_all_warneford_typology_totals_reconcile():
