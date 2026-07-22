@@ -2047,6 +2047,13 @@ def _component_pass_flags(
                     d, span_m=_governing_span, sdl_kpa=sdl_req, ll_kpa=ll_req,
                 )
                 d["pass_total_load"] = d["pass_total_load"] | rc_slab_pass
+                # ec_cip_twoway_*/aci_cip_twoway_* max_span tops out at 8.5m
+                # (straight-line +25mm depth = +1.0m span, same static-rating
+                # defect pattern as the AISC beam max_span catalog), so every
+                # beam-supported two-way depth was rejected on pass_span alone
+                # even though rc_slab_pass (real EC2 check) already covers it.
+                if "pass_span" in d.columns:
+                    d["pass_span"] = d["pass_span"] | rc_slab_pass
 
     # ── beam: moment and shear demand ──────────────────────────────────────
     if component == "beam" and load_req > 0 and span_req > 0 and trib > 0:
