@@ -66,7 +66,10 @@ _DESIGN_TABLE = {
         "mat_foundation_combined": 16407.96, "spread_footings_combined": 24914.70,
     },
     "D": {
-        "structural_class": "CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",
+        # CORRECTED 2026-07-23: source is a beamless flat plate (MKA_Davies_2017_Case_Study.pdf
+        # p.7 design text + p.12 Figure 5 caption: "MILD REINFORCED FLAT PLATE SLAB", no beam
+        # element). See scripts/observation_mapping/design_option_rules.csv for full rationale.
+        "structural_class": "CIP Flat Slab Floor, RC Columns",
         "floor_combined": 14019.87,  # "Mild Reinforced Concrete Slabs"
         "columns_combined": 1167.02,
         "shear_walls_combined": 2510.19, "basement_walls_combined": 697.27,
