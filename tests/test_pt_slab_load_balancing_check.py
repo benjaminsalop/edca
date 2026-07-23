@@ -97,6 +97,40 @@ def test_aci_minimum_prestress_flag_fires_below_125_psi():
     assert r["precompression_within_target"] is False
 
 
+def test_below_prestress_threshold_uses_full_shrinkage_temperature_ratio_not_at_supports_minimum():
+    """Regression guard for a real defect: ACI 318-19 Table 8.6.2.3's reduced
+    0.075% at-supports-only minimum bonded reinforcement ratio only applies
+    when the average precompression meets the table's own 0.862 MPa (125psi)
+    qualifying threshold. Below that threshold the slab does not get a
+    'PT discount' -- it needs the full 24.4.3.2 shrinkage-and-temperature
+    ratio (same formula aci_flatplate.py already uses for ordinary two-way
+    slabs), applied over the gross section. This was previously always
+    using the smaller 0.075% ratio regardless of which band applied,
+    understating mild reinforcement for exactly the thin/short-span slabs
+    (e.g. UCSB's 7-9in short-span family) where the exemption does not hold."""
+    from edca_code.scripts.code_checks.aci_flatplate import _As_min_slab_mm2_per_m
+    # Same case as test_aci_minimum_prestress_flag_fires_below_125_psi:
+    # h=0.50m, below-threshold precompression.
+    r = check_pt_slab(h_m=0.50, L_m=3.0, w_self_kpa=12.5, w_sdl_kpa=0.5,
+                       code_family="ACI", log_messages=False)
+    assert r["precompression_within_target"] is False
+    expected = _As_min_slab_mm2_per_m(1000.0, 500.0, 500.0)  # f_yk_MPa default = 500.0
+    assert r["As_bonded_min_mm2"] == pytest.approx(expected)
+    # And strictly greater than the at-supports-only ratio that would have
+    # applied if this slab qualified for the exemption.
+    assert r["As_bonded_min_mm2"] > 0.00075 * 1000.0 * 500.0
+
+
+def test_above_prestress_threshold_still_uses_at_supports_only_minimum():
+    """Sibling guard: a slab that DOES meet the 0.862 MPa threshold must keep
+    using the smaller, at-supports-only ratio -- the fix must not broaden the
+    full shrinkage-and-temperature ratio to every ACI PT slab unconditionally."""
+    r = check_pt_slab(h_m=0.20, L_m=6.6, w_self_kpa=5.0, w_sdl_kpa=3.5,
+                       code_family="ACI", log_messages=False)
+    assert r["precompression_within_target"] is True
+    assert r["As_bonded_min_mm2"] == pytest.approx(0.00075 * 1000.0 * 200.0)
+
+
 # ---------------------------------------------------------------------------
 # Integration: _evaluate_component_carbon wiring
 # ---------------------------------------------------------------------------

@@ -24,8 +24,24 @@ differs by code family:
   - EC:  EC2 9.2.1.1 minimum tension reinforcement (reused directly from
          edca_code.scripts.code_checks.rc_beam._As_min).
   - ACI: ACI 318-19 Table 8.6.2.3 minimum average effective prestress
-         (125 psi = 0.862 MPa) and a fixed 0.075% minimum bonded
-         reinforcement ratio in the tension zone over supports.
+         (125 psi = 0.862 MPa) governs WHICH minimum bonded-reinforcement
+         ratio applies, not merely whether a warning fires:
+           - avg fpc >= 0.862 MPa: 0.075% ratio, bonded reinforcement in the
+             tension zone over supports only (the prestress itself controls
+             flexural cracking elsewhere in the panel).
+           - avg fpc <  0.862 MPa: the slab no longer qualifies for that
+             reduced at-supports-only minimum, and instead needs the SAME
+             24.4.3.2 shrinkage-and-temperature ratio (0.18% Grade 60,
+             scaled for other grades) already implemented for ordinary
+             two-way slabs in aci_flatplate._As_min_slab_mm2_per_m -- reused
+             directly here, not re-derived, applied over the gross section
+             in EACH orthogonal direction (this function returns one
+             direction's worth; the caller sums both, exactly as it already
+             does for pt_volume). A thin/short-span PT slab whose balanced
+             load-only tendon force gives an average precompression below
+             this threshold does not get a "PT-slab discount" on minimum
+             reinforcement -- it must be treated, for THIS purpose, like a
+             mild-reinforced two-way slab.
 
 Scope: applies only to cast-in-place `floor_type == "pt_slab"` catalog rows.
 Precast prestressed products (double-tee, hollowcore, etc.) that also carry
@@ -44,6 +60,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict
 
 from edca_code.scripts.code_checks.rc_beam import _As_min
+from edca_code.scripts.code_checks.aci_flatplate import _As_min_slab_mm2_per_m
 
 logger = logging.getLogger(__name__)
 
@@ -185,9 +202,18 @@ def check_pt_slab(
 
         # ── 5. Supplementary minimum bonded reinforcement ───────────────────
         if res.code_family == "ACI":
-            # ACI 318-19 Table 8.6.2.3: fixed minimum bonded-reinforcement
-            # ratio in the tension zone at supports, over the gross section.
-            As_bonded_min = ACI_MIN_BONDED_RATIO * 1000.0 * (h_m * 1000.0)  # mm^2 per m width
+            if res.precompression_within_target:
+                # ACI 318-19 Table 8.6.2.3: fixed minimum bonded-reinforcement
+                # ratio in the tension zone at supports, over the gross section.
+                As_bonded_min = ACI_MIN_BONDED_RATIO * 1000.0 * (h_m * 1000.0)  # mm^2 per m width
+            else:
+                # Precompression below the table's own qualifying threshold:
+                # this panel does not get the reduced at-supports-only
+                # minimum and instead needs the full 24.4.3.2
+                # shrinkage-and-temperature ratio, same formula already used
+                # for ordinary two-way slabs -- reused directly, not
+                # re-derived, so both code paths cite one implementation.
+                As_bonded_min = _As_min_slab_mm2_per_m(1000.0, h_m * 1000.0, f_yk_MPa)
         else:
             # EC2 9.2.1.1 minimum tension reinforcement (same formula
             # check_rc_beam already applies to ordinary RC members).

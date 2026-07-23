@@ -21,7 +21,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 CASES = [
     "warneford_6.6", "warneford_7.5", "warneford_9.0",
-    "ucsb", "hawkins", "mka", "kumar", "zeitz",
+    "ucsb",
+    "hawkins", "hawkins_concrete", "hawkins_steel", "hawkins_timber",
+    "mka", "mka_A", "mka_B", "mka_C", "mka_D",
+    "kumar", "kumar_mt", "kumar_rc", "kumar_steel",
+    "zeitz", "zeitz_cellular_steel", "zeitz_mass_timber", "zeitz_precast",
+    "zeitz_pt", "zeitz_steel", "zeitz_timber",
+    "hafez",
 ]
 SYSTEMS = [
     "inputs/canonical/floor_variants.parquet",
