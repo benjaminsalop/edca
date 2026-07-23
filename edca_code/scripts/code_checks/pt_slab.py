@@ -252,3 +252,105 @@ def check_pt_slab(
         "bonded_rebar_volume_m3_per_m": res.bonded_rebar_volume_m3_per_m,
     }
     return out
+
+
+def check_pt_slab_unbalanced_flexure(
+    *,
+    h_m: float,
+    L_m: float,
+    w_self_kpa: float,
+    w_sdl_kpa: float,
+    q_k_kpa: float,
+    f_bal: float = F_BAL_DEFAULT,
+    c_e_m: float = C_E_M_DEFAULT,
+    f_ck_MPa: float = 30.0,
+    f_yk_MPa: float = 420.0,
+    c_nom_mm: float = 25.0,
+    phi_main_mm: float = 12.7,
+    log_messages: bool = True,
+) -> Dict[str, Any]:
+    """Bonded reinforcement required for the UNBALANCED moment in a one-way,
+    band-beam-supported PT slab (ACI 318-19).
+
+    check_pt_slab / the T.Y. Lin load-balancing method only sizes tendons to
+    counteract the BALANCED fraction of load (f_bal, catalog default 80% of
+    permanent load) -- by design, the balanced load's moment is what the
+    tendon drape cancels, leaving zero net member force from that portion.
+    Everything else (the unbalanced ~20% of permanent load, plus ALL live
+    load, at factored/ULS magnitude) still bends the member and needs
+    ordinary bonded mild reinforcement, exactly as in any RC member -- this
+    is standard PT design practice (see e.g. PTI/ACI 423 "Design of
+    Post-Tensioned Slabs"), not specific to this project.
+
+    Methodology, reusing this codebase's own existing pieces rather than
+    re-deriving them:
+      1. ULS load -- ACI 318-19 5.3.1a: wu = 1.2*(w_self+w_sdl) + 1.6*q_k.
+      2. Moments -- ACI 318-19 Table 6.5.2 approximate coefficients for
+         continuous one-way members (already used by
+         aci_rc_beam.check_aci_rc_beam for the equivalent RC-beam case):
+         positive (span) wu*L^2/11, negative (support) wu*L^2/10 -- L used
+         directly as the clear span (no support-width reduction, consistent
+         with this slab-strip idealization).
+      3. Balanced-load moment -- the SAME w_bal*L^2/(8*e) relation
+         check_pt_slab already uses to size P_e (T.Y. Lin), factored by the
+         permanent-load ULS factor (1.2) so it is on the same factored basis
+         as the moments above, then subtracted from each: this is the
+         "unbalanced moment" the tendon does not already cover.
+      4. Flexural design for the net (unbalanced) moment -- Ch. 22
+         rectangular stress block, reusing aci_flatplate._flexure_As_mm2_per_m
+         directly (phi=0.90 tension-controlled) rather than re-deriving it.
+      5. Governing reinforcement at each zone (span, support) is the larger
+         of this flexural requirement and the minimum bonded ratio
+         check_pt_slab already computes (As_bonded_min) -- never double
+         counted, never smaller than the code minimum.
+
+    This function does not replace check_pt_slab (tendon sizing, minimum
+    bonded ratio) -- it is called ADDITIONALLY, using check_pt_slab's own
+    As_bonded_min_mm2 as the floor for each zone.
+    """
+    from edca_code.scripts.code_checks.aci_flatplate import _flexure_As_mm2_per_m
+
+    result: Dict[str, Any] = {
+        "success": False, "status": "FAILED", "error": "",
+        "M_span_kNm_per_m": 0.0, "M_support_kNm_per_m": 0.0,
+        "M_balance_factored_kNm_per_m": 0.0,
+        "M_net_span_kNm_per_m": 0.0, "M_net_support_kNm_per_m": 0.0,
+        "As_flexure_span_mm2": 0.0, "As_flexure_support_mm2": 0.0,
+    }
+    try:
+        if h_m <= 0 or L_m <= 0:
+            raise ValueError(f"Invalid geometry: h_m={h_m}, L_m={L_m}")
+        g_k = w_self_kpa + w_sdl_kpa
+        wu = 1.2 * g_k + 1.6 * q_k_kpa
+        M_span = wu * L_m ** 2 / 11.0
+        M_support = wu * L_m ** 2 / 10.0
+
+        e_m = h_m - c_e_m
+        if e_m <= 0:
+            raise ValueError(f"Drape e={e_m*1000:.1f}mm <= 0; slab too thin for c_e={c_e_m*1000:.0f}mm allowance.")
+        w_bal = f_bal * g_k
+        M_balance = w_bal * L_m ** 2 / (8.0 * e_m) * e_m  # == w_bal*L^2/8, kept explicit re: P_e*e
+        M_balance_factored = 1.2 * M_balance
+
+        M_net_span = max(M_span - M_balance_factored, 0.0)
+        M_net_support = max(M_support - M_balance_factored, 0.0)
+
+        d_mm = h_m * 1000.0 - c_nom_mm - phi_main_mm / 2.0
+        if d_mm <= 0:
+            raise ValueError(f"Effective depth d={d_mm:.1f}mm <= 0; check cover/section.")
+
+        As_flexure_span = _flexure_As_mm2_per_m(M_net_span, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+        As_flexure_support = _flexure_As_mm2_per_m(M_net_support, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+
+        result.update({
+            "success": True, "status": "OK",
+            "M_span_kNm_per_m": M_span, "M_support_kNm_per_m": M_support,
+            "M_balance_factored_kNm_per_m": M_balance_factored,
+            "M_net_span_kNm_per_m": M_net_span, "M_net_support_kNm_per_m": M_net_support,
+            "As_flexure_span_mm2": As_flexure_span, "As_flexure_support_mm2": As_flexure_support,
+        })
+    except Exception as exc:
+        result["error"] = str(exc)
+        if log_messages:
+            logger.error("[pt_slab_unbalanced_flexure] check failed: %s", exc)
+    return result

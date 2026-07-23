@@ -231,3 +231,54 @@ def test_pt_slab_check_uses_aci_branch_for_imperial_rows(materials_df):
     h_m = 8.0 * 0.0254
     per_direction = ACI_MIN_BONDED_RATIO * 1000.0 * (h_m * 1000.0) * 1e-6  # m3/m2 per direction
     assert r["rebar_volume_per_m2"] == pytest.approx(2 * per_direction, rel=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# check_pt_slab_unbalanced_flexure: one-way PT slab flexural reinforcement
+# for the moment load-balancing does NOT cancel.
+# ---------------------------------------------------------------------------
+
+def test_unbalanced_flexure_is_zero_when_balanced_moment_exceeds_factored_demand():
+    """A heavily-balanced, lightly-loaded slab where the factored balanced-
+    load moment already exceeds both the span and support factored demand
+    must show zero (not negative) net flexural reinforcement -- the tendon
+    is already covering the whole factored demand at that zone."""
+    from edca_code.scripts.code_checks.pt_slab import check_pt_slab_unbalanced_flexure
+    r = check_pt_slab_unbalanced_flexure(
+        h_m=0.50, L_m=3.0, w_self_kpa=12.5, w_sdl_kpa=0.5, q_k_kpa=0.1, log_messages=False,
+    )
+    assert r["success"]
+    assert r["M_net_span_kNm_per_m"] == 0.0
+    assert r["As_flexure_span_mm2"] == 0.0
+
+
+def test_unbalanced_flexure_governs_for_a_thin_short_span_slab_under_live_load():
+    """UCSB's actual case (7in/14ft, ASCE Assembly 100psf LL): the balanced
+    fraction only ever counteracts permanent load, so a real live load must
+    always leave a nonzero net moment and nonzero required flexural steel
+    at least at one zone (support, the larger of the two ACI Table 6.5.2
+    coefficients)."""
+    from edca_code.scripts.code_checks.pt_slab import check_pt_slab_unbalanced_flexure
+    FT_TO_M = 0.3048
+    h_m = 7.0 / 12.0 * FT_TO_M
+    L_m = 14.0 * FT_TO_M
+    w_self = h_m * 23.6
+    sdl = 20.0 * 0.0478803
+    ll = 100.0 * 0.0478803
+    r = check_pt_slab_unbalanced_flexure(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=sdl,
+                                         q_k_kpa=ll, log_messages=False)
+    assert r["success"]
+    assert r["M_net_support_kNm_per_m"] > 0.0
+    assert r["As_flexure_support_mm2"] > 0.0
+    # ACI 318-19 Table 6.5.2: support coefficient (L^2/10) exceeds the span
+    # coefficient (L^2/11) for the same wu, so support governs.
+    assert r["M_support_kNm_per_m"] > r["M_span_kNm_per_m"]
+
+
+def test_unbalanced_flexure_fails_cleanly_on_non_physical_geometry():
+    from edca_code.scripts.code_checks.pt_slab import check_pt_slab_unbalanced_flexure
+    r = check_pt_slab_unbalanced_flexure(
+        h_m=0.05, L_m=6.6, w_self_kpa=5.0, w_sdl_kpa=3.5, q_k_kpa=2.0, log_messages=False,
+    )
+    assert not r["success"]
+    assert r["error"]

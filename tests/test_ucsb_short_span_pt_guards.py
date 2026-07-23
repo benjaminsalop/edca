@@ -112,18 +112,18 @@ def test_short_span_pt_beam_slab_family_is_check_pt_slab_derived_and_scales_with
     assert row_7in.intended_span_max_m == pytest.approx(14 * 0.3048)
 
 
-def test_short_span_pt_beam_mild_reinforcement_covers_both_orthogonal_directions():
-    """Regression guard for a real defect found via a UCSB hand-calc: ACI
-    318-19 24.4.3.2 shrinkage-and-temperature reinforcement is required in
-    BOTH orthogonal directions regardless of one-way vs two-way spanning
-    (unlike the tendons, which only run in the one spanning direction for
-    this one-way primary-band topology). The mild-reinforcement quantity
-    must therefore be computed as an absolute two-direction value, not a
-    ratio-scaled single-direction one -- ratio-scaling silently keeps it at
-    one direction's worth forever. This pins the exact relationship to
-    check_pt_slab's own per-direction output so a future regression back to
-    single-direction ratio-scaling is caught."""
-    from edca_code.scripts.code_checks.pt_slab import check_pt_slab
+def test_short_span_pt_beam_mild_reinforcement_covers_both_directions_and_unbalanced_flexure():
+    """Regression guard for the complete UCSB reinforcement hand-calc: total
+    mild reinforcement = spanning-direction top (support) + bottom (span)
+    flexural mats, governed by the unbalanced-moment flexural demand or the
+    ACI 318-19 24.4.3.2 code minimum (whichever is larger at each zone) --
+    PLUS the perpendicular (beam/band) direction's shrinkage-and-temperature
+    minimum only (no flexural demand there; the band beam carries that
+    direction's load). This pins the exact relationship to check_pt_slab and
+    check_pt_slab_unbalanced_flexure's own outputs so a future regression
+    back to a partial (shrinkage-and-temperature-only, or single-direction)
+    model is caught."""
+    from edca_code.scripts.code_checks.pt_slab import check_pt_slab, check_pt_slab_unbalanced_flexure
     seed = pd.DataFrame([{
         "system_variant": "pt_flat_10in_aci_1_primary_beams",
         "system_family": "pt_flat_10in_aci_primary_beams",
@@ -140,14 +140,21 @@ def test_short_span_pt_beam_mild_reinforcement_covers_both_orthogonal_directions
     L_m = 14.0 * FT_TO_M
     w_self = h_m * 23.6
     sdl = 20.0 * 0.0478803
+    ll = 100.0 * 0.0478803
     r = check_pt_slab(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=sdl,
                        code_family="ACI", log_messages=False)
-    expected_rebar_volume = (2.0 * r["As_bonded_min_mm2"] * 1e-6) / FT_TO_M
+    flex = check_pt_slab_unbalanced_flexure(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=sdl,
+                                            q_k_kpa=ll, log_messages=False)
+    As_min = r["As_bonded_min_mm2"]
+    As_span = max(flex["As_flexure_span_mm2"], As_min)
+    As_support = max(flex["As_flexure_support_mm2"], As_min)
+    expected_total_mm2 = As_span + As_support + As_min
+    expected_rebar_volume = (expected_total_mm2 * 1e-6) / FT_TO_M
     assert row_7in.rebar_volume == pytest.approx(expected_rebar_volume, rel=1e-6)
-    # And, concretely, this must be roughly double a single-direction value
-    # -- not the same order of magnitude as one direction alone.
-    single_direction = (r["As_bonded_min_mm2"] * 1e-6) / FT_TO_M
-    assert row_7in.rebar_volume == pytest.approx(2.0 * single_direction, rel=1e-6)
+    # Sanity: the complete model must exceed the old shrinkage-and-
+    # temperature-only, two-direction figure (the previous, incomplete fix).
+    shrinkage_temp_only_two_directions = (2.0 * As_min * 1e-6) / FT_TO_M
+    assert row_7in.rebar_volume > shrinkage_temp_only_two_directions
 
 
 def test_short_span_pt_beam_slab_declares_a_load_rating_that_matches_its_own_design_load():

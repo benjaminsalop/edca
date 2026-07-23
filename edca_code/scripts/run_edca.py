@@ -1290,12 +1290,15 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
         return d
     seed = seed_rows.head(1)
 
-    from edca_code.scripts.code_checks.pt_slab import check_pt_slab, SIGMA_CP_ACI_MIN_MPA, F_PE_MPA_DEFAULT
+    from edca_code.scripts.code_checks.pt_slab import (
+        check_pt_slab, check_pt_slab_unbalanced_flexure, SIGMA_CP_ACI_MIN_MPA, F_PE_MPA_DEFAULT,
+    )
 
     _CONCRETE_DENSITY_KN_M3 = 23.6
     _SDL_KPA = 20.0 * _LBFT2_TO_KPA   # generic superimposed dead load (not a project-specific reference)
+    _LL_KPA = 100.0 * _LBFT2_TO_KPA   # ASCE 7-22 Assembly typical -- same generic reference load already used by _add_short_span_rc_band_beam_options
 
-    def _governed_tendon_and_mild_reinf(h_in: float, L_ft: float) -> tuple[float, float, bool]:
+    def _governed_tendon_and_mild_reinf(h_in: float, L_ft: float) -> tuple[float, float, float, bool]:
         h_m = h_in / 12.0 * _FT_TO_M
         L_m = L_ft * _FT_TO_M
         w_self = h_m * _CONCRETE_DENSITY_KN_M3
@@ -1309,10 +1312,33 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
             P_e_min = SIGMA_CP_ACI_MIN_MPA * h_m * 1000.0
             A_p_min = P_e_min * 1000.0 / F_PE_MPA_DEFAULT
             A_p = max(A_p, A_p_min)
-        return A_p, result["As_bonded_min_mm2"], raw_precompression_ok
+        As_min = result["As_bonded_min_mm2"]
+        # Load-balancing only cancels the moment from the BALANCED fraction
+        # of load (T.Y. Lin) -- the unbalanced remainder (the rest of the
+        # dead load plus all live load, at factored/ULS magnitude) still
+        # bends the member and needs ordinary bonded flexural reinforcement,
+        # exactly as in any RC member (standard PT design practice, e.g.
+        # PTI/ACI 423). Governing reinforcement at each zone is the larger
+        # of this flexural demand and the code minimum above -- never both
+        # added, never smaller than the minimum.
+        flex = check_pt_slab_unbalanced_flexure(
+            h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=_SDL_KPA, q_k_kpa=_LL_KPA,
+            log_messages=False,
+        )
+        if flex["success"]:
+            As_span = max(flex["As_flexure_span_mm2"], As_min)
+            As_support = max(flex["As_flexure_support_mm2"], As_min)
+        else:
+            As_span = As_support = As_min
+        # Spanning direction carries top (support) + bottom (span) mats;
+        # the perpendicular (beam/band) direction has no flexural demand of
+        # its own (the band beam carries that direction's load) and needs
+        # only the minimum shrinkage-and-temperature rate.
+        As_spanning_direction_total = As_span + As_support
+        return A_p, As_min, As_spanning_direction_total, raw_precompression_ok
 
     ref_h_in, ref_L_ft = 10.0, 26.0
-    ref_Ap, ref_As, _ = _governed_tendon_and_mild_reinf(ref_h_in, ref_L_ft)
+    ref_Ap, ref_As, ref_As_spanning, _ = _governed_tendon_and_mild_reinf(ref_h_in, ref_L_ft)
 
     # (thickness in, rated span ft, intended min/max span ft)
     # 7in rated at 14.0ft (not 13.0) so it actually covers common ~13.4ft grids
@@ -1325,7 +1351,7 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
 
     derived_rows = []
     for suffix, h_in, design_span_ft, span_min_ft, span_max_ft in _SIZES:
-        Ap, As_bonded, raw_ok = _governed_tendon_and_mild_reinf(h_in, design_span_ft)
+        Ap, As_bonded_min, As_spanning_direction, raw_ok = _governed_tendon_and_mild_reinf(h_in, design_span_ft)
         depth_ratio = h_in / ref_h_in
 
         row = seed.copy()
@@ -1354,19 +1380,21 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
             # here, unlike the mild-reinforcement term below.
             row["pt_volume"] = pt_seed * (Ap / ref_Ap)
         if "rebar_volume" in row.columns:
-            # ACI 318-19 24.4.3.2 shrinkage-and-temperature reinforcement is
-            # required in BOTH orthogonal directions regardless of whether
-            # the slab spans one-way or two-way (it is not a spanning-
-            # direction reinforcement, unlike the tendons above) -- ratio-
-            # scaling a single-direction As against a single-direction
-            # reference silently keeps this at one direction's worth
-            # forever, understating total mild reinforcement by very
-            # nearly 2x. Compute the absolute two-direction quantity
-            # directly instead of ratio-scaling the inherited seed value.
-            # Catalog convention (matching concrete_volume's h_in/12 line
-            # above): raw imperial value = true SI m3/m2 / _FT_TO_M.
-            As_bonded_m3_per_m2_per_direction = As_bonded * 1e-6
-            row["rebar_volume"] = (2.0 * As_bonded_m3_per_m2_per_direction) / _FT_TO_M
+            # Total mild reinforcement = spanning-direction top (support) +
+            # bottom (span) flexural mats (governed by the unbalanced-moment
+            # flexural demand or the code minimum, whichever is larger) PLUS
+            # the perpendicular (beam/band) direction's shrinkage-and-
+            # temperature minimum only (that direction has no flexural
+            # demand of its own -- the band beam carries that load; ACI
+            # 318-19 24.4.3.2 still requires the minimum ratio there
+            # regardless). Computed as an absolute quantity, not ratio-
+            # scaled against the seed's inherited value -- ratio-scaling a
+            # single-direction reference silently caps this at whatever the
+            # seed's own (unknown, possibly incomplete) convention already
+            # assumed. Catalog convention (matching concrete_volume's
+            # h_in/12 line above): raw imperial value = true SI m3/m2 / _FT_TO_M.
+            As_total_mm2_per_m = As_spanning_direction + As_bonded_min
+            row["rebar_volume"] = (As_total_mm2_per_m * 1e-6) / _FT_TO_M
         row["intended_span_min_m"] = span_min_ft * _FT_TO_M
         row["intended_span_max_m"] = span_max_ft * _FT_TO_M
         row["framing_topology"] = "one_way_primary_band"
