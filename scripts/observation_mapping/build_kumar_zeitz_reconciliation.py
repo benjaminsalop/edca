@@ -60,15 +60,15 @@ _KUMAR_TABLE = {
 }
 
 _ZEITZ_TABLE = {
-    "precast": {"structural_class": None, "bay_weight_t": 319.0,
+    "precast": {"structural_class": None, "bay_weight_t": 319.0, "gross_area_m2": 12300.0, "bay_area_m2": 36.6 * 17.1,
                 "scope": "3 storeys, 12,300 m2, span 17.1m, bay 36.6x17.1m, beam depth 813mm"},
     "cellular_steel": {"structural_class": "Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",
-                        "bay_weight_t": 172.0,
+                        "bay_weight_t": 172.0, "gross_area_m2": 13300.0, "bay_area_m2": 34.2 * 17.9,
                         "scope": "4 storeys, 13,300 m2, span 17.9m, bay 34.2x17.9m, beam depth 678mm"},
     "pt": {"structural_class": "CIP PT Flat Slab Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",
-           "bay_weight_t": 370.0,
+           "bay_weight_t": 370.0, "gross_area_m2": 29100.0, "bay_area_m2": 35.8 * 18.5,
            "scope": "4 storeys, 29,100 m2, span 18.5m, bay 35.8x18.5m, beam depth 914mm"},
-    "mass_timber": {"structural_class": None, "bay_weight_t": 231.0,
+    "mass_timber": {"structural_class": None, "bay_weight_t": 231.0, "gross_area_m2": 19900.0, "bay_area_m2": 36.6 * 18.3,
                     "scope": "4 storeys, 19,900 m2, span 18.3m, bay 36.6x18.3m, beam depth 914mm"},
 }
 
@@ -137,12 +137,15 @@ def main() -> None:
         spec = _ZEITZ_TABLE[variant]
         ref_kg = spec["bay_weight_t"] * _T_TO_KG
         boundary = f"Zeitz_Parking_Comparison 'Typical structural bay total weight' (single figure, " \
-                   f"no component split). Scope: {spec['scope']}."
+                   f"no component split) -- a PER-BAY quantity, not whole-garage. Scope: {spec['scope']}. " \
+                   f"Modeled whole-garage total normalized to one typical bay: " \
+                   f"whole_garage_kg / {spec['gross_area_m2']:.1f} m2 gross area x {spec['bay_area_m2']:.2f} m2 bay area."
         modeled_kg = None
         if spec["structural_class"]:
             matches = df[df["structural_class"] == spec["structural_class"]]
             if not matches.empty:
-                modeled_kg = _whole_building_total(matches.iloc[0])
+                whole_garage_kg = _whole_building_total(matches.iloc[0])
+                modeled_kg = whole_garage_kg / spec["gross_area_m2"] * spec["bay_area_m2"]
         out_path = modeled_path.parent / f"zeitz_{variant}_component_reconciliation.csv"
         _write_total_row(f"Zeitz_{variant}", boundary, ref_kg, modeled_kg, out_path,
                           extra_notes="" if spec["structural_class"] else
