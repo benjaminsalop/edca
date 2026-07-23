@@ -100,11 +100,24 @@ def test_reported_counts_match_recomputed_canonical_counts(final_results):
     investigating a workbook-regeneration gap found the reference workbook's
     raw-dump cell (UCSB_tool!AC2) disagreed with every historical EDCA run of
     the same assembly by exactly 2x. Both comparable=True but in_band=False
-    (+76.4%/-76.6%) -- added to the count of comparable rows, not in_band."""
+    (+76.4%/-76.6%) -- added to the count of comparable rows, not in_band.
+
+    2026-07-22 UCSB scope-audit pass added 1 more row (155->156): UC10
+    (beam_rebar, previously anticipated in validation_semantic_mapping.csv
+    but never populated in this canonical table). Same pass also remapped
+    UC01/UC02/UC09 from the beamless 'CIP PT Flat Slab Floor, RC Columns' to
+    the source-evidenced beamed 'CIP PT Flat Slab Floor, RC Primary Beams,
+    RC Columns' assembly (the reference building has separate beam concrete
+    per direct source-workbook inspection), and added UC11 (floor_pt_tendon,
+    comparable=False, informational only -- not counted here). Net effect on
+    these totals: +1 row, comparable count unchanged (UC09 was already
+    comparable=True before the remap; UC10 is newly comparable=True; UC11 is
+    comparable=False so does not add to the comparable count), in_band count
+    unchanged (none of UC01/UC02/UC09/UC10 are in_band, before or after)."""
     total = len(final_results)
     comparable = final_results[final_results["comparable"] == True]  # noqa: E712
     in_band = comparable[comparable["in_band"] == True]  # noqa: E712
-    assert total == 155
+    assert total == 156
     assert len(comparable) == 129
     assert len(in_band) == 59
 

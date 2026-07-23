@@ -192,6 +192,46 @@ reference reinforcement boundary (per level, workbook D6)        = 11.521246198 
 
 No values in `validation_final_results.csv`/`validation_normalization_audit.csv` changed as a result of this pass — the 12th-pass figures are confirmed, now with code-level proof superseding the earlier sibling-cell inference. `validation_reference_row_specification.csv` gained two new columns (`raw_output_scope`, `floor_count_conversion`) across all 87 rows, generalizing this pass's proof (uniform `total_gfa_m2` scoping applies identically to every case study, not just UCSB) into the semantic-mapping schema per the master task's scope-transparency requirement.
 
+## 14th pass (2026-07-22, same day) — UCSB remapped to PT slab + concrete beams; a reference-side divisor bug found and fixed; wall/column paths untouched
+
+The user directly inspected the authoritative UCSB source workbook and found the reference building reports **separate** floor (9,150 ft³) and beam (1,630 ft³) whole-building concrete quantities — i.e. a PT slab **with** concrete primary/band beams, not a beamless flat plate as previously mapped. This is a genuine, source-evidenced remap, not a scaling-convention question (the 13th pass's `total_gfa_m2` proof stands unchanged and is preserved/frozen).
+
+**Selected reference-matched assembly**: `CIP PT Flat Slab Floor, RC Primary Beams, RC Columns` — floor=`pt_flat_10in_aci_3_primary_beams`, beam=`aci_primary_beam_14x30_115`, column=`aci_gravity_column_18x18` (column/lateral unchanged from before). This assembly was **already eligible and complete** in the manifest (`eligible_for_ranking=True`, `assembly_complete=True`) — it had simply never been selected as the matched observation. Re-verified via an independent targeted UCSB-only pipeline run (`outputs/ucsb_scope_audit_20260722/`, `PYTHONPATH=$(pwd) python3 edca_code/scripts/run_edca.py --control setup/control_files/control_file_ucsb.yaml ...`), which reproduced the exact same values byte-for-byte already on disk in `outputs/resync_reproduction/ucsb/` — confirming this is deterministic, not a stale artifact.
+
+**A second reference-data defect found and fixed** (independent of the typology remap): the workbook's own `Sheet1!D11`/`D12` formulas (Beam Concrete/Rebar, "Weight (1 level)") are `=C11/3` and `=C12/3` — inconsistent with **every** sibling row (`D5,D7,D9,D10 = C/2`) and with this building's own `NUM_FLOORS=2`. Evidence: `C11=110.93466424682396` t whole-building = 1,632.0 ft³, matching the user's independently re-derived 1,630 ft³ (direct source-workbook inspection) to within 0.1%; `C12=4.127690567` t = 9.0999 kip, matching the user's 9.1 kip almost exactly. The correct per-level reference figures are `C11/2=55.467` and `C12/2=2.064`, not the previously-tracked `36.978`/`1.376` (a 1.5× understatement). Fixed at the workbook level (`D11`/`D12` now literal, corrected) and in `validation_reference_row_specification.csv`/`validation_final_results.csv`.
+
+**A further, related gap found while fixing D11/D12**: `Sheet1`'s entire reference-side `C5:D12` block (Foundation excluded, Superstructure Floor/Wall/Column/Beam rows) was still live formulas, silently going blank under the same cached-value-dropping defect diagnosed repeatedly this project (`data_only=False` load+save drops every untouched formula's cached result) — meaning the "fully literal" workbook claimed complete in the 11th pass was not complete for UCSB's own reference-side columns. Fixed: all of `C5:D12` are now literal (16 cells). Structural_BoM's Kumar `D`-column (8 cells) and Warneford's `Comparison`/`6.6x6.6` sheets' `C`/`D` reference-side subtotal formulas were found to have the same gap during this check — **out of scope for this UCSB-focused pass, not fixed here**, flagged for a dedicated follow-up.
+
+### Comparison (whole-building, matching the user's units)
+
+| Component | Modeled | Reference | Signed error |
+|---|---|---|---|
+| Floor concrete | 12,933.3 ft³ (366.231 m³) | 9,150 ft³ | **+41.35%** |
+| Beam concrete | 9,486.8 ft³ (268.636 m³) | 1,630 ft³ (corrected; see below) | **+482.0%** |
+| Combined floor+beam concrete | 22,420.1 ft³ | 10,780 ft³ | **+107.98%** |
+| Floor mild rebar | 9.506 kip (4,311.86 kg) | 50.8 kip | **-81.29%** |
+| Floor PT tendon | 4.346 kip (1,971.45 kg) | *(no reference line item)* | n/a |
+| Beam reinforcement | 148.041 kip (67,150.5 kg) | 9.1 kip (corrected from a mistracked 6.07 kip via the /3-vs-/2 bug) | **+1526.8%** |
+| Combined slab+beam steel (mild+PT+beam) | 161.893 kip | 59.9 kip (50.8+9.1) | +170.3% |
+
+Per-level (÷`NUM_FLOORS`=2) figures and full derivations are recorded in `validation_final_results.csv` (UC01/UC02/UC09/UC10/UC11).
+
+**Selected slab/beam geometry**: slab nominal thickness 10 in (the catalog's thinnest available ACI-imperial PT-flat-plate-with-beams family; only 10 in/12 in exist — no 7–8 in option). Beam `aci_primary_beam_14x30`: 14 in wide × 30 in deep, rated for 22/24/26 ft max span (from `components/beam/candidates_beam.csv`) — this building's actual bay spacing is 13.42 ft, roughly **half** the beam family's rated span. No shorter-span RC primary-beam family exists in the imperial/ACI catalog (checked: only `aci_primary_beam_14x30` and `aci_primary_beam_16x34`, 24–28 ft rated). A metric/Eurocode `ec_pt_flatplate_200_primary_beams` family exists at 160mm (6.3in) slab depth and 5.6m (18.4ft) max span — closer to this building's geometry than any ACI option, but excluded by `UNIT: imperial`/`CODE_FAMILY: ASCE`; enabling cross-unit-catalog mixing was not attempted this pass (a control-file decision requiring separate justification, similar to the precedent already used for Zeitz PT).
+
+**Net/gross slab coverage**: not separately modeled by EDCA's catalog (no net-of-beam-area deduction is applied to the flat-plate portion beyond selecting the `_primary_beams` floor variant, which already reflects a reduced floor concrete volume relative to the beamless variant — 366.231 m³ vs 457.789 m³, about 20% less, consistent with some load now carried by beams).
+
+**Classification of the discrepancy**: **wrong typology** (now fixed — remapped from beamless to beamed) **and wrong catalog-available size** (both floor thickness and, severely, beam depth/span rating) — **not** duplicated takeoff, **not** a code/scope boundary bug. The `total_gfa_m2` scaling mechanism proven in the 13th pass is unaffected and unchanged; this pass's residuals are catalog-granularity gaps (no sufficiently thin slab or short-span beam family available in the imperial/ACI catalog), requiring new catalog entries to close, not a mapping or code fix.
+
+**Wall and column paths**: untouched, confirmed identical (`UC05`–`UC08`: 209.598/20.699/46.803/5.878 t/level, unchanged from every prior pass).
+
+### One newly-discovered, unresolved item (not investigated further this pass)
+
+`control_file_ucsb.yaml` has no explicit `OCCUPANCY`/live-load setting; the targeted run's own output directory name (`case_Residential_ASCE`) shows it defaulted to a "Residential" occupancy program, not an explicit 100 psf parking-structure load as the user's source-workbook inspection describes. This may be a further contributing factor (independent of the typology/catalog-granularity findings above) but was not verified or corrected this pass — flagged for a dedicated follow-up, not resolved here.
+
+### Run status
+
+Only the UCSB control was run (`outputs/ucsb_scope_audit_20260722/`), per instruction; the full 19-control pipeline was not run. Full test suite re-run after all CSV/workbook changes: see test count below.
+
 ## 0. Final full pipeline run — confirmation
 
 `bash outputs/resync_20260721/reproduce.sh` run to completion (not a targeted/partial run): full 400-test suite, all 19 case-study controls, observation-mapping rebuild, and workbook regeneration. **Exit code 0. Every stage PASS**:

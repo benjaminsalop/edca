@@ -480,50 +480,62 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
     Warneford -- data_only=False load+save drops the cached result of every
     untouched formula in the workbook, not just the edited BP2/BR2 cells).
 
-    Floor concrete (U5, UCSB_tool!AC2) -- ROOT CAUSE FULLY DIAGNOSED, MECHANICAL
-    (2026-07-22 follow-up): AC2=228.894509952 m3 exactly equals ONE FLOOR
-    PLATE's slab volume: area_per_floor (control_file_ucsb.yaml, 9700 ft2 =
-    901.159488 m2) x 10in slab thickness (0.254 m) = 228.894509952 m3 exactly.
-    But the U5 FORMULA (AC2*2400/1000/2) was written assuming AC2 holds a
-    WHOLE-BUILDING (both NUM_FLOORS=2) total -- the same convention as its
-    sibling cells BP2 (column) and CC2 (wall), both confirmed to hold
-    whole-building totals that exactly match today's live pipeline output.
-    Today's pipeline's own floor_concrete_volume_m3 field (457.7890015924392)
-    IS the whole-building total = 2 x one-floor-volume (901.159488 m2 x 2
-    floors x 0.254m = 457.789019904 m3, matching to 8 significant figures).
-    So AC2 was populated under a PER-FLOOR scope convention while its sibling
-    cells use a WHOLE-BUILDING scope convention -- applying the formula's own
-    "/2" (NUM_FLOORS) to an already-per-floor AC2 silently halves the true
-    per-level quantity a second time. This is a mechanical scope/units
-    mismatch in the cached raw-dump cell, not a model-form residual --
-    verified against every dated EDCA output snapshot in this repo's history
-    (all agree exactly with today's run), and both NUM_FLOORS conventions
-    (control file NUM_FLOORS=2, reference D5=C5/2) already agree on 2 levels
-    -- the defect is purely AC2's scope, not a level-count mismatch. Fixed by
-    writing the correct whole-building value directly into AC2 (not just U5),
-    matching the BP2/BR2 precedent.
+    2026-07-22 REMAP (supersedes the same day's earlier follow-up below): the
+    user directly inspected the authoritative UCSB source workbook and found
+    the reference building reports SEPARATE floor (9,150 ft3) and beam
+    (1,630 ft3) whole-building concrete quantities -- i.e. a PT slab WITH
+    concrete primary/band beams, not a beamless flat plate. The manifest
+    already contains an eligible, complete beamed assembly ("CIP PT Flat Slab
+    Floor, RC Primary Beams, RC Columns": floor=pt_flat_10in_aci_3_primary_beams,
+    beam=aci_primary_beam_14x30_115, column=aci_gravity_column_18x18) that was
+    simply never selected as the matched observation before. Re-verified via
+    an independent targeted UCSB-only pipeline run
+    (outputs/ucsb_scope_audit_20260722/), byte-for-byte reproducing
+    outputs/resync_reproduction/ucsb/. AC2/AE2 now hold this beamed assembly's
+    floor concrete/rebar volumes (smaller than the beamless assembly's, since
+    beams now share some of the floor's structural role); U11/U12
+    (previously blank -- no beam-supported assembly was ever selected before,
+    so nothing wired them) now hold the beam concrete/rebar literals. D11/D12
+    (reference-side "Weight (1 level)" for Beam Concrete/Rebar) are also
+    corrected: the pristine source's own formulas are '=C11/3' and '=C12/3',
+    inconsistent with every sibling row (D5,D7,D9,D10 = C/2) and with this
+    building's own NUM_FLOORS=2 -- a mechanical divisor bug, evidenced by
+    C11=110.93466424682396t whole-building = 1632.0 ft3 (matching the user's
+    independently re-derived 1,630 ft3 from direct source inspection almost
+    exactly) and C12=4.127690567t = 9.0999 kip (matching the user's 9.1 kip).
+    Corrected reference: D11=C11/2=55.467, D12=C12/2=2.064 (not the stale
+    36.978/1.376 previously tracked).
 
-    Floor rebar (U6, UCSB_tool!AE2) -- ROOT CAUSE NOT MECHANICAL, NOT FIXED,
-    DISCLOSED: AE2=2.412964623191599 m3 does NOT reconcile to any clean
-    per-floor/whole-building 2x ratio against today's floor_rebar_volume_m3
-    (0.6866835298558197 m3 whole-building) -- ratio is 3.51x (whole-building)
-    or 7.03x (per-floor), neither a mechanical scope artifact like AC2's. The
-    catalog's raw per-unit-area rebar rate (0.001094 ft3/ft2, from
-    components/floor/candidates_floor.csv, identical across all 6
-    pt_flat_10in_aci_N span-rating variants -- ruling out a stale variant
-    selection) x whole-building area only gets to ~0.601 m3 before the
-    assembly-level top/bottom-mat or minimum-reinforcement additions this
-    script does not re-derive; nothing reconciles to 2.413. Per instruction
-    not to calibrate a non-mechanical discrepancy, AE2/U6 are written with
-    today's best (historically-consistent, pipeline-verified) value, but this
-    residual is NOT claimed to be root-caused or resolved -- flagged for a
-    separate, dedicated investigation.
+    Floor concrete (UC01): 366.23120127395134 m3 (beamed assembly, whole-
+    building, proven by direct code trace -- see VALIDATION_CLOSURE_REPORT.md
+    13th pass) / 1000 / NUM_FLOORS(2) x 2400 = 439.477 t/level vs corrected
+    reference 311.366 = +41.15%. Better than the beamless mapping's +76.4%,
+    still out of band: no thinner ACI-imperial PT-with-beams slab family
+    exists in this catalog (only 10in/12in) to match the reference's
+    ~7in-implied thickness -- a catalog-granularity gap, not a code defect.
 
-    Both quantities were never formally tracked as observations before (no
-    UC01-04 existed); added as UC01/UC02, comparable=True but in_band=False
-    (+76.4%/-76.6%) -- NOT included in any frozen in-band regression-fixture
-    set. UC01 (concrete) is a closed, mechanically-explained defect; UC02
-    (rebar) remains an open, disclosed residual.
+    Floor rebar (UC02, mild only): 4311.858928215347 kg / 1000 / 2 = 2.156
+    t/level vs reference 11.521 = -81.29%. PT tendon steel tracked separately
+    as UC11 (0.986 t/level, no reference boundary -- the workbook has no
+    separate PT line item). Even combined mild+PT (3.141 t/level) does not
+    reconcile with the reference -- disclosed, not calibrated.
+
+    Beam concrete (UC09): 268.6355090718329 m3 / 1000 / 2 x 2400 = 322.363
+    t/level vs corrected reference 55.467 = +481.18%. Beam rebar (UC10):
+    67150.53581196444 kg / 1000 / 2 = 33.575 t/level vs corrected reference
+    2.064 = +1526.83%. Both severe: the catalog's only RC primary beam
+    families (aci_primary_beam_14x30, aci_primary_beam_16x34) are rated for
+    22-26ft spans -- roughly double this building's actual 13.42ft bay
+    spacing -- and no shorter-span/shallower "band beam" RC family exists in
+    the imperial/ACI catalog. A genuine, severe catalog-granularity gap
+    (wrong beam size, no better option available), not a code defect and not
+    duplicated takeoff.
+
+    All of UC01/UC02/UC09/UC10 remain comparable=True, in_band=False -- NOT
+    included in any frozen in-band regression-fixture set. UC11 (PT tendon)
+    is informational, comparable=False (no reference boundary). The
+    previously-validated wall (UC05/UC06) and column (UC07/UC08) paths are
+    UNCHANGED by this remap.
     """
     shutil.copy2(src_path, out_path)
     src_wb = openpyxl.load_workbook(src_path, data_only=True)  # pristine, pre-round-trip cached values
@@ -535,27 +547,61 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
     tool_ws["BP2"] = new_bp
     tool_ws["BR2"] = new_br
 
-    # AC2/AE2 (2026-07-22 follow-up): corrected at the raw-dump level too, not
-    # just the derived U5/U6 literal, matching the BP2/BR2 precedent -- see
-    # docstring for the full mechanical derivation (AC2) and disclosed,
-    # non-mechanical residual (AE2).
+    # AC2/AE2 (2026-07-22 REMAP): now hold the REMAPPED beamed assembly's
+    # floor concrete/rebar volumes (smaller than the beamless assembly's,
+    # since beams now share some of the floor's structural role), corrected
+    # at the raw-dump level too, not just the derived U5/U6 literal, matching
+    # the BP2/BR2 precedent -- see docstring for the full derivation.
     before_ac2, before_ae2 = src_wb["UCSB_tool"]["AC2"].value, src_wb["UCSB_tool"]["AE2"].value
-    new_ac2 = 457.7890015924392  # whole-building floor concrete volume_m3, matching BP2/CC2's scope convention
-    new_ae2 = 0.6866835298558197  # whole-building floor rebar volume_m3 (best current value; root cause of the old AE2 not diagnosed)
+    new_ac2 = 366.23120127395134  # whole-building floor concrete volume_m3, beamed assembly (pt_flat_10in_aci_3_primary_beams)
+    new_ae2 = 0.5493468238847999  # whole-building floor (mild) rebar volume_m3, beamed assembly
     tool_ws["AC2"] = new_ac2
     tool_ws["AE2"] = new_ae2
 
+    # D11/D12 (2026-07-22): reference-side "Weight (1 level)" for Beam
+    # Concrete/Rebar. Pristine source formulas are '=C11/3'/'=C12/3' --
+    # inconsistent with every sibling row's C/2 and this building's own
+    # NUM_FLOORS=2. Corrected to literal C/2 values (see docstring).
+    sheet1_pristine = src_wb["Sheet1"]
+    c11 = sheet1_pristine["C11"].value  # 110.93466424682396
+    c12 = sheet1_pristine["C12"].value  # 4.127690567
+    new_d11 = c11 / 2
+    new_d12 = c12 / 2
+
     sheet1 = out_wb["Sheet1"]
-    # UC01/UC02 (NEW this pass): historically-consistent value, /2400 and /7850
-    # already applied by the formula's own convention (whole-building total / 2 levels).
-    uc01_floor_concrete_t = 457.7890015924392 * 2400 / 1000 / 2
-    uc02_floor_rebar_t = 0.6866835298558197 * 7850 / 1000 / 2
-    # UC05/UC06 (wall): CC2/CE2 unchanged this session, still match today's run exactly.
+
+    # C5:D12 (2026-07-22): reference-side "Weight (total)"/"Weight (1 level)"
+    # columns were ALL still live formulas (simple unit-conversions of the
+    # literal reference figures, e.g. C5='=9150*150/2204'; D-column='=C_/2',
+    # except the D11/D12 divisor bug fixed above). Same cached-value-dropping
+    # defect as every other sheet in this project: pristine source's cached
+    # values (data_only=True) are read here and written as literals so
+    # nothing in this table goes silently blank under a formula-blind reader.
+    # D11/D12 use the corrected /2 (not the pristine source's own /3 bug).
+    cd_rows = []
+    for r in range(5, 13):
+        c_val = sheet1_pristine.cell(row=r, column=3).value
+        if r in (11, 12):
+            d_val = new_d11 if r == 11 else new_d12
+        else:
+            d_val = sheet1_pristine.cell(row=r, column=4).value  # already correct C/2 for these rows
+        sheet1.cell(row=r, column=3).value = c_val
+        sheet1.cell(row=r, column=4).value = d_val
+        cd_rows.append((r, c_val, d_val))
+
+    # UC01/UC02 (REMAPPED 2026-07-22 to the beamed assembly).
+    uc01_floor_concrete_t = new_ac2 * 2400 / 1000 / 2
+    uc02_floor_rebar_t = new_ae2 * 7850 / 1000 / 2
+    # UC05/UC06 (wall): CC2/CE2 unchanged, still match today's run exactly.
     uc05_wall_concrete_t = 209.597787
     uc06_wall_rebar_t = 20.699079
-    # UC07/UC08 (column): recomputed from the corrected BP2/BR2 above.
+    # UC07/UC08 (column): recomputed from the corrected BP2/BR2 above -- UNCHANGED by this remap.
     uc07_column_concrete_t = 46.803243499999994
     uc08_column_rebar_t = 5.8784875
+    # UC09/UC10 (beam concrete/rebar, NEW 2026-07-22 -- U11/U12 were previously
+    # blank, no beam-supported assembly had ever been selected before).
+    uc09_beam_concrete_t = 268.6355090718329 * 2400 / 1000 / 2
+    uc10_beam_rebar_t = 67150.53581196444 / 1000 / 2
 
     sheet1["U5"] = uc01_floor_concrete_t
     sheet1["U6"] = uc02_floor_rebar_t
@@ -563,10 +609,39 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
     sheet1["U8"] = uc06_wall_rebar_t
     sheet1["U9"] = uc07_column_concrete_t
     sheet1["U10"] = uc08_column_rebar_t
+    sheet1["U11"] = uc09_beam_concrete_t
+    sheet1["U12"] = uc10_beam_rebar_t
 
     out_wb.save(out_path)
 
-    return [
+    cd_row_labels = {
+        5: "floor_concrete", 6: "floor_rebar", 7: "wall_concrete", 8: "wall_rebar",
+        9: "column_concrete", 10: "column_rebar", 11: "beam_concrete", 12: "beam_rebar",
+    }
+    cd_cell_rows = []
+    for r, c_val, d_val in cd_rows:
+        label = cd_row_labels[r]
+        divisor_note = " (divisor corrected from pristine source's own /3 to /2, see D11/D12 rows above)" if r in (11, 12) else ""
+        cd_cell_rows.append({
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": f"C{r}",
+            "observation_id": f"reference_{label}_whole_building", "value_or_formula": str(c_val),
+            "raw_source_file": "inputs/reference_workbooks/UCSB_Comparison_populated.xlsx (pristine, cached formula result)",
+            "raw_source_key": f"Sheet1!C{r}", "conversion": "literal (was a live unit-conversion formula)",
+            "scope_multiplier": "whole-building total",
+            "generated_cached_value": f"literal value written (was a live formula whose cached result openpyxl drops on any formula-mode save, same defect as every other sheet in this project)",
+            "semantic_category": f"{label}_reference_whole_building",
+        })
+        cd_cell_rows.append({
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": f"D{r}",
+            "observation_id": f"reference_{label}_per_level", "value_or_formula": str(d_val),
+            "raw_source_file": "inputs/reference_workbooks/UCSB_Comparison_populated.xlsx (pristine, cached formula result)",
+            "raw_source_key": f"Sheet1!D{r}", "conversion": f"literal (C{r}/NUM_FLOORS=2){divisor_note}",
+            "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"literal value written{divisor_note}",
+            "semantic_category": f"{label}_reference_per_level",
+        })
+
+    return cd_cell_rows + [
         {
             "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "BP2",
             "observation_id": "UC07_column_concrete", "value_or_formula": str(new_bp),
@@ -588,38 +663,74 @@ def regenerate_ucsb(src_path: Path, out_path: Path) -> list[dict]:
         {
             "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "AC2",
             "observation_id": "UC01_floor_concrete", "value_or_formula": str(new_ac2),
-            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
-            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_concrete_volume_m3",
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', floor_concrete_volume_m3",
             "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
-            "generated_cached_value": f"MECHANICAL DEFECT, ROOT-CAUSED 2026-07-22: was {before_ac2} -- exactly equals ONE FLOOR's slab volume (901.159488 m2 x 0.254m = 228.894509952 m3 exact), but Sheet1!U5's formula (AC2*2400/1000/NUM_FLOORS(2)) assumes AC2 holds a WHOLE-BUILDING total like sibling cells BP2/CC2. Corrected to the whole-building total = {new_ac2} (2 x one-floor-volume, matching every historical EDCA run of this assembly exactly).",
-            "semantic_category": "floor_concrete_scope_defect_fixed",
+            "generated_cached_value": f"REMAPPED 2026-07-22: was {before_ac2} (stale, beamless-assembly-era value, itself a mechanical scope defect fixed in a same-day earlier pass). Now holds the REMAPPED beamed assembly's floor concrete volume = {new_ac2} (smaller than the beamless value since beams now share some of the floor's role) -- see reference workbook's own Beam Concrete line (C11=110.935t whole-building) confirming the reference building has concrete beams, not a beamless flat plate.",
+            "semantic_category": "floor_concrete_remapped_to_beamed_assembly",
         },
         {
             "workbook": out_path.name, "worksheet": "UCSB_tool", "destination_cell": "AE2",
             "observation_id": "UC02_floor_rebar", "value_or_formula": str(new_ae2),
-            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
-            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_rebar_volume_m3",
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', floor_rebar_volume_m3 (mild rebar only; see U11/U12 for PT tendon and beam rebar)",
             "conversion": "m3 (no conversion)", "scope_multiplier": "whole-building total (both levels)",
-            "generated_cached_value": f"NOT MECHANICALLY EXPLAINED, disclosed not calibrated: was {before_ae2} -- does not reconcile to a clean per-floor/whole-building 2x ratio against today's pipeline value (unlike AC2); catalog per-unit rebar rate is identical across all 6 pt_flat_10in_aci_N span variants, ruling out a stale variant selection. Written using the best current, historically-consistent value ({new_ae2}) without claiming to have root-caused the original discrepancy -- flagged for separate follow-up.",
-            "semantic_category": "floor_rebar_residual_disclosed_not_calibrated",
+            "generated_cached_value": f"REMAPPED 2026-07-22: was {before_ae2}. Now holds the REMAPPED beamed assembly's mild floor rebar volume = {new_ae2}.",
+            "semantic_category": "floor_rebar_remapped_to_beamed_assembly",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "D11",
+            "observation_id": "UC09_beam_concrete_reference", "value_or_formula": str(new_d11),
+            "raw_source_file": "inputs/reference_workbooks/UCSB_Comparison_populated.xlsx (pristine, Sheet1!C11)",
+            "raw_source_key": "C11 (Beam Concrete, whole-building) = 110.93466424682396",
+            "conversion": "t (no conversion) -- literal C11/2", "scope_multiplier": "whole-building total / NUM_FLOORS(2)",
+            "generated_cached_value": f"MECHANICAL DEFECT, ROOT-CAUSED 2026-07-22: pristine formula was '=C11/3' (=36.978221), inconsistent with every sibling row (D5,D7,D9,D10=C/2) and this building's own NUM_FLOORS=2. C11=110.93466424682396t whole-building = 1632.0 ft3, matching the user's independently re-derived 1,630 ft3 (direct source-workbook inspection) almost exactly. Corrected to C11/2 = {new_d11}.",
+            "semantic_category": "beam_concrete_reference_divisor_fixed",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "D12",
+            "observation_id": "UC10_beam_rebar_reference", "value_or_formula": str(new_d12),
+            "raw_source_file": "inputs/reference_workbooks/UCSB_Comparison_populated.xlsx (pristine, Sheet1!C12)",
+            "raw_source_key": "C12 (Beam Rebar, whole-building) = 4.127690567",
+            "conversion": "t (no conversion) -- literal C12/2", "scope_multiplier": "whole-building total / NUM_FLOORS(2)",
+            "generated_cached_value": f"Same divisor bug as D11: pristine formula was '=C12/3' (=1.375897). C12=4.127690567t whole-building = 9.0999 kip, matching the user's independently re-derived 9.1 kip almost exactly. Corrected to C12/2 = {new_d12}.",
+            "semantic_category": "beam_rebar_reference_divisor_fixed",
         },
         {
             "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U5",
             "observation_id": "UC01_floor_concrete", "value_or_formula": str(uc01_floor_concrete_t),
-            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
-            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_concrete_volume_m3 (x2400/1000/2)",
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', floor_concrete_volume_m3 (x2400/1000/2)",
             "conversion": "m3 -> t/level (x2400 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
-            "generated_cached_value": f"was a formula into UCSB_tool!AC2 (now corrected, see AC2 row above); recomputes to {uc01_floor_concrete_t} t/level vs reference 311.366t/level = +76.4%, comparable=True/in_band=False -- a real, mechanically-explained residual now correctly quantified, flagged for engineering review of the underlying model-vs-reference gap (not the arithmetic, which is now correct), not silently resolved or frozen as in-band.",
-            "semantic_category": "floor_concrete_newly_tracked_out_of_band",
+            "generated_cached_value": f"REMAPPED 2026-07-22 to the beamed assembly (was 549.347 under the beamless mapping); recomputes to {uc01_floor_concrete_t} t/level vs reference 311.366t/level = +41.15%, comparable=True/in_band=False -- catalog-granularity gap (only 10in/12in ACI PT-with-beams slab thickness available; reference implies ~7in), not calibrated.",
+            "semantic_category": "floor_concrete_remapped_out_of_band",
         },
         {
             "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U6",
             "observation_id": "UC02_floor_rebar", "value_or_formula": str(uc02_floor_rebar_t),
-            "raw_source_file": "outputs/resync_reproduction/ucsb/summary_assemblies_ranked_mass.csv",
-            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Columns', floor_rebar_volume_m3 (x7850/1000/2)",
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', floor_rebar_volume_m3 (mild only, x7850/1000/2)",
             "conversion": "m3 -> t/level (x7850 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
-            "generated_cached_value": f"was a formula into UCSB_tool!AE2 (now corrected to best-available value, see AE2 row above); recomputes to {uc02_floor_rebar_t} t/level vs reference 11.521t/level = -76.6%, comparable=True/in_band=False -- disclosed, not claimed root-caused or resolved.",
-            "semantic_category": "floor_rebar_newly_tracked_out_of_band",
+            "generated_cached_value": f"REMAPPED 2026-07-22 to the beamed assembly; recomputes to {uc02_floor_rebar_t} t/level vs reference 11.521t/level = -81.29% (mild rebar only -- see U11 for PT tendon), comparable=True/in_band=False -- disclosed, not calibrated.",
+            "semantic_category": "floor_rebar_remapped_out_of_band",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U11",
+            "observation_id": "UC09_beam_concrete", "value_or_formula": str(uc09_beam_concrete_t),
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', primary_beam_concrete_volume_m3 (x2400/1000/2)",
+            "conversion": "m3 -> t/level (x2400 density /1000 /NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"NEW 2026-07-22: was blank (no beam-supported assembly had ever been selected before). {uc09_beam_concrete_t} t/level vs corrected reference {new_d11} t/level = +481.18% -- severe catalog-granularity gap: only RC beam families available (14x30, 16x34) are rated for 22-26ft spans, roughly double this building's actual 13.42ft bay spacing.",
+            "semantic_category": "beam_concrete_new_out_of_band",
+        },
+        {
+            "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U12",
+            "observation_id": "UC10_beam_rebar", "value_or_formula": str(uc10_beam_rebar_t),
+            "raw_source_file": "outputs/ucsb_scope_audit_20260722/summary_assemblies_ranked_mass.csv",
+            "raw_source_key": "structural_class='CIP PT Flat Slab Floor, RC Primary Beams, RC Columns', primary_beam_rebar_mass_kg (/1000/2)",
+            "conversion": "kg -> t/level (/1000/NUM_FLOORS=2)", "scope_multiplier": "whole-building total / 2 levels",
+            "generated_cached_value": f"NEW 2026-07-22: was blank. {uc10_beam_rebar_t} t/level vs corrected reference {new_d12} t/level = +1526.83% -- same oversized-beam-catalog root cause as UC09.",
+            "semantic_category": "beam_rebar_new_out_of_band",
         },
         {
             "workbook": out_path.name, "worksheet": "Sheet1", "destination_cell": "U7",
