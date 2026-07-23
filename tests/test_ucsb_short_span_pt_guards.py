@@ -109,7 +109,7 @@ def test_short_span_pt_beam_slab_family_is_check_pt_slab_derived_and_scales_with
     assert ordered["pt_volume"].nunique() == 3
     row_7in = new_rows[new_rows["slab_depth"] == 7.0].iloc[0]
     assert row_7in.intended_span_min_m == pytest.approx(10 * 0.3048)
-    assert row_7in.intended_span_max_m == pytest.approx(13 * 0.3048)
+    assert row_7in.intended_span_max_m == pytest.approx(14 * 0.3048)
 
 
 def test_short_span_pt_beam_slab_declares_a_load_rating_that_matches_its_own_design_load():

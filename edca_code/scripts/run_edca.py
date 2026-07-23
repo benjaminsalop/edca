@@ -1315,8 +1315,10 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
     ref_Ap, ref_As, _ = _governed_tendon_and_mild_reinf(ref_h_in, ref_L_ft)
 
     # (thickness in, rated span ft, intended min/max span ft)
+    # 7in rated at 14.0ft (not 13.0) so it actually covers common ~13.4ft grids
+    # (e.g. UCSB) rather than falling just short of them on the ceiling check.
     _SIZES = [
-        ("7in", 7.0, 13.0, 10.0, 13.0),
+        ("7in", 7.0, 14.0, 10.0, 14.0),
         ("8in", 8.0, 15.5, 12.0, 15.5),
         ("9in", 9.0, 18.0, 14.0, 18.0),
     ]
@@ -2215,6 +2217,29 @@ def _component_pass_flags(
     if "needs_secondary_beam" not in d.columns:
         d["needs_secondary_beam"] = False
 
+    # ── minimum-span / oversize-family gate (generic, both floor and beam) ──
+    # `max_span >= required` above is a ceiling only: a family designed for a
+    # much longer span than the actual demand is technically "eligible" but
+    # structurally inappropriate (this is exactly the defect that let UCSB's
+    # 13.42ft grid select a 22-26ft-rated beam family). The beam side already
+    # has an equivalent floor: `assembly_summary._filter_beams_sw` rejects a
+    # beam whose own `intended_span_min_m` exceeds the actual structural
+    # span. There was no floor-side equivalent at all. This closes that gap
+    # at the same stage `pass_span` (the ceiling check) is computed, so it
+    # applies uniformly to any family -- existing or future -- that declares
+    # `intended_span_min_m`; families that do not declare it (the default for
+    # every pre-existing catalog row) are completely unaffected (min defaults
+    # to 0, i.e. no additional constraint), so this cannot regress any
+    # already-validated selection.
+    if component in {"floor", "beam"} and "intended_span_min_m" in d.columns and span_req > 0:
+        _intended_min_m = pd.to_numeric(d["intended_span_min_m"], errors="coerce").fillna(0.0)
+        _demand_span_for_min_check = span_req
+        _passes_min = _intended_min_m.le(0.0) | (_demand_span_for_min_check + 1e-9 >= _intended_min_m)
+        d["pass_span_min"] = _passes_min
+        d["pass_span"] = d["pass_span"].fillna(False).astype(bool) & _passes_min
+    else:
+        d["pass_span_min"] = True
+
     # ── flat-plate span-gate rescue via genuine code check ────────────────
     # `aci_cip_flatplate_*` / `ec_cip_flatplate_*` catalog rows carry a
     # single static `max_span` bracket per depth, baked in for one specific
@@ -2657,6 +2682,7 @@ def _component_pass_flags(
     # First failing filter → diag_rejection_reason
     _rejection = pd.Series("", index=d.index, dtype="object")
     for _flag, _reason in [
+        ("pass_span_min",     "span_too_long_for_family"),
         ("pass_span",         "span_too_short"),
         ("pass_total_load",   "load_too_low"),
         ("pass_axial",        "axial_too_low"),
