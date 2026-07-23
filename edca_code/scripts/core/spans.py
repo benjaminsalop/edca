@@ -3,6 +3,7 @@ from typing import Dict, List, Optional, Tuple
 import logging
 from pathlib import Path
 import json
+import time
 from typing import Any
 
 from edca_code.scripts.core import systems as systems_mod
@@ -467,7 +468,11 @@ def run_span_sweep(
 
     for span in span_values:
         span = float(span)
-        log.info("[span] %s: evaluating span = %.2f m", load_case_name, span)
+        _span_t0 = time.perf_counter()
+        log.info(
+            "[progress] span_sweep.start case=%s span_m=%.2f prefiltered_rows=%d",
+            load_case_name, span, len(prefiltered_df),
+        )
 
         audit_rows.append({
             "case": load_case_name,
@@ -505,6 +510,10 @@ def run_span_sweep(
             "stage": "after_span_depth_filter",
             "n_rows": int(len(span_filtered)),
         })
+        log.info(
+            "[progress] span_sweep.filter_complete case=%s span_m=%.2f rows=%d elapsed_s=%.2f",
+            load_case_name, span, len(span_filtered), time.perf_counter() - _span_t0,
+        )
 
         if dbg:
             _dbg_df(
@@ -544,6 +553,10 @@ def run_span_sweep(
             "min_carbon": float(pd.to_numeric(candidates_for_span.get("carbon_total_kgCO2"), errors="coerce").min())
                          if "carbon_total_kgCO2" in candidates_for_span.columns and len(candidates_for_span) else None,
         })
+        log.info(
+            "[progress] span_sweep.candidates_complete case=%s span_m=%.2f rows=%d elapsed_s=%.2f",
+            load_case_name, span, len(candidates_for_span), time.perf_counter() - _span_t0,
+        )
 
         if dbg:
             _dbg_df(
@@ -564,6 +577,10 @@ def run_span_sweep(
             log.exception("[systems] %s: failed writing per-span candidates for span %.2f m", load_case_name, span)
 
         span_results_case.append((span, candidates_for_span))
+        log.info(
+            "[progress] span_sweep.complete case=%s span_m=%.2f elapsed_s=%.2f",
+            load_case_name, span, time.perf_counter() - _span_t0,
+        )
 
     try:
         audit_df = pd.DataFrame(audit_rows)

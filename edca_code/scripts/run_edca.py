@@ -3675,6 +3675,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     p.add_argument("--span-min", type=float, default=None, help="Override minimum span (m)")
     p.add_argument("--span-max", type=float, default=None, help="Override maximum span (m)")
     p.add_argument("--no-sweep", action="store_true", help="Do not perform span sweep")
+    p.add_argument("--occupancy", action="append", default=[],
+                   help="Restrict this diagnostic run to one load-case occupancy (repeatable).")
 
     p.add_argument("--depth-limit-mm", type=float, default=None, help="Optional depth limit (mm)")
     p.add_argument("--run-codechecks", action="store_true", help="Run code checks on winners only")
@@ -3858,6 +3860,27 @@ def main(argv: Optional[List[str]] = None) -> None:
             "unit": getattr(cf, "unit", None),
         }])
 
+    requested_occupancies = [str(x).strip() for x in getattr(args, "occupancy", []) if str(x).strip()]
+    if requested_occupancies:
+        if "load_case" not in loads_df_cases.columns:
+            raise ConfigurationError("--occupancy was supplied but no load_case column is available")
+        requested_folded = {x.casefold() for x in requested_occupancies}
+        available_cases = loads_df_cases["load_case"].astype(str).str.strip()
+        case_mask = available_cases.str.casefold().isin(requested_folded)
+        if not case_mask.any():
+            raise ConfigurationError(
+                "--occupancy did not match any derived load case; requested="
+                f"{requested_occupancies}, available={sorted(available_cases.unique().tolist())}"
+            )
+        loads_df_cases = loads_df_cases.loc[case_mask].copy()
+        if "occupancy" in loads_df_floor.columns:
+            floor_occ = loads_df_floor["occupancy"].astype(str).str.strip().str.casefold()
+            loads_df_floor = loads_df_floor.loc[floor_occ.isin(requested_folded)].copy()
+        logger.info(
+            "[diagnostic] occupancy filter requested=%s retained_cases=%s",
+            requested_occupancies, loads_df_cases["load_case"].astype(str).tolist(),
+        )
+
     # Floor areas for reporting/expansion
     floor_area_lookup, _ = build_floor_area_lookup(
         getattr(cf, "area_per_floor", 0.0) or 0.0,
@@ -3901,6 +3924,7 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     for _, row in loads_df_cases.iterrows():
         case_name = str(row.get("load_case", "case"))
+        _case_t0 = _time.perf_counter()
         case_out_dir = utils_mod.ensure_dir(out_dir / f"systems_{case_name}")
 
         use_factored = bool(getattr(cf, "factored_loads", True))
@@ -3917,6 +3941,11 @@ def main(argv: Optional[List[str]] = None) -> None:
         # Ensure per-case output directory exists
         case_dir = utils_mod.ensure_dir(Path(out_dir) / f"case_{case_name}")
 
+        logger.info(
+            "[progress] case.start control=%s occupancy=%s spans=%s catalog_rows=%d",
+            args.control, case_name, span_values, len(systems_df),
+        )
+        _sweep_t0 = _time.perf_counter()
         candidates_case_all = spans_mod.run_span_sweep(
             load_case_name=case_name,
             out_dir=out_dir,
@@ -3929,6 +3958,10 @@ def main(argv: Optional[List[str]] = None) -> None:
             logger=logger,
             debug=dbg,
             loads_df_floor=loads_df_floor,
+        )
+        logger.info(
+            "[progress] case.span_sweep_complete occupancy=%s candidates=%d elapsed_s=%.2f",
+            case_name, len(candidates_case_all), _time.perf_counter() - _sweep_t0,
         )
 
 
@@ -3960,6 +3993,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         if "case" not in candidates_case_all.columns:
             candidates_case_all["case"] = case_name
 
+        _rank_t0 = _time.perf_counter()
+        logger.info("[progress] case.component_ranking_start occupancy=%s candidates=%d", case_name, len(candidates_case_all))
         summaries_case = rank_mod.rank_and_export_summary(
             candidates_case_all,
             out_dir=case_out_dir,
@@ -3968,6 +4003,10 @@ def main(argv: Optional[List[str]] = None) -> None:
             type_col="system_family",
             brand_col="system_variant",
             logger=logger,
+        )
+        logger.info(
+            "[progress] case.component_ranking_complete occupancy=%s elapsed_s=%.2f",
+            case_name, _time.perf_counter() - _rank_t0,
         )
 
         # -------------------------
@@ -4061,6 +4100,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             )
 
         all_ranked_all.append(ra)
+        logger.info("[progress] case.complete occupancy=%s elapsed_s=%.2f", case_name, _time.perf_counter() - _case_t0)
 
         logger.info("[run] Case %s: done (candidates=%d)", case_name, len(candidates_case_all))
 
@@ -4337,12 +4377,22 @@ def main(argv: Optional[List[str]] = None) -> None:
             secondary_beam_types = system_filters.get("secondary_beam_types", []),
         )
 
+        logger.info(
+            "[progress] assembly.start floors=%d beams=%d columns=%d laterals=%d",
+            len(_floors_for_assembly), len(_beams_for_assembly), len(_columns_for_assembly), len(_laterals_for_assembly),
+        )
+        _assembly_t0 = _time.perf_counter()
         df_assemblies = build_assembly_rankings(
             floors_df     = _floors_for_assembly,
             beams_df      = _beams_for_assembly,
             columns_df    = _columns_for_assembly,
             laterals_df   = _laterals_for_assembly,
             **_assembly_rankings_kwargs,
+        )
+        _stage_diag["assembly_ranking_runtime_s"] = _time.perf_counter() - _assembly_t0
+        logger.info(
+            "[progress] assembly.complete candidates=%d elapsed_s=%.2f",
+            len(df_assemblies), _stage_diag["assembly_ranking_runtime_s"],
         )
 
         # ── Mode B diagnostic export — OPT-IN ONLY (--full-sweep) ──────────
