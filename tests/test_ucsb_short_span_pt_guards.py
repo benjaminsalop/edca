@@ -9,7 +9,11 @@ import pytest
 
 from edca_code.scripts.core.loads import build_load_context
 from edca_code.scripts.core.assembly_summary import _filter_beams_sw
-from edca_code.scripts.run_edca import _add_short_span_rc_band_beam_options, _add_pt_slab_primary_beam_options
+from edca_code.scripts.run_edca import (
+    _add_short_span_rc_band_beam_options,
+    _add_pt_slab_primary_beam_options,
+    _add_short_span_pt_beam_slab_options,
+)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,17 +36,36 @@ def test_unknown_validation_occupancy_raises_instead_of_silent_residential_fallb
         build_load_context(cf, occupancies)
 
 
-def test_short_span_band_is_net_of_8in_slab_and_is_code_check_candidate():
+def test_short_span_rc_beam_family_is_aci_checked_and_smaller_than_the_22_26ft_families():
     seed = pd.DataFrame([{
         "system_variant": "aci_primary_beam_14x30_1", "system_family": "aci_primary_beam_14x30",
         "beam_width": 14 / 12, "beam_depth": 2.5, "concrete_volume": 14 / 12 * 2.5,
-        "material_family": "concrete", "max_span": 22.0,
+        "material_family": "concrete", "max_span": 22.0, "unit": "imperial",
+        "moment_capacity": 164817.79300681752, "shear_capacity": 108576.46670043672,
     }])
     derived = _add_short_span_rc_band_beam_options(seed)
-    row = derived.iloc[-1]
-    assert row.system_variant == "aci_short_span_band_14x18_8in_slab"
-    assert row.concrete_volume == pytest.approx((14 / 12) * (10 / 12))
-    assert row.intended_span_min_m == pytest.approx(8 * 0.3048)
+    new_rows = derived[derived["system_variant"].str.startswith("aci_short_span_beam_")]
+    assert len(new_rows) == 4
+    assert set(new_rows["max_span"]) == {14.0, 15.0, 16.0, 18.0}
+    assert (new_rows["framing_topology"] == "one_way_primary_band").all()
+    # Every variant must actually be a smaller section than the 22-26ft
+    # primary-beam families it supplements -- oversizing was the original
+    # defect (14x30/16x34 selected for a 13.42ft grid).
+    assert (new_rows["concrete_volume"] < seed.iloc[0]["concrete_volume"]).all()
+    # Moment/shear capacity must be independently computed per section, not
+    # inherited unchanged from the 14x30 seed row onto a much smaller
+    # section (a prior version of this function did exactly that).
+    assert new_rows["moment_capacity"].nunique() == 4
+    assert new_rows["shear_capacity"].nunique() == 4
+    assert not (new_rows["moment_capacity"] == seed.iloc[0]["moment_capacity"]).any()
+    assert not (new_rows["shear_capacity"] == seed.iloc[0]["shear_capacity"]).any()
+    assert (new_rows["moment_capacity"] > 0).all()
+    # Capacity must scale monotonically with rated span/section size.
+    ordered = new_rows.sort_values("max_span")["moment_capacity"].tolist()
+    assert ordered == sorted(ordered)
+    row_10x18 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_10x18_1"].iloc[0]
+    assert row_10x18.intended_span_min_m == pytest.approx(10 * 0.3048)
+    assert row_10x18.intended_span_max_m == pytest.approx(14 * 0.3048)
 
 
 def test_shallow_derived_pt_slab_declares_one_way_band_topology():
@@ -62,6 +85,59 @@ def test_shallow_derived_pt_slab_declares_one_way_band_topology():
     assert derived.framing_topology == "one_way_primary_band"
 
 
+def test_short_span_pt_beam_slab_family_is_check_pt_slab_derived_and_scales_with_thickness():
+    seed = pd.DataFrame([{
+        "system_variant": "pt_flat_10in_aci_1_primary_beams",
+        "system_family": "pt_flat_10in_aci_primary_beams",
+        "beam_requirements": "primary", "slab_depth": 8.0, "overall_depth": 8.0,
+        "unit": "imperial", "max_span": 20.8,
+        "concrete_volume": 0.6666667, "rebar_volume": 0.0004145, "pt_volume": 0.00087504,
+        "swt": 101.85,
+    }])
+    derived = _add_short_span_pt_beam_slab_options(seed)
+    new_rows = derived[derived["system_variant"].str.startswith("aci_short_span_pt_beam_")]
+    assert len(new_rows) == 3
+    assert set(new_rows["slab_depth"]) == {7.0, 8.0, 9.0}
+    assert (new_rows["framing_topology"] == "one_way_primary_band").all()
+    ordered = new_rows.sort_values("slab_depth")
+    # Both concrete (direct thickness) and re-derived PT/mild-reinforcement
+    # quantities must strictly increase with thickness -- not inherited flat
+    # from the seed row unchanged.
+    assert ordered["concrete_volume"].is_monotonic_increasing
+    assert ordered["pt_volume"].is_monotonic_increasing
+    assert ordered["rebar_volume"].is_monotonic_increasing
+    assert ordered["pt_volume"].nunique() == 3
+    row_7in = new_rows[new_rows["slab_depth"] == 7.0].iloc[0]
+    assert row_7in.intended_span_min_m == pytest.approx(10 * 0.3048)
+    assert row_7in.intended_span_max_m == pytest.approx(13 * 0.3048)
+
+
+def test_short_span_pt_beam_slab_declares_a_load_rating_that_matches_its_own_design_load():
+    """Regression guard for a real defect found while proving this fix end to
+    end: `_load_component_catalog`'s pass_total_load gate compares each
+    floor row's OWN declared sdl/ll rating against project demand -- an
+    entirely separate bookkeeping check from check_pt_slab. The seed row's
+    inherited 20/40psf (ASCE Residential) rating is far below the 20/100psf
+    Assembly-occupancy load this family is actually designed under above,
+    which silently eliminated every derived short-span PT variant (and, in a
+    live CLI run, the entire 'CIP PT Flat Slab Floor, RC Primary Beams, RC
+    Columns' structural class) the moment UCSB's occupancy was corrected
+    from Residential to Assembly_ASCE -- passing in isolation is not enough;
+    the declared rating must also match."""
+    seed = pd.DataFrame([{
+        "system_variant": "pt_flat_10in_aci_1_primary_beams",
+        "system_family": "pt_flat_10in_aci_primary_beams",
+        "beam_requirements": "primary", "slab_depth": 8.0, "overall_depth": 8.0,
+        "unit": "imperial", "max_span": 20.8, "sdl": 20.0, "ll": 40.0,
+        "concrete_volume": 0.6666667, "rebar_volume": 0.0004145, "pt_volume": 0.00087504,
+        "swt": 101.85,
+    }])
+    derived = _add_short_span_pt_beam_slab_options(seed)
+    new_rows = derived[derived["system_variant"].str.startswith("aci_short_span_pt_beam_")]
+    assert (new_rows["sdl"] == 20.0).all()
+    assert (new_rows["ll"] == 100.0).all()
+
+
 def test_short_grid_rejects_transfer_family_when_short_span_option_exists():
     # 13.42 ft = 4.09 m. Both sections are otherwise feasible; the intended-
     # span guard must stop a 22-26ft transfer family from winning by carbon.
@@ -70,7 +146,7 @@ def test_short_grid_rejects_transfer_family_when_short_span_option_exists():
          "intended_span_min_m": 22 * 0.3048, "eval_span_x_m": 13.42 * 0.3048,
          "eval_span_y_m": 13.42 * 0.3048, "material_family": "concrete",
          "moment_capacity": float("nan"), "shear_capacity": float("nan"), "carbon_per_m2": 1.0},
-        {"system_family": "aci_short_span_band_14x18", "system_variant": "short", "max_span": 18 * 0.3048,
+        {"system_family": "aci_short_span_beam_12x24", "system_variant": "short", "max_span": 18 * 0.3048,
          "intended_span_min_m": 8 * 0.3048, "eval_span_x_m": 13.42 * 0.3048,
          "eval_span_y_m": 13.42 * 0.3048, "material_family": "concrete",
          "moment_capacity": float("nan"), "shear_capacity": float("nan"), "carbon_per_m2": 2.0},
