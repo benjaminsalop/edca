@@ -52,7 +52,10 @@ def main() -> None:
         print(f"usage: {sys.argv[0]} <run root containing *_component_reconciliation.csv files>", file=sys.stderr)
         sys.exit(1)
     out_root = Path(sys.argv[1])
-    recon_files = sorted(out_root.glob("**/*component_reconciliation.csv"))
+    recon_files = sorted(
+        p for p in out_root.glob("**/*component_reconciliation.csv")
+        if not p.name.startswith("integrated_")  # exclude this script's own aggregate outputs
+    )
     if not recon_files:
         print("FAIL: no *_component_reconciliation.csv files found", file=sys.stderr)
         sys.exit(1)
