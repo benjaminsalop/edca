@@ -1,0 +1,54 @@
+[
+  {
+    "observation_id": "MK07",
+    "case": "mka_D",
+    "structural_class": "CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",
+    "assembly_id": 25,
+    "floor_variant": "aci_cip_twoway_8p0in_1",
+    "raw_fields": {"floor_concrete_mass_kg": 12664739.997882118},
+    "normalization_divisor": 7000.0,
+    "normalized_validation_result": 1809.2485711260168,
+    "accepted_signed_error_pct": -9.665789,
+    "tolerance_fraction": 0.001,
+    "reason": "MKA Design D: corrected two-way floor concrete only. Primary beams are intentionally excluded because the reference boundary is beamless."
+  },
+  {
+    "observation_id": "W07",
+    "case": "warneford_6.6",
+    "structural_class": "CIP 2-Way Slab Floor, RC Primary Beams, RC Columns",
+    "assembly_id": 18,
+    "floor_variant": "ec_cip_twoway_250_1",
+    "raw_fields": {"primary_beam_concrete_mass_kg": 2622572.7272727233},
+    "normalization_divisor": 3000.0,
+    "normalized_validation_result": 874.1909090909078,
+    "accepted_signed_error_pct": 5.83425,
+    "tolerance_fraction": 0.001,
+    "reason": "Warneford two-way RC primary-beam concrete is a semantically matched, in-band component; rebar remains separately reported."
+  },
+  {
+    "observation_id": "W17",
+    "case": "warneford_6.6",
+    "structural_class": "Precast Hollowcore Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",
+    "assembly_id": 52,
+    "floor_variant": "lynx_hc_L100_10",
+    "raw_fields": {"floor_rebar_mass_kg": 350223.3711915},
+    "normalization_divisor": 3000.0,
+    "normalized_validation_result": 116.7411237305,
+    "accepted_signed_error_pct": -2.71573,
+    "tolerance_fraction": 0.001,
+    "reason": "Warneford hollowcore reinforcement is directly mapped, structurally matched, and in band."
+  },
+  {
+    "observation_id": "H11",
+    "case": "hawkins_steel",
+    "structural_class": "Composite Deck Floor, Steel Primary Beams, Steel Secondary Beams, Steel Columns",
+    "assembly_id": 28,
+    "floor_variant": "S350_normal_weight_2",
+    "raw_fields": {"primary_beam_steel_mass_kg": 195936.0, "secondary_beam_steel_mass_kg": 238640.0, "column_steel_mass_kg": 113944.32},
+    "normalization_divisor": 6000.0,
+    "normalized_validation_result": 91.42005333333333,
+    "accepted_signed_error_pct": 0.905136,
+    "tolerance_fraction": 0.001,
+    "reason": "Hawkins steel frame is a direct primary + secondary + column structural-steel reconciliation."
+  }
+]

@@ -32,15 +32,21 @@ from pathlib import Path
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ZEITZ_PT_SUMMARY = REPO_ROOT / "outputs/resync_20260721/targeted_aisc_fix/zeitz_pt/summary_assemblies_ranked_mass.csv"
+ZEITZ_PT_TARGETED_SUMMARY = REPO_ROOT / "outputs/resync_20260721/targeted_aisc_fix/zeitz_pt/summary_assemblies_ranked_mass.csv"
+# The final full-run raw package is the durable regression source.  Keep the
+# historical targeted location as the preferred source when a developer has
+# generated it locally, but never turn this safety test into a skip merely
+# because that ephemeral directory was not committed.
+ZEITZ_PT_FINAL_SUMMARY = REPO_ROOT / "outputs/final_validation/resync_reproduction/zeitz_pt/summary_assemblies_ranked_mass.csv"
 
 import pytest
 
 
 def _pt_row() -> pd.Series:
-    if not ZEITZ_PT_SUMMARY.exists():
-        pytest.skip(f"{ZEITZ_PT_SUMMARY} not found -- targeted post-fix run not available")
-    df = pd.read_csv(ZEITZ_PT_SUMMARY, low_memory=False)
+    path = ZEITZ_PT_TARGETED_SUMMARY if ZEITZ_PT_TARGETED_SUMMARY.exists() else ZEITZ_PT_FINAL_SUMMARY
+    if not path.exists():
+        pytest.fail(f"Zeitz PT regression source missing: {ZEITZ_PT_TARGETED_SUMMARY} or {ZEITZ_PT_FINAL_SUMMARY}")
+    df = pd.read_csv(path, low_memory=False)
     # Precast Double Tee / Hollowcore systems also carry a nonzero floor_pt_mass_kg
     # (prestressed strand in precast concrete -- a real but DIFFERENT PT application
     # from the reference's own cast-in-place PT flat slab). This must be

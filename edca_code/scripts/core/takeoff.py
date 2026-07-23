@@ -134,8 +134,36 @@ def bom_per_m2_from_system_row(system_row: pd.Series) -> Dict[str, float]:
     _volume_unit = str(system_row.get("volume_unit", "") or "").strip().lower()
     _vol_scale = 0.3048 if (_volume_unit == "ft3" or (_volume_unit == "" and _row_unit in ("imperial", "ft"))) else 1.0
 
-    # --- concrete volume (explicit)
+    # --- concrete volume (explicit or geometry-derived floor systems)
+    # Legacy rows retain their catalogued volume.  Geometry takes precedence
+    # only where all required waffle dimensions are explicitly supplied.
     conc_m3_per_m2 = _safe_float_bom(system_row.get("concrete_volume", 0.0)) * _vol_scale
+    floor_type = str(system_row.get("floor_type", "") or "").strip().lower()
+    # Composite-deck source sheets may distinguish topping above the deck from
+    # flute fill.  Keep the distinction in volume units and use their sum only
+    # when *both* fields are supplied; a partially populated row remains a
+    # catalog-total row instead of silently dropping material.
+    composite_fields = ("concrete_above_deck_volume", "concrete_in_deck_flutes_volume")
+    if floor_type == "composite_deck" and all(c in system_row.index and not pd.isna(system_row.get(c)) for c in composite_fields):
+        from .composite_geometry import concrete_breakdown
+        composite = concrete_breakdown(
+            above_deck_m3_per_m2=_safe_float_bom(system_row.get(composite_fields[0])) * _vol_scale,
+            deck_flutes_m3_per_m2=_safe_float_bom(system_row.get(composite_fields[1])) * _vol_scale,
+        )
+        conc_m3_per_m2 = composite.total_m3_per_m2
+    waffle_fields = ("top_slab_depth", "rib_width", "rib_spacing_x", "rib_spacing_y")
+    if floor_type == "waffle_slab" and all(_safe_float_bom(system_row.get(c), 0.0) > 0 for c in waffle_fields):
+        from .waffle_geometry import WaffleGeometry, volume_per_area
+        top = _depth_m("top_slab_depth")
+        total_depth = _depth_m("overall_depth") or _depth_m("slab_depth")
+        conc_m3_per_m2 = volume_per_area(WaffleGeometry(
+            top_thickness_m=top,
+            rib_depth_below_top_m=max(0.0, total_depth - top),
+            rib_width_m=_depth_m("rib_width"),
+            rib_spacing_x_m=_depth_m("rib_spacing_x"),
+            rib_spacing_y_m=_depth_m("rib_spacing_y"),
+            solid_zone_fraction=_safe_float_bom(system_row.get("solid_zone_fraction"), 0.0),
+        ))
     mat_conc = _clean_mat_id(system_row.get("material_concrete_id"), default="concrete")
     if conc_m3_per_m2 > 0.0 and mat_conc:
         bom[f"concrete:{mat_conc}"] = conc_m3_per_m2
