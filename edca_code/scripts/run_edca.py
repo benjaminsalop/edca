@@ -1225,6 +1225,13 @@ def _add_pt_slab_primary_beam_options(d: pd.DataFrame, cfg: Dict[str, Any]) -> p
             raw = pd.to_numeric(derived[col], errors="coerce")
             derived[col] = raw.where(~valid_depth, raw * depth_ratio)
 
+    # A shallow PT slab on integral bands is not a nominal two-way RC frame.
+    # This explicit topology prevents the assembly takeoff adding an
+    # orthogonal primary-beam set that the load path does not contain.
+    derived_depth_in = pd.to_numeric(derived.get("slab_depth"), errors="coerce")
+    derived["framing_topology"] = "two_way_primary_frame"
+    derived.loc[derived_depth_in.between(7.0, 9.0, inclusive="both"), "framing_topology"] = "one_way_primary_band"
+
     source_note = "Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row."
     if "source" in derived.columns:
         derived["source"] = derived["source"].fillna("").astype(str).str.strip()
@@ -1234,6 +1241,38 @@ def _add_pt_slab_primary_beam_options(d: pd.DataFrame, cfg: Dict[str, Any]) -> p
         derived["notes"] = notes.where(notes.eq(""), notes + " ") + source_note + " Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
 
     return pd.concat([d, derived], ignore_index=True, sort=False)
+
+
+def _add_short_span_rc_band_beam_options(d: pd.DataFrame) -> pd.DataFrame:
+    """Derive a code-checked short-span RC band-beam catalog option.
+
+    The 14x18in gross band is integral with an 8in PT slab, so its concrete
+    quantity is the net 10in drop only.  This prevents the slab concrete from
+    being counted again in the beam component.  Existing RC strength, shear,
+    and serviceability checks remain authoritative for each project load.
+    """
+    required = {"system_variant", "system_family", "beam_width", "beam_depth", "concrete_volume"}
+    if not required.issubset(d.columns):
+        return d
+    family = d["system_family"].fillna("").astype(str)
+    material = d.get("material_family", pd.Series("", index=d.index)).fillna("").astype(str).str.lower()
+    seed = d[family.eq("aci_primary_beam_14x30") & material.eq("concrete")].head(1)
+    if seed.empty or d["system_variant"].astype(str).eq("aci_short_span_band_14x18_8in_slab").any():
+        return d
+    short = seed.copy()
+    short["system_variant"] = "aci_short_span_band_14x18_8in_slab"
+    short["system_family"] = "aci_short_span_band_14x18"
+    short["beam_width"] = 14.0 / 12.0
+    short["beam_depth"] = 18.0 / 12.0
+    short["concrete_volume"] = (14.0 / 12.0) * (10.0 / 12.0)
+    short["max_span"] = 18.0
+    short["intended_span_min_m"] = 8.0 * _FT_TO_M
+    short["intended_span_max_m"] = 18.0 * _FT_TO_M
+    short["framing_topology"] = "one_way_primary_band"
+    short["source"] = "Derived from ACI primary-beam catalog; EC2 section check"
+    short["notes"] = ("Short-span integral RC band: 14x18in gross with 8in slab; "
+                      "reported concrete is net 10in drop. Intended 8-18ft spans.")
+    return pd.concat([d, short], ignore_index=True, sort=False)
 
 
 def _load_component_catalog(
@@ -1332,6 +1371,8 @@ def _load_component_catalog(
 
     if component == "floor":
         d = _add_pt_slab_primary_beam_options(d, cfg)
+    elif component == "beam":
+        d = _add_short_span_rc_band_beam_options(d)
 
     if unit_filter and "unit" in d.columns:
         def _unit_family(value: Any) -> str:

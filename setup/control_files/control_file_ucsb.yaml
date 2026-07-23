@@ -103,9 +103,9 @@ FACTORED_LOADS: false   # true = export ULS/LRFD loads downstream; false = expor
 # The program can be defined in any of the following ways:
 PROGRAM:                                                  # (optional) — dict mapping floor ranges to occupancy types. Floors not specified default to "office".
 - floors: [0, 1]   # interpreted as floor 0 inclusive
-  occupancy: residential
+  occupancy: Assembly_ASCE                                # 100 psf; UCSB validation loading, not the project-info label.
 
-PROGRAM_DEFAULT: residential
+PROGRAM_DEFAULT: Assembly_ASCE                             # Must agree with every validation floor; never rely on an implicit default.
 
 #╓─────────────╖
 #║  REPORTING  ║

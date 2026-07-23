@@ -820,6 +820,26 @@ def _filter_beams_sw(
     if span <= 0 or trib <= 0:
         return df  # geometry unknown — pass through
 
+    # An explicit intended span is an eligibility boundary, not a carbon
+    # preference. A long-span transfer family is not interchangeable with
+    # ordinary short-span floor framing. Legacy transfer-labelled rows use a
+    # conservative 75%-of-rated-span lower bound until source ranges exist.
+    intended_min = (
+        pd.to_numeric(df["intended_span_min_m"], errors="coerce").fillna(0.0)
+        if "intended_span_min_m" in df.columns else pd.Series(0.0, index=df.index)
+    )
+    family_text = _series_str(df, "system_family", "") + " " + _series_str(df, "system_variant", "")
+    max_span = (
+        pd.to_numeric(df["max_span"], errors="coerce").fillna(0.0)
+        if "max_span" in df.columns else pd.Series(0.0, index=df.index)
+    )
+    inferred_transfer_min = max_span * 0.75
+    is_transfer = family_text.str.lower().str.contains("transfer", regex=False)
+    intended_min = intended_min.where(intended_min.gt(0.0), inferred_transfer_min.where(is_transfer, 0.0))
+    df = df[(intended_min.le(0.0)) | (span + 1e-9 >= intended_min)].copy()
+    if df.empty:
+        return df
+
     material = (
         df["material_family"].fillna("").astype(str).str.strip().str.lower()
         if "material_family" in df.columns
@@ -1477,7 +1497,11 @@ def build_assembly_rankings(
                 # Beam-and-column frames need primary-sized beams on the
                 # orthogonal column grid as well. Secondary beams remain infill
                 # members between those primary lines.
-                _is_two_way_frame = str(beam_mat or "").strip().lower() in {"steel", "concrete"}
+                _topology = str(best_floor.get("framing_topology", "") or "").strip().lower()
+                _is_two_way_frame = (
+                    str(beam_mat or "").strip().lower() in {"steel", "concrete"}
+                    and _topology != "one_way_primary_band"
+                )
                 if best_sec_beam is not None:
                     if _is_two_way_frame:
                         # Orthogonal column-line beams (y-direction) are primary-sized;
