@@ -112,6 +112,44 @@ def test_short_span_pt_beam_slab_family_is_check_pt_slab_derived_and_scales_with
     assert row_7in.intended_span_max_m == pytest.approx(14 * 0.3048)
 
 
+def test_short_span_pt_beam_mild_reinforcement_covers_both_orthogonal_directions():
+    """Regression guard for a real defect found via a UCSB hand-calc: ACI
+    318-19 24.4.3.2 shrinkage-and-temperature reinforcement is required in
+    BOTH orthogonal directions regardless of one-way vs two-way spanning
+    (unlike the tendons, which only run in the one spanning direction for
+    this one-way primary-band topology). The mild-reinforcement quantity
+    must therefore be computed as an absolute two-direction value, not a
+    ratio-scaled single-direction one -- ratio-scaling silently keeps it at
+    one direction's worth forever. This pins the exact relationship to
+    check_pt_slab's own per-direction output so a future regression back to
+    single-direction ratio-scaling is caught."""
+    from edca_code.scripts.code_checks.pt_slab import check_pt_slab
+    seed = pd.DataFrame([{
+        "system_variant": "pt_flat_10in_aci_1_primary_beams",
+        "system_family": "pt_flat_10in_aci_primary_beams",
+        "beam_requirements": "primary", "slab_depth": 8.0, "overall_depth": 8.0,
+        "unit": "imperial", "max_span": 20.8,
+        "concrete_volume": 0.6666667, "rebar_volume": 0.0004145, "pt_volume": 0.00087504,
+        "swt": 101.85,
+    }])
+    derived = _add_short_span_pt_beam_slab_options(seed)
+    row_7in = derived[derived["system_variant"] == "aci_short_span_pt_beam_7in_1"].iloc[0]
+
+    FT_TO_M = 0.3048
+    h_m = 7.0 / 12.0 * FT_TO_M
+    L_m = 14.0 * FT_TO_M
+    w_self = h_m * 23.6
+    sdl = 20.0 * 0.0478803
+    r = check_pt_slab(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=sdl,
+                       code_family="ACI", log_messages=False)
+    expected_rebar_volume = (2.0 * r["As_bonded_min_mm2"] * 1e-6) / FT_TO_M
+    assert row_7in.rebar_volume == pytest.approx(expected_rebar_volume, rel=1e-6)
+    # And, concretely, this must be roughly double a single-direction value
+    # -- not the same order of magnitude as one direction alone.
+    single_direction = (r["As_bonded_min_mm2"] * 1e-6) / FT_TO_M
+    assert row_7in.rebar_volume == pytest.approx(2.0 * single_direction, rel=1e-6)
+
+
 def test_short_span_pt_beam_slab_declares_a_load_rating_that_matches_its_own_design_load():
     """Regression guard for a real defect found while proving this fix end to
     end: `_load_component_catalog`'s pass_total_load gate compares each

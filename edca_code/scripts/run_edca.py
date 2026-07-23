@@ -1348,10 +1348,25 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
                 row["swt"] = swt_seed * depth_ratio
         pt_seed = pd.to_numeric(seed.iloc[0].get("pt_volume"), errors="coerce")
         if pd.notna(pt_seed) and ref_Ap > 0:
+            # Tendons only run in the one spanning direction for this
+            # one-way primary-band topology (framing_topology below) --
+            # ratio-scaling against a same-convention reference is correct
+            # here, unlike the mild-reinforcement term below.
             row["pt_volume"] = pt_seed * (Ap / ref_Ap)
-        rebar_seed = pd.to_numeric(seed.iloc[0].get("rebar_volume"), errors="coerce")
-        if pd.notna(rebar_seed) and ref_As > 0:
-            row["rebar_volume"] = rebar_seed * (As_bonded / ref_As)
+        if "rebar_volume" in row.columns:
+            # ACI 318-19 24.4.3.2 shrinkage-and-temperature reinforcement is
+            # required in BOTH orthogonal directions regardless of whether
+            # the slab spans one-way or two-way (it is not a spanning-
+            # direction reinforcement, unlike the tendons above) -- ratio-
+            # scaling a single-direction As against a single-direction
+            # reference silently keeps this at one direction's worth
+            # forever, understating total mild reinforcement by very
+            # nearly 2x. Compute the absolute two-direction quantity
+            # directly instead of ratio-scaling the inherited seed value.
+            # Catalog convention (matching concrete_volume's h_in/12 line
+            # above): raw imperial value = true SI m3/m2 / _FT_TO_M.
+            As_bonded_m3_per_m2_per_direction = As_bonded * 1e-6
+            row["rebar_volume"] = (2.0 * As_bonded_m3_per_m2_per_direction) / _FT_TO_M
         row["intended_span_min_m"] = span_min_ft * _FT_TO_M
         row["intended_span_max_m"] = span_max_ft * _FT_TO_M
         row["framing_topology"] = "one_way_primary_band"
