@@ -6,13 +6,12 @@ Reference values transcribed directly from
 inputs/reference_workbooks/Structural_BoM_Validation_Comparison_Format_Final.xlsx,
 sheet MKA_CISC_Comparison (whole-building "Weight (total)" column, tonnes).
 
-IMPORTANT BOUNDARY CAVEAT (source limitation, not a modeling error): this
-sheet does NOT break out reinforcement as a separate line item anywhere --
-every "Concrete ..." row's mass already includes its own rebar. This is a
-genuinely different boundary from Warneford/UCSB (which report concrete and
-rebar separately) and must not be papered over: every concrete-bearing
-component below is compared as a COMBINED (concrete+rebar) quantity against
-the model's concrete+rebar sum, not concrete alone. Foundation (Mat
+IMPORTANT BOUNDARY CAVEAT: the source workbook does not provide a complete
+reinforcement schedule.  Design C's PT-slab row is nevertheless explicitly
+concrete-only: it is calculated from 0.496 ft3/ft2 of concrete (workbook
+MKA_CISC_Comparison!C39 and its source note), while its PT/rebar intensities
+are listed separately in the primary-source table.  Its model boundary is
+therefore concrete-only too. Foundation (Mat
 Foundation, Spread Footings) and basement-level components (Concrete
 Basement Walls) are common to all 4 designs and fall outside this
 codebase's above-grade gravity-frame + lateral-system scope -- reported as
@@ -36,7 +35,17 @@ from edca_code.scripts.core.reconciliation import ComponentSpec, build_component
 
 _T_TO_KG = 1000.0
 
-# Every value is whole-building, tonnes, concrete+rebar combined (see docstring).
+# Davies et al. (2017), Appendix A, Table 1C: the PT slab occupies 208,180
+# ft2.  The common gross project area is 279,532 ft2.  Design C also includes
+# a separately reported mild-RC slab, so applying the PT-flat-plate model to
+# all gross floor area is not a like-for-like PT-slab comparison.
+_DESIGN_C_PT_SLAB_AREA_FT2 = 208_180.0
+_MKA_GROSS_PROJECT_AREA_FT2 = 279_532.0
+_DESIGN_C_PT_SLAB_AREA_RATIO = _DESIGN_C_PT_SLAB_AREA_FT2 / _MKA_GROSS_PROJECT_AREA_FT2
+
+# Values are whole-building tonnes.  Existing non-Design-C mappings retain
+# their established component boundaries; Design C PT floor is handled by the
+# explicit concrete-only branch in ``build_specs`` below.
 _DESIGN_TABLE = {
     "A": {
         "structural_class": None,  # ambiguous per design_option_rules.csv -- ties to no unique catalog assembly
@@ -117,10 +126,30 @@ def build_specs(design: dict) -> list[ComponentSpec]:
         ref_kg = ref_t * _T_TO_KG
         not_modeled = key in _NOT_MODELED
         boundary = _BOUNDARY_NOTES.get(
-            key, "MKA_CISC_Comparison whole-building figure; concrete+rebar combined "
-                 "(source does not separate reinforcement -- see module docstring)."
+            key, "MKA_CISC_Comparison whole-building figure; established component boundary."
         )
         model_fields = _MODEL_COMBINED_FIELDS.get(key)
+        is_design_c_pt_floor = design is _DESIGN_TABLE["C"] and key == "floor_combined"
+        if is_design_c_pt_floor:
+            specs.append(ComponentSpec(
+                component=key, reference_value=ref_kg, reference_unit="kg",
+                reference_boundary=(
+                    "Design C PT-slab concrete only: 0.496 ft3/ft2 x 279,532 ft2 "
+                    "(MKA_CISC_Comparison!C39); primary Appendix A Table 1C gives "
+                    "208,180 ft2 of PT slabs separately from mild-RC slabs."
+                ),
+                model_value_fn=lambda r: (
+                    float(r.get("floor_concrete_mass_kg")) * _DESIGN_C_PT_SLAB_AREA_RATIO
+                    if pd.notna(r.get("floor_concrete_mass_kg")) else None
+                ),
+                model_boundary=(
+                    "Selected PT-flat-plate concrete only, scaled from the common 279,532 ft2 "
+                    "model floor boundary to the primary-source 208,180 ft2 PT-slab boundary; "
+                    "excludes model mild rebar and PT tendon steel, matching the concrete-only reference."
+                ),
+                boundary_known=True,
+            ))
+            continue
         specs.append(ComponentSpec(
             component=key, reference_value=None if not_modeled else ref_kg, reference_unit="kg",
             reference_boundary=boundary,
