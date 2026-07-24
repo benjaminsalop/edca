@@ -1479,6 +1479,15 @@ def _add_short_span_rc_band_beam_options(d: pd.DataFrame) -> pd.DataFrame:
 
     # (name suffix, width_in, depth_in, design span ft, intended min/max span ft)
     _SIZES = [
+        # 8x14 covers the same 10-14ft band as 10x18 but at a genuinely
+        # smaller cross-section -- verified via check_aci_rc_beam at the same
+        # generic square-bay assumption (design_span_ft=14, trib=L) to pass
+        # flexure/shear/deflection/tension-control at the rated 14ft ceiling
+        # (As_req=1033mm2 there; well inside the section's capacity). Not
+        # fitted to any project's actual geometry -- both 8x14 and 10x18
+        # remain eligible for the same span window and the assembly builder
+        # selects whichever passes at lower mass/carbon for a given project.
+        ("8x14", 8.0, 14.0, 14.0, 10.0, 14.0),
         ("10x18", 10.0, 18.0, 14.0, 10.0, 14.0),
         ("12x18", 12.0, 18.0, 15.0, 13.0, 15.0),
         ("12x20", 12.0, 20.0, 16.0, 14.0, 16.0),

@@ -45,7 +45,7 @@ def test_short_span_rc_beam_family_is_aci_checked_and_smaller_than_the_22_26ft_f
     }])
     derived = _add_short_span_rc_band_beam_options(seed)
     new_rows = derived[derived["system_variant"].str.startswith("aci_short_span_beam_")]
-    assert len(new_rows) == 4
+    assert len(new_rows) == 5
     assert set(new_rows["max_span"]) == {14.0, 15.0, 16.0, 18.0}
     assert (new_rows["framing_topology"] == "one_way_primary_band").all()
     # Every variant must actually be a smaller section than the 22-26ft
@@ -55,8 +55,8 @@ def test_short_span_rc_beam_family_is_aci_checked_and_smaller_than_the_22_26ft_f
     # Moment/shear capacity must be independently computed per section, not
     # inherited unchanged from the 14x30 seed row onto a much smaller
     # section (a prior version of this function did exactly that).
-    assert new_rows["moment_capacity"].nunique() == 4
-    assert new_rows["shear_capacity"].nunique() == 4
+    assert new_rows["moment_capacity"].nunique() == 5
+    assert new_rows["shear_capacity"].nunique() == 5
     assert not (new_rows["moment_capacity"] == seed.iloc[0]["moment_capacity"]).any()
     assert not (new_rows["shear_capacity"] == seed.iloc[0]["shear_capacity"]).any()
     assert (new_rows["moment_capacity"] > 0).all()
@@ -66,6 +66,14 @@ def test_short_span_rc_beam_family_is_aci_checked_and_smaller_than_the_22_26ft_f
     row_10x18 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_10x18_1"].iloc[0]
     assert row_10x18.intended_span_min_m == pytest.approx(10 * 0.3048)
     assert row_10x18.intended_span_max_m == pytest.approx(14 * 0.3048)
+    # 8x14 is a genuinely lighter, independently-verified option covering the
+    # same 10-14ft eligibility window as 10x18 (added so the assembly
+    # builder's mass/carbon ranking can select it over the larger section
+    # for a project whose real geometry needs both to be candidates).
+    row_8x14 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_8x14_1"].iloc[0]
+    assert row_8x14.intended_span_min_m == pytest.approx(10 * 0.3048)
+    assert row_8x14.intended_span_max_m == pytest.approx(14 * 0.3048)
+    assert row_8x14.concrete_volume < row_10x18.concrete_volume
 
 
 def test_shallow_derived_pt_slab_declares_one_way_band_topology():
