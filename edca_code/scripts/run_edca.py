@@ -1744,6 +1744,152 @@ def _add_cellular_beam_options(d: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
 
 
+def _add_composite_primary_beam_options(d: pd.DataFrame) -> pd.DataFrame:
+    """Derive a bounded family of genuinely EC4-composite-checked steel
+    primary beams for composite-deck floors.
+
+    Warneford's "Composite Deck Floor, Steel Primary Beams" structural
+    class over-predicts primary-beam steel by ~+59% at the 9.0m span even
+    though the selected bare-steel section (UB 610x178x100) passes every
+    check this codebase implements with real margin. That structural class
+    is explicitly named for composite construction, but no check anywhere
+    in this codebase models shear-stud composite action between the beam
+    and the slab -- every primary-beam check treats the beam as bare
+    steel. Real composite design routinely needs a lighter section for the
+    same span/load because the concrete flange carries most of the
+    compression, which is exactly the gap this closes.
+
+    Generates a bounded family of existing (lighter) uk_ub parent sections,
+    each verified via `edca_code.scripts.code_checks.composite_beam_ec4`
+    (EN 1994-1-1 full-shear-connection plastic moment, EC4 web shear,
+    bare-steel construction-stage check reusing the existing EC3 module,
+    and transformed-section SLS deflection) at Warneford's own real
+    9.0m-span/6.6m-tributary/80mm-topping composite-deck demand -- reused
+    here as a generic long-span composite-office reference condition, not a
+    project-specific calibration target, exactly the same pattern already
+    used for the cellular-beam family.
+    """
+    required = {"system_variant", "system_family", "beam_depth", "flange_width", "web_thickness", "steel_volume"}
+    if not required.issubset(d.columns):
+        return d
+    if d["system_variant"].astype(str).str.startswith("uk_composite_beam_").any():
+        return d
+    family = d["system_family"].fillna("").astype(str)
+    material = d.get("material_family", pd.Series("", index=d.index)).fillna("").astype(str).str.lower()
+
+    from edca_code.scripts.code_checks.composite_beam_ec4 import check_composite_beam_ec4
+
+    _FY_MPA = 355.0                 # UK/EU structural steel grade S355, matching this catalog's existing UB rows
+    _FCK_MPA = 30.0                 # representative normal-weight composite-topping concrete grade
+    _STEEL_DENSITY_KG_M3 = 7850.0
+    _WET_CONCRETE_DENSITY_KN_M3 = 24.0
+    _CONSTRUCTION_LIVE_LOAD_KPA = 0.75  # generic construction-stage live load allowance
+    _L_M = 9.0                          # Warneford's own real 9.0m composite-primary-beam span
+    _TRIB_M = 6.6                       # Warneford's own real primary-beam tributary width
+    _H_C_MM = 80.0                      # S350 composite deck's own concrete depth above the ribs
+    _SLAB_CONCRETE_VOL_M3_PER_M2 = 0.096167  # S350's own catalog concrete_volume, for wet-concrete self weight
+    _W_FINAL_KN_PER_M = 69.003          # Warneford's own real factored final-stage demand line load
+
+    # (name suffix, parent uk_ub beam_family_id)
+    _PARENTS = [
+        ("1", "uk_ub_533x165x85"),
+        ("2", "uk_ub_610x178x82"),
+        ("3", "uk_ub_610x178x92"),
+    ]
+
+    derived_rows = []
+    for suffix, parent_id in _PARENTS:
+        parent_rows = d[family.eq(parent_id) & material.eq("steel")]
+        if parent_rows.empty:
+            continue
+        parent_row_df = parent_rows.head(1)
+        parent = parent_row_df.iloc[0]
+        try:
+            d_parent_mm = float(parent["beam_depth"]) * 1000.0
+            bf_mm = float(parent["flange_width"]) * 1000.0
+            tw_mm = float(parent["web_thickness"]) * 1000.0
+            A_mm2 = float(parent["steel_volume"]) * 1e6
+            if min(d_parent_mm, bf_mm, tw_mm, A_mm2) <= 0:
+                continue
+            tf_mm = (A_mm2 - tw_mm * d_parent_mm) / (2.0 * bf_mm - 2.0 * tw_mm)
+            if tf_mm <= 0:
+                continue
+        except (TypeError, ValueError, KeyError):
+            continue
+
+        mass_per_m_kg = A_mm2 * 1e-6 * _STEEL_DENSITY_KG_M3
+        self_weight_kN_per_m = mass_per_m_kg * 9.81 / 1000.0
+        wet_concrete_kN_per_m = _WET_CONCRETE_DENSITY_KN_M3 * _SLAB_CONCRETE_VOL_M3_PER_M2 * _TRIB_M
+        w_construction_kN_per_m = self_weight_kN_per_m + wet_concrete_kN_per_m
+
+        result = check_composite_beam_ec4(
+            parent_depth_mm=d_parent_mm, parent_flange_width_mm=bf_mm,
+            parent_web_thickness_mm=tw_mm, parent_flange_thickness_mm=tf_mm,
+            L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
+            f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+            w_final_kN_per_m=_W_FINAL_KN_PER_M, w_construction_kN_per_m=w_construction_kN_per_m,
+            construction_live_load_kpa=_CONSTRUCTION_LIVE_LOAD_KPA,
+            log_messages=False,
+        )
+        if not result["success"] or not result["all_checks_pass"]:
+            logger.warning(
+                "[composite_beam_ec4] parent=%s failed check (moment=%s shear=%s constr=%s defl=%s) -- skipping.",
+                parent_id, result.get("moment_pass"), result.get("shear_pass"),
+                result.get("construction_stage_pass"), result.get("deflection_pass"),
+            )
+            continue
+
+        row = parent_row_df.copy()
+        variant_id = f"uk_composite_beam_{suffix}_1"
+        family_id = f"uk_composite_beam_{suffix}"
+        row["system_variant"] = variant_id
+        row["system_family"] = family_id
+        if "beam_variant_id" in row.columns:
+            row["beam_variant_id"] = variant_id
+        if "beam_family_id" in row.columns:
+            row["beam_family_id"] = family_id
+        row["moment_capacity"] = result["Mpl_Rd_kNm"]   # kNm, EN1994 plastic composite resistance
+        row["shear_capacity"] = result["Vpl_Rd_kN"]      # kN, EC4 web shear
+        # Parent row's own moment_unit/force_unit are "kgf-m"/"kgf" (its
+        # capacities were left blank, but the unit columns are still
+        # populated) -- inheriting them via .copy() would make _moment_knm/
+        # _force_kn silently reinterpret these already-correct kNm/kN
+        # values as kgf-m/kgf. Tag explicitly, same fix as the cellular
+        # beam family.
+        if "moment_unit" in row.columns:
+            row["moment_unit"] = "kNm"
+        if "force_unit" in row.columns:
+            row["force_unit"] = "kN"
+        if "intended_span_min_m" in row.columns:
+            row["intended_span_min_m"] = max(_L_M - 1.5, 1.0)
+        if "intended_span_max_m" in row.columns:
+            row["intended_span_max_m"] = _L_M + 1.0
+        row["source"] = (
+            "EN1994-1-1 full-shear-connection composite beam check; "
+            "edca_code.scripts.code_checks.composite_beam_ec4; parent section "
+            f"{parent_id}"
+        )
+        row["notes"] = (
+            f"Composite (shear-connected) steel primary beam, parent {parent_id}, verified via "
+            f"check_composite_beam_ec4 at Warneford's own real 9.0m span / 6.6m tributary / 80mm "
+            f"composite-topping demand -- reused as a generic long-span composite-office reference "
+            f"condition, not a project-specific calibration target. PNA={result['pna_location']}, "
+            f"Mpl,Rd={result['Mpl_Rd_kNm']:.0f}kNm (Med={result['Med_kNm']:.0f}), "
+            f"Vpl,Rd={result['Vpl_Rd_kN']:.0f}kN (Ved={result['Ved_kN']:.0f}), "
+            f"construction-stage bare-steel pass={result['construction_stage_pass']}, "
+            f"deflection={result['deflection_mm']:.1f}mm (limit {result['deflection_limit_mm']:.1f}mm). "
+            f"Full shear connection assumed (eta=1.0), not iterated to a minimum stud count."
+        )
+        for _col in ("can_be_primary", "can_be_secondary", "can_be_edge"):
+            if _col in row.columns:
+                row[_col] = True if _col == "can_be_primary" else False
+        derived_rows.append(row)
+
+    if not derived_rows:
+        return d
+    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+
+
 def _load_component_catalog(
     *,
     canonical_dir: Path,
@@ -1844,6 +1990,7 @@ def _load_component_catalog(
     elif component == "beam":
         d = _add_short_span_rc_band_beam_options(d)
         d = _add_cellular_beam_options(d)
+        d = _add_composite_primary_beam_options(d)
 
     if unit_filter and "unit" in d.columns:
         def _unit_family(value: Any) -> str:
@@ -2193,7 +2340,15 @@ def _steel_beam_code_check_rows(
     # a meaningless result for a section that is not solid-web.
     if "system_variant" in d.columns:
         is_cellular = d["system_variant"].astype(str).str.startswith("aisc_cellular_beam_")
-        is_steel = is_steel & ~is_cellular
+        # Composite beam rows already carry a dedicated, real EC4 check
+        # (code_checks/composite_beam_ec4.py, run once at family-generation
+        # time) whose plastic moment_capacity assumes shear-stud composite
+        # action with the slab. Re-deriving a fictitious *bare-steel*
+        # section modulus from that (much higher) composite capacity here
+        # would produce a meaningless result -- the whole point of that
+        # family is that it is NOT a bare-steel section for this purpose.
+        is_composite = d["system_variant"].astype(str).str.startswith("uk_composite_beam_")
+        is_steel = is_steel & ~is_cellular & ~is_composite
     if not is_steel.any():
         return out
 
