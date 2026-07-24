@@ -28,7 +28,7 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import edca_code.scripts.code_checks.rc_beam as rc_beam_mod
+import edca_code.scripts.code_checks.ec2_two_way_slab as two_way_mod
 from edca_code.scripts.run_edca import _evaluate_component_carbon
 
 # Self-contained materials table -- no file I/O, no dependency on the repo's
@@ -72,18 +72,17 @@ def _two_way_slab_row(slab_depth: float) -> dict:
 
 def _evaluate_and_capture_h_m(slab_depth: float, *, span_x_m=6.6, span_y_m=6.6,
                                governing_bay_span_m=6.6):
-    """Run _evaluate_component_carbon through the real two-way-slab rebar
-    override path, spying on every h_m value it passes to check_rc_beam."""
+    """Run the real two-way-slab override and observe its physical depth."""
     captured: list[float] = []
-    real_check_rc_beam = rc_beam_mod.check_rc_beam
+    real_check = two_way_mod.check_ec2_two_way_slab
 
     def _spy(*args, **kwargs):
         if "h_m" in kwargs:
             captured.append(kwargs["h_m"])
-        return real_check_rc_beam(*args, **kwargs)
+        return real_check(*args, **kwargs)
 
     df = pd.DataFrame([_two_way_slab_row(slab_depth)])
-    with patch.object(rc_beam_mod, "check_rc_beam", side_effect=_spy):
+    with patch.object(two_way_mod, "check_ec2_two_way_slab", side_effect=_spy):
         evaluated, _ = _evaluate_component_carbon(
             df, _MATERIALS_DF, span_x_m=span_x_m, span_y_m=span_y_m, storey_height_m=3.1,
             required_loads=_REQUIRED_LOADS, trib_width_m=span_y_m, storey_count=3,
@@ -93,11 +92,10 @@ def _evaluate_and_capture_h_m(slab_depth: float, *, span_x_m=6.6, span_y_m=6.6,
 
 
 def test_two_way_slab_rebar_check_receives_depth_in_metres_not_millimetres():
-    """Exercises _evaluate_component_carbon through the actual RC
-    two-way-slab rebar code-check path with the real catalog's raw
-    slab_depth=275 (millimetres). Directly observes the h_m argument passed
-    into check_rc_beam -- the exact value the defect corrupted -- rather
-    than inferring it from a downstream ratio.
+    """Exercises the actual EC2 two-way-slab rebar override with the real
+    catalog's raw slab_depth=275 (millimetres). Directly observes the h_m
+    argument passed to the retained panel checker rather than inferring it
+    from a downstream ratio.
 
     On the pre-fix parent (4089c8e) this asserts h_m == 0.275 and FAILS,
     because the unpatched code actually passes h_m == 275.0 (the raw,
@@ -105,10 +103,10 @@ def test_two_way_slab_rebar_check_receives_depth_in_metres_not_millimetres():
     On 096074f this passes: h_m == 0.275 for both design-strip directions.
     """
     captured, _ = _evaluate_and_capture_h_m(275.0)
-    assert captured, "check_rc_beam was never called -- eligibility filter or fixture drifted"
+    assert captured, "EC2 panel checker was never called -- eligibility filter or fixture drifted"
     for h_m in captured:
         assert h_m == pytest.approx(0.275), (
-            f"check_rc_beam received h_m={h_m}, expected 0.275 m for a 275mm slab "
+            f"EC2 panel checker received h_m={h_m}, expected 0.275 m for a 275mm slab "
             "(pre-fix defect passes the raw millimetre value, 275.0, unconverted)"
         )
 
