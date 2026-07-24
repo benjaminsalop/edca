@@ -1161,32 +1161,33 @@ def _read_component_table(canonical_dir: Path, name: str) -> Optional[pd.DataFra
 
 
 def _add_pt_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of genuinely punching-shear-verified,
-    thinner PT flat-plate (column-supported, two-way, beamless) options.
+    """Derive a bounded family of GEOMETRY-ONLY, thinner PT flat-plate
+    (column-supported, two-way, beamless) thickness options -- 9/10/11/12in
+    rows carrying no fixed span, load, or column assumption.
 
     MKA's "C" option source describes an ~8in PT flat plate; the only PT
-    flat-plate family this catalog has is pt_flat_12in_aci (and its
-    primary-beam clone) -- there is no 8/9/10/11in option at all, so a
-    project needing one of those is forced onto the 12in family regardless
-    of whether a thinner section would genuinely work, which is the direct
-    cause of MKA C's own +101.61% disclosed residual. Generates each size
-    from `check_pt_flat_plate_with_punching_reinforcement`
-    (edca_code.scripts.code_checks.pt_slab): T.Y. Lin load-balancing +
-    unbalanced-moment flexure (both already validated for UCSB/Warneford
-    this session) + a PT-appropriate L/45 span/depth screen (PTI/ACI 423 --
-    Table 8.3.1.1 does not apply to a load-balanced PT slab) + headed-stud
-    punching shear reinforcement (ACI 318-19 22.6.6) wherever the
-    bare-concrete envelope alone is insufficient, at MKA's own real
-    Office_ASCE demand (sdl=35psf, ll=50psf) and 18in gravity column --
-    reused as a generic representative office/column reference, not a
-    project-specific calibration target, exactly the same pattern already
-    used for every other derived family this session.
+    flat-plate family this catalog previously had was pt_flat_12in_aci
+    (and its primary-beam clone) -- there was no 8/9/10/11in option at all,
+    forcing every project onto the 12in family regardless of whether a
+    thinner section would genuinely work with punching-shear reinforcement.
 
-    8in is deliberately NOT generated: verified via check_pt_flat_plate_
-    with_punching_reinforcement that it fails punching even at the maximum
-    permitted stud-reinforced capacity (vn > vn_max, ACI 22.6.6.4(b)) --
-    a genuinely infeasible thickness at this span/load, not merely
-    unmodeled, so it is correctly excluded rather than force-generated.
+    An earlier version of this function baked one fixed evaluation (MKA's
+    own real 9.0m span, 18in column, Office_ASCE load) into each row's
+    stored capacity at catalog-generation time -- structurally valid for
+    MKA, but not a generic capability, since any OTHER project selecting
+    these rows would silently inherit MKA's own demand rather than its
+    own. Real verification (flexure, span/depth, punching-shear-with-
+    reinforcement, and the resulting reinforcement/tendon/stud takeoff) is
+    now deferred to `_flat_plate_punching_code_check_rows`, called once per
+    project inside `_component_pass_flags` using THAT project's own real
+    span, bay dimensions, loads, and a column size derived from that
+    project's own tributary load -- the same "recompute for the real
+    project" architecture already used by `_steel_beam_code_check_rows`,
+    `_rc_slab_code_check_rows`, and `_ec2_two_way_slab_code_check_rows`
+    elsewhere in this file. No thickness is excluded here (unlike the
+    prior version's 8in exclusion, which was itself a fixed-demand
+    judgement); a thickness that turns out infeasible for a given project's
+    real span/load/column simply fails that project's own real check.
     """
     required = {"system_variant", "system_family", "overall_depth", "concrete_volume", "unit_system"}
     if not required.issubset(d.columns):
@@ -1199,56 +1200,13 @@ def _add_pt_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFr
         return d
     seed = seed_rows.head(1)
 
-    from edca_code.scripts.code_checks.pt_slab import check_pt_flat_plate_with_punching_reinforcement
-
-    _PSF_TO_KPA = 0.0478803
-    _SDL_PSF = 20.0 + 15.0     # ASCE 7-22 Office (Office_ASCE): base SDL + partition allowance
-    _LL_PSF = 50.0             # ASCE 7-22 Table 4.3-1, office
-    _SDL_KPA = _SDL_PSF * _PSF_TO_KPA
-    _LL_KPA = _LL_PSF * _PSF_TO_KPA
-    # Rated at 9.2m (not exactly 9.0m): MKA's own declared span is 29.528ft
-    # (=9.0000384m), a hair over pure 9.0m -- rating exactly at 9.0m falls
-    # just short on the ceiling check (the same class of bug already fixed
-    # twice this session for the UCSB PT slab and Zeitz cellular beam
-    # families). 9.2m gives real margin, re-verified passing at that span.
-    _L_M = 9.2                 # MKA's own real span (with margin), reused as generic reference
-    _COL_M = 0.4572             # 18in gravity column, matches this catalog's common default
-
-    # (name suffix, thickness in)
-    _SIZES = [("9in", 9.0), ("10in", 10.0), ("11in", 11.0)]
+    # (name suffix, thickness in) -- a plain thickness grid, independent of
+    # any validation reference; eligibility and capacity are entirely
+    # determined later by the real per-project check.
+    _SIZES = [("9in", 9.0), ("10in", 10.0), ("11in", 11.0), ("12in", 12.0)]
 
     derived_rows = []
     for suffix, h_in in _SIZES:
-        h_m = h_in / 12.0 * _FT_TO_M
-        result = check_pt_flat_plate_with_punching_reinforcement(
-            h_m=h_m, L_m=_L_M, w_sdl_kpa=_SDL_KPA, q_k_kpa=_LL_KPA,
-            c1_m=_COL_M, c2_m=_COL_M, f_ck_MPa=30.0, f_yk_MPa=420.0,
-            log_messages=False,
-        )
-        if not result["success"] or not result["all_checks_pass"]:
-            logger.warning(
-                "[pt_flatplate_punch] %sin failed check (punching_pass=%s) -- skipping.",
-                h_in, result.get("punching_pass"),
-            )
-            continue
-
-        base = result["base"]
-        flex = result["flex"]
-        punching = result["punching_reinf"]
-        As_min = base["As_bonded_min_mm2"]
-        As_span = max(flex["As_flexure_span_mm2"], As_min)
-        As_support = max(flex["As_flexure_support_mm2"], As_min)
-        # One-way design-strip convention already validated for UCSB/
-        # Warneford, doubled for the two orthogonal directions of a genuine
-        # two-way flat plate (same "both directions" simplification
-        # aci_flatplate.py's own rebar_volume_m3_per_m2 already uses for RC
-        # two-way flat plates).
-        As_total_one_dir = As_span + As_support + As_min
-        rebar_volume_m3_per_m2 = 2.0 * As_total_one_dir * 1e-6
-        Ap_one_dir = base["A_p_mm2_per_m"]
-        pt_volume_m3_per_m2 = 2.0 * Ap_one_dir * 1e-6
-        stud_steel_per_m2_kg = punching["total_stud_steel_kg"] / (_L_M * _L_M)  # spread over one bay's plan area
-
         row = seed.copy()
         variant_id = f"aci_pt_flatplate_punch_{suffix}_1"
         family_id = f"aci_pt_flatplate_punch_{suffix}"
@@ -1261,66 +1219,46 @@ def _add_pt_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFr
         row["slab_depth"] = h_in
         if "overall_depth" in row.columns:
             row["overall_depth"] = h_in
-        row["max_span"] = _L_M / _FT_TO_M
+        # Generous placeholder so the static pre-screen never excludes this
+        # row before the real per-project check runs; not a rated capacity.
+        row["max_span"] = 60.0
         row["concrete_volume"] = h_in / 12.0   # ft, matching this catalog's floor-thickness convention
-        row["rebar_volume"] = rebar_volume_m3_per_m2 / _FT_TO_M
-        row["pt_volume"] = pt_volume_m3_per_m2 / _FT_TO_M
-        # Stud-rail steel takeoff has no dedicated catalog column; folded
-        # into rebar_volume (mild bonded reinforcement) as an additional
-        # steel mass converted to an equivalent volume at rebar density, the
-        # same way this catalog already treats all bonded reinforcement.
-        if stud_steel_per_m2_kg > 0:
-            row["rebar_volume"] = row["rebar_volume"] + (stud_steel_per_m2_kg / 7850.0) / _FT_TO_M
-        if "sdl" in row.columns:
-            row["sdl"] = _SDL_PSF
-        if "ll" in row.columns:
-            row["ll"] = _LL_PSF
-        if "swt" in row.columns:
-            row["swt"] = (h_m * 23.6) / _LBFT2_TO_KPA  # self-weight, psf convention
-        row["source"] = "ACI 318-19 punching-shear-reinforced PT flat plate; edca_code.scripts.code_checks.pt_slab"
+        row["rebar_volume"] = 0.0   # set per project by _flat_plate_punching_code_check_rows
+        row["pt_volume"] = 0.0      # set per project by _flat_plate_punching_code_check_rows
+        row["source"] = (
+            "ACI 318-19 punching-shear-reinforced PT flat plate (geometry only -- "
+            "verified per project); edca_code.scripts.code_checks.pt_slab"
+        )
         row["notes"] = (
-            f"PT flat plate, {h_in:g}in, column-supported (two-way), verified via "
-            f"check_pt_flat_plate_with_punching_reinforcement at 9.0m span / 18in column / "
-            f"Office_ASCE demand (generic reference, not project-specific). "
-            f"span/depth={result['span_depth_ratio']:.1f} (limit 45), "
-            f"punching: bare_pass={punching['bare_concrete_pass']}, "
-            f"stud rail added ({punching['n_perimeter_lines']} line(s), "
-            f"{punching['n_studs_per_line']} studs/line, {punching['total_stud_steel_kg']:.1f}kg) "
-            f"where bare concrete alone was insufficient."
-            if punching["reinforcement_required"] else
-            f"PT flat plate, {h_in:g}in, column-supported (two-way), verified via "
-            f"check_pt_flat_plate_with_punching_reinforcement at 9.0m span / 18in column / "
-            f"Office_ASCE demand (generic reference). Bare-concrete punching sufficient, "
-            f"no stud reinforcement required."
+            f"PT flat plate, {h_in:g}in, column-supported (two-way). Geometry-only "
+            f"catalog row: flexure, span/depth, punching shear (with stud "
+            f"reinforcement where the bare-concrete envelope alone is insufficient), "
+            f"and the resulting reinforcement/tendon/stud takeoff are computed per "
+            f"project in _flat_plate_punching_code_check_rows using that project's "
+            f"own real span, bay dimensions, loads, and a column size derived from "
+            f"that project's own tributary load -- not a fixed rating."
         )
         derived_rows.append(row)
 
-    if not derived_rows:
-        return d
     return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
 
 
 def _add_rc_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of genuinely punching-shear-verified,
-    thinner mild-RC flat-plate (column-supported, two-way, beamless)
-    options.
+    """Derive a bounded family of GEOMETRY-ONLY, thinner mild-RC flat-plate
+    (column-supported, two-way, beamless) thickness options -- 9/10/11in
+    rows carrying no fixed span, load, or column assumption.
 
     MKA's "D" option source describes an ~10in mild-RC flat plate; the
     existing aci_cip_flatplate_9p0in..12p0in family already spans that
     range on paper, but every one of those sizes only ever carried
     aci_flatplate.py's simplified 1-equation punching screen (no shear
-    reinforcement capability at all) -- the direct cause of MKA D's own
-    +40.3% disclosed residual (9/10/11in fail that screen and are excluded,
-    forcing 12in). Generates 9/10/11in from
-    `check_aci_flat_plate_with_punching_reinforcement`
-    (edca_code.scripts.code_checks.aci_flatplate): the SAME already-
-    validated DDM flexure/minimum-thickness this catalog's own 9-12in
-    family already uses, now paired with the full 3-equation bare-concrete
-    punching envelope plus headed-stud reinforcement (ACI 318-19 22.6.6)
-    wherever that envelope alone is insufficient, at MKA's own real
-    Office_ASCE demand and 18in gravity column -- reused as a generic
-    representative office/column reference, not a project-specific
-    calibration target, matching the PT-family generator immediately above.
+    reinforcement capability at all), forcing 12in regardless of whether a
+    thinner, stud-reinforced section would genuinely work.
+
+    Same revision as `_add_pt_flat_plate_punching_reinforced_options`
+    immediately above: no fixed span/load/column is baked in here. Real
+    verification happens per project in
+    `_flat_plate_punching_code_check_rows`.
     """
     required = {"system_variant", "system_family", "overall_depth", "concrete_volume", "unit_system"}
     if not required.issubset(d.columns):
@@ -1333,42 +1271,10 @@ def _add_rc_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFr
         return d
     seed = seed_rows.head(1)
 
-    from edca_code.scripts.code_checks.aci_flatplate import check_aci_flat_plate_with_punching_reinforcement
-
-    _PSF_TO_KPA = 0.0478803
-    _SDL_PSF = 20.0 + 15.0
-    _LL_PSF = 50.0
-    _SDL_KPA = _SDL_PSF * _PSF_TO_KPA
-    _LL_KPA = _LL_PSF * _PSF_TO_KPA
-    # 9.2m (not exactly 9.0m): MKA's own declared span is 29.528ft
-    # (=9.0000384m), a hair over pure 9.0m -- see the PT family generator
-    # above for the identical fix and rationale.
-    _L_M = 9.2
-    _COL_M = 0.4572
-    _CONCRETE_DENSITY_KN_M3 = 23.6
-
     _SIZES = [("9in", 9.0), ("10in", 10.0), ("11in", 11.0)]
 
     derived_rows = []
     for suffix, h_in in _SIZES:
-        h_m = h_in / 12.0 * _FT_TO_M
-        w_self = h_m * _CONCRETE_DENSITY_KN_M3
-        g_k = _SDL_KPA + w_self
-        result = check_aci_flat_plate_with_punching_reinforcement(
-            h_m=h_m, l1_m=_L_M, l2_m=_L_M, c1_m=_COL_M, c2_m=_COL_M,
-            g_k_kPa=g_k, q_k_kPa=_LL_KPA, f_ck_MPa=30.0, f_yk_MPa=420.0,
-            log_messages=False,
-        )
-        if not result["success"] or not result["all_checks_pass"]:
-            logger.warning(
-                "[rc_flatplate_punch] %sin failed check (punching_pass=%s) -- skipping.",
-                h_in, result.get("punching_pass"),
-            )
-            continue
-
-        punching = result["punching_reinf"]
-        stud_steel_per_m2_kg = punching["total_stud_steel_kg"] / (_L_M * _L_M)
-
         row = seed.copy()
         variant_id = f"aci_rc_flatplate_punch_{suffix}_1"
         family_id = f"aci_rc_flatplate_punch_{suffix}"
@@ -1381,38 +1287,156 @@ def _add_rc_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFr
         row["slab_depth"] = h_in
         if "overall_depth" in row.columns:
             row["overall_depth"] = h_in
-        row["max_span"] = _L_M / _FT_TO_M
+        row["max_span"] = 60.0
         row["concrete_volume"] = h_in / 12.0
-        row["rebar_volume"] = result["rebar_volume_m3_per_m2"] / _FT_TO_M
-        if stud_steel_per_m2_kg > 0:
-            row["rebar_volume"] = row["rebar_volume"] + (stud_steel_per_m2_kg / 7850.0) / _FT_TO_M
-        if "sdl" in row.columns:
-            row["sdl"] = _SDL_PSF
-        if "ll" in row.columns:
-            row["ll"] = _LL_PSF
-        if "swt" in row.columns:
-            row["swt"] = w_self / _LBFT2_TO_KPA
-        row["source"] = "ACI 318-19 punching-shear-reinforced RC flat plate; edca_code.scripts.code_checks.aci_flatplate"
+        row["rebar_volume"] = 0.0   # set per project by _flat_plate_punching_code_check_rows
+        row["source"] = (
+            "ACI 318-19 punching-shear-reinforced RC flat plate (geometry only -- "
+            "verified per project); edca_code.scripts.code_checks.aci_flatplate"
+        )
         row["notes"] = (
-            f"Mild-RC flat plate, {h_in:g}in, column-supported (two-way DDM), verified via "
-            f"check_aci_flat_plate_with_punching_reinforcement at 9.0m span / 18in column / "
-            f"Office_ASCE demand (generic reference, not project-specific). "
-            f"h_min(Table 8.3.1.1)={result['h_min_m']:.3f}m (screen only, not gating -- "
-            f"matches this catalog's existing convention), "
-            f"punching: bare_pass={punching['bare_concrete_pass']}, "
-            f"stud rail added ({punching['n_perimeter_lines']} line(s), "
-            f"{punching['n_studs_per_line']} studs/line, {punching['total_stud_steel_kg']:.1f}kg) "
-            f"where bare concrete alone was insufficient."
-            if punching["reinforcement_required"] else
-            f"Mild-RC flat plate, {h_in:g}in, column-supported (two-way DDM), verified via "
-            f"check_aci_flat_plate_with_punching_reinforcement at 9.0m span / 18in column / "
-            f"Office_ASCE demand (generic reference). Bare-concrete punching sufficient."
+            f"Mild-RC flat plate, {h_in:g}in, column-supported (two-way DDM). "
+            f"Geometry-only catalog row: DDM flexure/minimum-thickness, punching "
+            f"shear (with stud reinforcement where needed), and the resulting "
+            f"reinforcement/stud takeoff are computed per project in "
+            f"_flat_plate_punching_code_check_rows using that project's own real "
+            f"span, bay dimensions, loads, and a column size derived from that "
+            f"project's own tributary load -- not a fixed rating."
         )
         derived_rows.append(row)
 
-    if not derived_rows:
-        return d
     return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+
+
+def _flat_plate_punching_code_check_rows(
+    d: pd.DataFrame,
+    *,
+    span_m: float,
+    sdl_kpa: float,
+    ll_kpa: float,
+    bay_span_x_m: float = 0.0,
+    bay_span_y_m: float = 0.0,
+    column_storeys: int = 1,
+) -> dict[str, pd.Series]:
+    """Real, per-project ACI 318-19 punching-shear-with-reinforcement check
+    for the geometry-only aci_pt_flatplate_punch_*/aci_rc_flatplate_punch_*
+    families, mirroring the established `_steel_beam_code_check_rows` /
+    `_rc_slab_code_check_rows` "recompute for the real project" pattern
+    elsewhere in this file.
+
+    Column size is NOT a fixed constant carried over from any reference
+    project: it is derived from THIS project's own tributary area
+    (bay_span_x_m * bay_span_y_m, or span_m**2 if bay dimensions are
+    unavailable -- the same generic square-bay assumption
+    `_add_short_span_rc_band_beam_options` already uses), factored gravity
+    load, AND `column_storeys` (this project's own declared num_floors,
+    the same `column_storeys_req` value the real column-sizing logic
+    already computes a few lines above this function's call site, for a
+    base-of-building cumulative axial demand rather than a single-floor
+    one) via a standard preliminary interior-column sizing estimate
+    (Ag = Pu / (phi * 0.4 * f_ck), phi=0.65 for a tied column -- a common
+    early-design column-size approximation, not a code equation specific
+    to any project) with a 0.30m practical minimum.
+
+    Returns a dict of Series (index-aligned to d): flatplate_punch_checked,
+    pass_flatplate_punch, flatplate_punch_rebar_volume_m3_per_m2,
+    flatplate_punch_pt_volume_m3_per_m2. Only used to set eligibility and
+    the real reinforcement/tendon takeoff for rows this function actually
+    checks; never applied to any other row.
+    """
+    index = d.index
+    out = {
+        "flatplate_punch_checked": pd.Series(False, index=index),
+        "pass_flatplate_punch": pd.Series(True, index=index),
+        "flatplate_punch_rebar_volume_m3_per_m2": pd.Series(pd.NA, index=index, dtype="Float64"),
+        "flatplate_punch_pt_volume_m3_per_m2": pd.Series(pd.NA, index=index, dtype="Float64"),
+    }
+    if span_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
+        return out
+    if "system_variant" not in d.columns or "slab_depth" not in d.columns:
+        return out
+    variant_str = d["system_variant"].astype(str)
+    is_pt = variant_str.str.startswith("aci_pt_flatplate_punch_")
+    is_rc = variant_str.str.startswith("aci_rc_flatplate_punch_")
+    target = is_pt | is_rc
+    if not target.any():
+        return out
+
+    from edca_code.scripts.code_checks.pt_slab import check_pt_flat_plate_with_punching_reinforcement
+    from edca_code.scripts.code_checks.aci_flatplate import check_aci_flat_plate_with_punching_reinforcement
+
+    _CONCRETE_DENSITY_KN_M3 = 23.6
+    _F_CK_MPA = 30.0
+    _F_YK_MPA = 420.0
+    _PHI_COL = 0.65
+    _COL_AXIAL_RATIO = 0.4
+    _MIN_COL_M = 0.30
+
+    tributary_area_m2 = (
+        bay_span_x_m * bay_span_y_m if (bay_span_x_m > 0 and bay_span_y_m > 0) else span_m ** 2
+    )
+    factored_load_kpa = 1.2 * sdl_kpa + 1.6 * ll_kpa
+    storeys = max(int(column_storeys or 1), 1)
+    Pu_kN = tributary_area_m2 * factored_load_kpa * storeys
+    Ag_mm2 = Pu_kN * 1000.0 / (_PHI_COL * _COL_AXIAL_RATIO * _F_CK_MPA)
+    col_side_m = max(math.sqrt(Ag_mm2) / 1000.0, _MIN_COL_M) if Ag_mm2 > 0 else _MIN_COL_M
+
+    for idx in d[target].index:
+        h_in_raw = pd.to_numeric(d.at[idx, "slab_depth"], errors="coerce")
+        if pd.isna(h_in_raw) or h_in_raw <= 0:
+            continue
+        h_m = float(h_in_raw) / 12.0 * _FT_TO_M
+        try:
+            if bool(is_pt.loc[idx]):
+                result = check_pt_flat_plate_with_punching_reinforcement(
+                    h_m=h_m, L_m=span_m, w_sdl_kpa=sdl_kpa, q_k_kpa=ll_kpa,
+                    c1_m=col_side_m, c2_m=col_side_m, f_ck_MPa=_F_CK_MPA, f_yk_MPa=_F_YK_MPA,
+                    log_messages=False,
+                )
+            else:
+                w_self = h_m * _CONCRETE_DENSITY_KN_M3
+                result = check_aci_flat_plate_with_punching_reinforcement(
+                    h_m=h_m, l1_m=span_m, l2_m=span_m, c1_m=col_side_m, c2_m=col_side_m,
+                    g_k_kPa=sdl_kpa + w_self, q_k_kPa=ll_kpa,
+                    f_ck_MPa=_F_CK_MPA, f_yk_MPa=_F_YK_MPA, log_messages=False,
+                )
+        except Exception:
+            logger.debug("[flatplate_punch] check failed for row %s", idx, exc_info=True)
+            continue
+        if not result:
+            continue
+        out["flatplate_punch_checked"].loc[idx] = True
+        passed = bool(result.get("success")) and bool(result.get("all_checks_pass"))
+        out["pass_flatplate_punch"].loc[idx] = passed
+        if not passed:
+            continue
+        punching = result["punching_reinf"]
+        stud_steel_per_m2_kg = punching["total_stud_steel_kg"] / tributary_area_m2
+        if bool(is_pt.loc[idx]):
+            base = result["base"]
+            flex = result["flex"]
+            As_min = base["As_bonded_min_mm2"]
+            As_span = max(flex["As_flexure_span_mm2"], As_min)
+            As_support = max(flex["As_flexure_support_mm2"], As_min)
+            # One-way design-strip convention already validated for
+            # UCSB/Warneford, doubled for the two orthogonal directions of
+            # a genuine two-way flat plate (same simplification
+            # aci_flatplate.py's own rebar_volume_m3_per_m2 already uses).
+            rebar_volume_m3_per_m2 = 2.0 * (As_span + As_support + As_min) * 1e-6
+            pt_volume_m3_per_m2 = 2.0 * base["A_p_mm2_per_m"] * 1e-6
+        else:
+            rebar_volume_m3_per_m2 = result["rebar_volume_m3_per_m2"]
+            pt_volume_m3_per_m2 = 0.0
+        if stud_steel_per_m2_kg > 0:
+            # Stud-rail steel takeoff has no dedicated catalog column;
+            # folded into rebar_volume (mild bonded reinforcement) as an
+            # additional steel mass converted to an equivalent volume at
+            # rebar density, the same way this catalog already treats all
+            # bonded reinforcement.
+            rebar_volume_m3_per_m2 += stud_steel_per_m2_kg / 7850.0
+        out["flatplate_punch_rebar_volume_m3_per_m2"].loc[idx] = rebar_volume_m3_per_m2
+        out["flatplate_punch_pt_volume_m3_per_m2"].loc[idx] = pt_volume_m3_per_m2
+    return out
 
 
 def _add_pt_slab_primary_beam_options(d: pd.DataFrame, cfg: Dict[str, Any]) -> pd.DataFrame:
@@ -3055,6 +3079,43 @@ def _component_pass_flags(
                 # even though rc_slab_pass (real EC2 check) already covers it.
                 if "pass_span" in d.columns:
                     d["pass_span"] = d["pass_span"] | rc_slab_pass
+
+        # ── Punching-shear-reinforced flat-plate real code-check ────────────
+        # The aci_pt_flatplate_punch_*/aci_rc_flatplate_punch_* families are
+        # geometry-only at generation time (see
+        # _add_pt_flat_plate_punching_reinforced_options); eligibility and
+        # the resulting reinforcement/tendon/stud takeoff are computed here,
+        # once per project, from THIS project's own real span, bay
+        # dimensions, and loads -- never a fixed rating carried over from
+        # any reference project.
+        if "system_variant" in d.columns and d["system_variant"].astype(str).str.contains("flatplate_punch_").any():
+            _governing_span_fp = max(span_req, beam_span_m)
+            if _governing_span_fp > 0:
+                flatplate_check = _flat_plate_punching_code_check_rows(
+                    d, span_m=_governing_span_fp, sdl_kpa=sdl_req, ll_kpa=ll_req,
+                    bay_span_x_m=bay_span_x_m, bay_span_y_m=bay_span_y_m,
+                    column_storeys=column_storeys_req,
+                )
+                for col, values in flatplate_check.items():
+                    d[col] = values
+                _fp_checked = d["flatplate_punch_checked"].fillna(False).astype(bool)
+                if _fp_checked.any():
+                    _fp_pass = d["pass_flatplate_punch"].fillna(False).astype(bool)
+                    if "pass_span" in d.columns:
+                        d.loc[_fp_checked, "pass_span"] = _fp_pass.loc[_fp_checked]
+                    if "pass_total_load" in d.columns:
+                        d.loc[_fp_checked, "pass_total_load"] = (
+                            d.loc[_fp_checked, "pass_total_load"] | _fp_pass.loc[_fp_checked]
+                        )
+                    _fp_valid = _fp_checked & _fp_pass
+                    _new_rebar = d["flatplate_punch_rebar_volume_m3_per_m2"]
+                    if "rebar_volume" in d.columns:
+                        _rebar_ok = _fp_valid & _new_rebar.notna()
+                        d.loc[_rebar_ok, "rebar_volume"] = _new_rebar.loc[_rebar_ok] / _FT_TO_M
+                    if "pt_volume" in d.columns and "flatplate_punch_pt_volume_m3_per_m2" in d.columns:
+                        _new_pt = d["flatplate_punch_pt_volume_m3_per_m2"]
+                        _pt_ok = _fp_valid & _new_pt.notna()
+                        d.loc[_pt_ok, "pt_volume"] = _new_pt.loc[_pt_ok] / _FT_TO_M
 
     # ── beam: moment and shear demand ──────────────────────────────────────
     if component == "beam" and load_req > 0 and span_req > 0 and trib > 0:
