@@ -354,3 +354,109 @@ def check_pt_slab_unbalanced_flexure(
         if log_messages:
             logger.error("[pt_slab_unbalanced_flexure] check failed: %s", exc)
     return result
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Combined PT flat-plate check: load-balancing + unbalanced-moment flexure
+# (both already validated this session for UCSB/Warneford) plus the new
+# headed-stud punching shear check (aci_flatplate.py). MKA C's own source
+# describes an ~8in PT flat plate; EDCA currently has no PT flat-plate
+# family thinner than 10in because thinner options fail the bare-concrete
+# punching screen -- this is the missing capability that closes that gap.
+# ─────────────────────────────────────────────────────────────────────────────
+
+PT_SPAN_DEPTH_RATIO_DEFAULT = 45.0  # PTI/ACI 423 typical two-way PT flat-plate screening ratio (L/45)
+
+
+def check_pt_flat_plate_with_punching_reinforcement(
+    *,
+    h_m: float,
+    L_m: float,
+    w_sdl_kpa: float,
+    q_k_kpa: float,
+    c1_m: float,
+    c2_m: float,
+    code_family: str = "ACI",
+    f_bal: float = F_BAL_DEFAULT,
+    f_pe_MPa: float = F_PE_MPA_DEFAULT,
+    c_e_m: float = C_E_M_DEFAULT,
+    f_ck_MPa: float = 30.0,
+    f_yk_MPa: float = 420.0,
+    fyt_MPa: float = 420.0,
+    c_nom_mm: float = 25.0,
+    phi_main_mm: float = 12.7,
+    column_type: str = "interior",
+    span_depth_ratio_limit: float = PT_SPAN_DEPTH_RATIO_DEFAULT,
+    log_messages: bool = True,
+) -> Dict[str, Any]:
+    """Combined PT flat-plate check for a two-way, column-supported slab:
+    T.Y. Lin load-balancing + ACI 318-19 Table 8.6.2.3 minimum precompression
+    (check_pt_slab), unbalanced-moment flexural reinforcement
+    (check_pt_slab_unbalanced_flexure, both already validated for UCSB/
+    Warneford this session), a PT-appropriate span/depth screen (L/45,
+    PTI/ACI 423 -- Table 8.3.1.1 is a non-prestressed provision and does not
+    apply to a load-balanced PT slab), and headed-stud punching shear
+    reinforcement (check_punching_shear_with_reinforcement) whenever the
+    bare-concrete punching envelope alone is insufficient.
+
+    Both the flexure and punching demand here are for a two-way slab; the
+    underlying pt_slab.py flexure functions size a representative 1D design
+    strip (the same convention already used and validated for UCSB/
+    Warneford's one-way PT applications), reused here as the flexural
+    demand for each orthogonal direction of the two-way panel.
+    """
+    from edca_code.scripts.code_checks.aci_flatplate import check_punching_shear_with_reinforcement
+
+    out: Dict[str, Any] = {
+        "success": False, "status": "FAILED", "error": "",
+        "h_m": h_m, "L_m": L_m, "span_depth_ratio": 0.0, "span_depth_pass": True,
+        "punching_reinf": None, "punching_pass": True, "all_checks_pass": False,
+    }
+    try:
+        if h_m <= 0 or L_m <= 0 or c1_m <= 0 or c2_m <= 0:
+            raise ValueError(f"Invalid input: h={h_m}, L={L_m}, c1={c1_m}, c2={c2_m}")
+
+        span_depth_ratio = L_m / h_m
+        out["span_depth_ratio"] = span_depth_ratio
+        out["span_depth_pass"] = span_depth_ratio <= span_depth_ratio_limit
+
+        _CONCRETE_DENSITY_KN_M3 = 23.6
+        w_self = h_m * _CONCRETE_DENSITY_KN_M3
+
+        base = check_pt_slab(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=w_sdl_kpa,
+                              code_family=code_family, f_bal=f_bal, f_pe_MPa=f_pe_MPa, c_e_m=c_e_m,
+                              f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa, c_nom_mm=c_nom_mm,
+                              phi_main_mm=phi_main_mm, log_messages=log_messages)
+        flex = check_pt_slab_unbalanced_flexure(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=w_sdl_kpa,
+                                                 q_k_kpa=q_k_kpa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+                                                 c_nom_mm=c_nom_mm, phi_main_mm=phi_main_mm,
+                                                 log_messages=log_messages)
+        out["base"] = base
+        out["flex"] = flex
+        if not base["success"] or not flex["success"]:
+            out["error"] = base.get("error") or flex.get("error") or "flexure check failed"
+            return out
+
+        # ── Punching demand at the same governing slab depth ────────────────
+        c_nom_and_bar_m = (c_nom_mm + phi_main_mm / 2.0) / 1000.0
+        d_m = h_m - c_nom_and_bar_m
+        wu = 1.2 * (w_self + w_sdl_kpa) + 1.6 * q_k_kpa
+        Vu_kN = wu * (L_m * L_m - (c1_m + d_m) * (c2_m + d_m))
+
+        punching = check_punching_shear_with_reinforcement(
+            Vu_kN=Vu_kN, d_m=d_m, c1_m=c1_m, c2_m=c2_m, f_ck_MPa=f_ck_MPa, fyt_MPa=fyt_MPa,
+            column_type=column_type, log_messages=log_messages,
+        )
+        out["Vu_kN"] = Vu_kN
+        out["d_m"] = d_m
+        out["punching_reinf"] = punching
+        out["punching_pass"] = punching["punching_pass"]
+        out["all_checks_pass"] = punching["success"] and punching["punching_pass"]
+        out["success"] = True
+        out["status"] = "OK"
+    except Exception as exc:
+        out["error"] = str(exc)
+        out["status"] = "FAILED"
+        if log_messages:
+            logger.error("[pt_slab] combined punching-reinforced check failed: %s", exc)
+    return out

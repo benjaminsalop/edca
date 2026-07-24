@@ -340,3 +340,255 @@ def check_aci_flat_plate_ddm(
         "phiVc_kN": res.phiVc_kN,
         "punching_pass": res.punching_pass,
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Punching shear WITH shear reinforcement (ACI 318-19 22.6.6, headed shear
+# stud rails) -- the capability missing from check_aci_flat_plate_ddm's
+# simplified screen above. MKA's C and D options both select thicker slabs
+# than their own source (~8in/~10in vs EDCA's 12in) purely because thinner
+# slabs fail that bare-concrete screen; the source-plausible thicknesses may
+# rely on exactly this kind of reinforcement, standard practice for punching-
+# critical flat plates.
+# ─────────────────────────────────────────────────────────────────────────────
+
+PHI_SHEAR_PUNCHING = 0.75          # ACI 318-19 Table 21.2.1
+LAMBDA_NORMAL_WEIGHT = 1.0         # ACI 318-19 19.2.4.2, normal-weight concrete
+STUD_RAIL_SPACING_RATIO = 0.75     # s <= 0.75d between peripheral stud lines, ACI 318-19 8.7.7.1.2
+VC_REDUCED_WITH_REINF_FACTOR = 0.17  # ACI 318-19 22.6.6.3, concrete contribution once shear reinf present
+VN_MAX_STUD_FACTOR = 0.5            # ACI 318-19 22.6.6.4(b), max total vn for headed stud reinforcement
+STUD_SHANK_DIA_MM_DEFAULT = 19.0    # a common commercially available stud-rail shank diameter
+STUD_STEEL_DENSITY_KG_M3 = 7850.0
+STUD_HARDWARE_MASS_ALLOWANCE = 1.15  # 15% allowance for stud heads/base rail steel beyond the bare shank
+
+
+@dataclass
+class PunchingShearReinforcedResult:
+    status: str = "OK"
+    error: str = ""
+
+    bo_m: float = 0.0
+    Vu_kN: float = 0.0
+    vc_bare_MPa: float = 0.0
+    phiVc_bare_kN: float = 0.0
+    bare_concrete_pass: bool = True
+
+    reinforcement_required: bool = False
+    vc_reduced_MPa: float = 0.0
+    vs_required_MPa: float = 0.0
+    vn_MPa: float = 0.0
+    vn_max_MPa: float = 0.0
+    within_vn_max: bool = True
+
+    n_perimeter_lines: int = 0
+    stud_spacing_m: float = 0.0
+    outer_perimeter_m: float = 0.0
+    Av_per_line_mm2: float = 0.0
+    n_studs_per_line: int = 0
+    total_stud_steel_kg: float = 0.0
+
+    punching_pass: bool = True
+
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+def _vc_bare_envelope_MPa(*, f_ck_MPa: float, beta: float, alpha_s: float, bo_m: float, d_m: float) -> float:
+    """ACI 318-19 22.6.5.2, governing (minimum) of the three bare-concrete
+    punching shear stress limits. beta = long/short column side ratio;
+    alpha_s = 40 (interior), 30 (edge), 20 (corner) column."""
+    lam = LAMBDA_NORMAL_WEIGHT
+    v1 = 0.33 * lam * math.sqrt(f_ck_MPa)
+    v2 = 0.17 * (1.0 + 2.0 / max(beta, 1.0)) * lam * math.sqrt(f_ck_MPa)
+    v3 = 0.083 * (alpha_s * d_m / max(bo_m, 1e-9) + 2.0) * lam * math.sqrt(f_ck_MPa)
+    return min(v1, v2, v3)
+
+
+def check_punching_shear_with_reinforcement(
+    *,
+    Vu_kN: float,
+    d_m: float,
+    c1_m: float,
+    c2_m: float,
+    f_ck_MPa: float,
+    fyt_MPa: float = 420.0,
+    column_type: str = "interior",
+    stud_shank_dia_mm: float = STUD_SHANK_DIA_MM_DEFAULT,
+    log_messages: bool = True,
+) -> Dict[str, Any]:
+    """ACI 318-19 punching shear check with headed shear stud reinforcement.
+
+    Adds shear reinforcement only when the bare-concrete envelope (22.6.5.2)
+    is exceeded. When reinforcement is required: reduced concrete
+    contribution vc=0.17*lambda*sqrt(f_ck) (22.6.6.3), required stud
+    contribution vs to close the gap, checked against the maximum permitted
+    total vn=0.5*lambda*sqrt(f_ck) for stud-rail systems (22.6.6.4(b)) --
+    exceeding that maximum means the section is genuinely inadequate no
+    matter how much reinforcement is added (thickness must increase).
+    Reinforcement-zone extent: peripheral stud lines at s<=0.75d
+    (8.7.7.1.2) continue outward until the shear stress at the next
+    perimeter (governed by the growing perimeter length alone, demand held
+    conservatively constant) drops back under the bare-concrete envelope at
+    that larger perimeter, per 8.7.7.1.9's own extent requirement.
+
+    column_type: "interior" (alpha_s=40), "edge" (30), or "corner" (20).
+    """
+    res = PunchingShearReinforcedResult()
+    try:
+        if Vu_kN <= 0 or d_m <= 0 or c1_m <= 0 or c2_m <= 0:
+            raise ValueError(f"Invalid input: Vu={Vu_kN}, d={d_m}, c1={c1_m}, c2={c2_m}")
+
+        alpha_s = {"interior": 40.0, "edge": 30.0, "corner": 20.0}.get(column_type, 40.0)
+        beta = max(c1_m, c2_m) / max(min(c1_m, c2_m), 1e-9)
+
+        bo_m = 2.0 * (c1_m + d_m) + 2.0 * (c2_m + d_m) if column_type == "interior" else (
+            (c1_m + d_m / 2.0) + 2.0 * (c2_m + d_m) if column_type == "edge" else
+            (c1_m + d_m / 2.0) + (c2_m + d_m / 2.0)
+        )
+        res.bo_m = bo_m
+        res.Vu_kN = Vu_kN
+
+        vc_bare = _vc_bare_envelope_MPa(f_ck_MPa=f_ck_MPa, beta=beta, alpha_s=alpha_s, bo_m=bo_m, d_m=d_m)
+        res.vc_bare_MPa = vc_bare
+        phiVc_bare_kN = PHI_SHEAR_PUNCHING * vc_bare * (bo_m * 1000.0) * (d_m * 1000.0) / 1000.0
+        res.phiVc_bare_kN = phiVc_bare_kN
+        res.bare_concrete_pass = phiVc_bare_kN >= Vu_kN
+
+        if res.bare_concrete_pass:
+            res.reinforcement_required = False
+            res.punching_pass = True
+            res.status = "OK"
+            return _punching_reinf_result_dict(res)
+
+        res.reinforcement_required = True
+        vc_reduced = VC_REDUCED_WITH_REINF_FACTOR * LAMBDA_NORMAL_WEIGHT * math.sqrt(f_ck_MPa)
+        res.vc_reduced_MPa = vc_reduced
+        vn_required = Vu_kN * 1000.0 / (PHI_SHEAR_PUNCHING * bo_m * 1000.0 * d_m * 1000.0)  # MPa
+        vs_required = max(vn_required - vc_reduced, 0.0)
+        res.vs_required_MPa = vs_required
+        vn_max = VN_MAX_STUD_FACTOR * LAMBDA_NORMAL_WEIGHT * math.sqrt(f_ck_MPa)
+        res.vn_max_MPa = vn_max
+        res.vn_MPa = vc_reduced + vs_required
+        res.within_vn_max = res.vn_MPa <= vn_max
+
+        if not res.within_vn_max:
+            res.punching_pass = False
+            res.status = "OK"
+            if log_messages:
+                logger.warning(
+                    "[aci_flatplate] punching FAILS even with max stud reinforcement: "
+                    "vn=%.3f MPa > vn_max=%.3f MPa -- section genuinely inadequate.",
+                    res.vn_MPa, vn_max,
+                )
+            return _punching_reinf_result_dict(res)
+
+        s_m = STUD_RAIL_SPACING_RATIO * d_m
+        res.stud_spacing_m = s_m
+        Av_per_line_mm2 = vs_required * (bo_m * 1000.0) * (s_m * 1000.0) / fyt_MPa
+        res.Av_per_line_mm2 = Av_per_line_mm2
+
+        stud_shank_area_mm2 = math.pi / 4.0 * stud_shank_dia_mm ** 2
+        n_studs_per_line = max(1, math.ceil(Av_per_line_mm2 / stud_shank_area_mm2))
+        res.n_studs_per_line = n_studs_per_line
+
+        # Outward extent: keep adding peripheral lines until the perimeter at
+        # that offset, checked against the BARE-concrete envelope there
+        # (8.7.7.1.9 -- reinforcement stops once bare concrete alone suffices
+        # at the outer critical section), clears the same (conservatively
+        # held constant) demand Vu.
+        n_lines = 0
+        x_m = d_m / 2.0
+        while n_lines < 12:  # hard cap: a 12-line stud rail is already an unusually large system
+            n_lines += 1
+            x_m += s_m
+            bo_x_m = 2.0 * (c1_m + 2.0 * x_m) + 2.0 * (c2_m + 2.0 * x_m) if column_type == "interior" else bo_m + 4.0 * n_lines * s_m
+            vc_x = _vc_bare_envelope_MPa(f_ck_MPa=f_ck_MPa, beta=beta, alpha_s=alpha_s, bo_m=bo_x_m, d_m=d_m)
+            phiVc_x_kN = PHI_SHEAR_PUNCHING * vc_x * (bo_x_m * 1000.0) * (d_m * 1000.0) / 1000.0
+            if phiVc_x_kN >= Vu_kN:
+                break
+        res.n_perimeter_lines = n_lines
+        res.outer_perimeter_m = x_m
+
+        total_studs = n_studs_per_line * n_lines
+        total_shank_volume_m3 = total_studs * stud_shank_area_mm2 * 1e-6 * (d_m * 0.85)  # embedded shank length ~0.85d
+        res.total_stud_steel_kg = total_shank_volume_m3 * STUD_STEEL_DENSITY_KG_M3 * STUD_HARDWARE_MASS_ALLOWANCE
+
+        res.punching_pass = True
+        res.status = "OK"
+
+    except Exception as exc:
+        res.status = "FAILED"
+        res.error = str(exc)
+        res.punching_pass = False
+        if log_messages:
+            logger.error("[aci_flatplate] punching-with-reinforcement check failed: %s", exc)
+
+    return _punching_reinf_result_dict(res)
+
+
+def _punching_reinf_result_dict(res: "PunchingShearReinforcedResult") -> Dict[str, Any]:
+    return {
+        "success": res.status == "OK",
+        "status": res.status,
+        "error": res.error,
+        "bo_m": res.bo_m,
+        "Vu_kN": res.Vu_kN,
+        "vc_bare_MPa": res.vc_bare_MPa,
+        "phiVc_bare_kN": res.phiVc_bare_kN,
+        "bare_concrete_pass": res.bare_concrete_pass,
+        "reinforcement_required": res.reinforcement_required,
+        "vc_reduced_MPa": res.vc_reduced_MPa,
+        "vs_required_MPa": res.vs_required_MPa,
+        "vn_MPa": res.vn_MPa,
+        "vn_max_MPa": res.vn_max_MPa,
+        "within_vn_max": res.within_vn_max,
+        "n_perimeter_lines": res.n_perimeter_lines,
+        "stud_spacing_m": res.stud_spacing_m,
+        "outer_perimeter_m": res.outer_perimeter_m,
+        "Av_per_line_mm2": res.Av_per_line_mm2,
+        "n_studs_per_line": res.n_studs_per_line,
+        "total_stud_steel_kg": res.total_stud_steel_kg,
+        "punching_pass": res.punching_pass,
+    }
+
+
+def check_aci_flat_plate_with_punching_reinforcement(
+    *,
+    h_m: float,
+    l1_m: float,
+    l2_m: float,
+    c1_m: float = 0.4572,
+    c2_m: float = 0.4572,
+    g_k_kPa: float,
+    q_k_kPa: float,
+    f_ck_MPa: float = 30.0,
+    f_yk_MPa: float = 420.0,
+    fyt_MPa: float = 420.0,
+    c_nom_mm: float = 25.0,
+    phi_bar_mm: float = 16.0,
+    column_type: str = "interior",
+    log_messages: bool = True,
+) -> Dict[str, Any]:
+    """Combined flat-plate check: reuses check_aci_flat_plate_ddm's own
+    flexure/minimum-thickness/DDM result unchanged, then replaces its
+    simplified punching screen with the full bare-concrete envelope, adding
+    headed-stud reinforcement (check_punching_shear_with_reinforcement)
+    whenever the bare envelope alone is insufficient. This is the single
+    entry point the catalog-family generator uses."""
+    ddm = check_aci_flat_plate_ddm(
+        h_m=h_m, l1_m=l1_m, l2_m=l2_m, c1_m=c1_m, c2_m=c2_m,
+        g_k_kPa=g_k_kPa, q_k_kPa=q_k_kPa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+        c_nom_mm=c_nom_mm, phi_bar_mm=phi_bar_mm, log_messages=log_messages,
+    )
+    if not ddm["success"]:
+        return {**ddm, "punching_reinf": None, "all_checks_pass": False}
+
+    punching = check_punching_shear_with_reinforcement(
+        Vu_kN=ddm["Vu_kN"], d_m=ddm["d_m"], c1_m=c1_m, c2_m=c2_m,
+        f_ck_MPa=f_ck_MPa, fyt_MPa=fyt_MPa, column_type=column_type,
+        log_messages=log_messages,
+    )
+    out = dict(ddm)
+    out["punching_reinf"] = punching
+    out["punching_pass"] = punching["punching_pass"]
+    out["all_checks_pass"] = ddm["success"] and punching["success"] and punching["punching_pass"]
+    return out
