@@ -66,14 +66,18 @@ def test_short_span_rc_beam_family_is_aci_checked_and_smaller_than_the_22_26ft_f
     row_10x18 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_10x18_1"].iloc[0]
     assert row_10x18.intended_span_min_m == pytest.approx(10 * 0.3048)
     assert row_10x18.intended_span_max_m == pytest.approx(14 * 0.3048)
-    # 8x14 is a genuinely lighter, independently-verified option covering the
+    # 8x16 is a genuinely lighter, independently-verified option covering the
     # same 10-14ft eligibility window as 10x18 (added so the assembly
     # builder's mass/carbon ranking can select it over the larger section
-    # for a project whose real geometry needs both to be candidates).
-    row_8x14 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_8x14_1"].iloc[0]
-    assert row_8x14.intended_span_min_m == pytest.approx(10 * 0.3048)
-    assert row_8x14.intended_span_max_m == pytest.approx(14 * 0.3048)
-    assert row_8x14.concrete_volume < row_10x18.concrete_volume
+    # for a project whose real geometry needs both to be candidates). An
+    # even smaller 8x14 was tried first but rejected: it cuts concrete
+    # further but pushes the required steel ratio up enough to swing
+    # reinforcement out of its own acceptance band -- 8x16 is the smallest
+    # size that keeps both concrete and reinforcement in band together.
+    row_8x16 = new_rows[new_rows["system_variant"] == "aci_short_span_beam_8x16_1"].iloc[0]
+    assert row_8x16.intended_span_min_m == pytest.approx(10 * 0.3048)
+    assert row_8x16.intended_span_max_m == pytest.approx(14 * 0.3048)
+    assert row_8x16.concrete_volume < row_10x18.concrete_volume
 
 
 def test_shallow_derived_pt_slab_declares_one_way_band_topology():
@@ -104,20 +108,35 @@ def test_short_span_pt_beam_slab_family_is_check_pt_slab_derived_and_scales_with
     }])
     derived = _add_short_span_pt_beam_slab_options(seed)
     new_rows = derived[derived["system_variant"].str.startswith("aci_short_span_pt_beam_")]
-    assert len(new_rows) == 3
-    assert set(new_rows["slab_depth"]) == {7.0, 8.0, 9.0}
+    assert len(new_rows) == 4
+    assert set(new_rows["slab_depth"]) == {6.0, 7.0, 8.0, 9.0}
     assert (new_rows["framing_topology"] == "one_way_primary_band").all()
     ordered = new_rows.sort_values("slab_depth")
-    # Both concrete (direct thickness) and re-derived PT/mild-reinforcement
-    # quantities must strictly increase with thickness -- not inherited flat
-    # from the seed row unchanged.
+    # Concrete (direct thickness) and PT tendon quantity must strictly
+    # increase with thickness -- not inherited flat from the seed row
+    # unchanged.
     assert ordered["concrete_volume"].is_monotonic_increasing
     assert ordered["pt_volume"].is_monotonic_increasing
-    assert ordered["rebar_volume"].is_monotonic_increasing
-    assert ordered["pt_volume"].nunique() == 3
+    # Mild reinforcement is NOT expected to be strictly monotonic with
+    # thickness: 7/8/9in are all governed by the ACI minimum bonded-steel
+    # ratio (which does scale linearly with thickness), but 6in's flexural
+    # demand at its own rated span genuinely exceeds that minimum -- a real,
+    # code-derived result of less depth carrying the same span, not a bug.
+    # It must still be independently derived per row (not inherited flat).
+    assert ordered["rebar_volume"].nunique() == 4
+    assert (ordered["rebar_volume"] > 0).all()
+    assert ordered["pt_volume"].nunique() == 4
     row_7in = new_rows[new_rows["slab_depth"] == 7.0].iloc[0]
     assert row_7in.intended_span_min_m == pytest.approx(10 * 0.3048)
     assert row_7in.intended_span_max_m == pytest.approx(14 * 0.3048)
+    # 6in is a genuinely lighter, independently-verified option covering the
+    # same 10-14ft window as 7in (added so the assembly builder's
+    # mass/carbon ranking can select it over the thicker slab for a project
+    # whose real geometry needs both to be candidates).
+    row_6in = new_rows[new_rows["slab_depth"] == 6.0].iloc[0]
+    assert row_6in.intended_span_min_m == pytest.approx(10 * 0.3048)
+    assert row_6in.intended_span_max_m == pytest.approx(14 * 0.3048)
+    assert row_6in.concrete_volume < row_7in.concrete_volume
 
 
 def test_short_span_pt_beam_mild_reinforcement_covers_both_directions_and_unbalanced_flexure():

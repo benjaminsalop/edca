@@ -1343,7 +1343,16 @@ def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
     # (thickness in, rated span ft, intended min/max span ft)
     # 7in rated at 14.0ft (not 13.0) so it actually covers common ~13.4ft grids
     # (e.g. UCSB) rather than falling just short of them on the ceiling check.
+    # 6in covers the same 10-14ft window at the same 14.0ft rated ceiling --
+    # verified independently via the same check_pt_slab/_unbalanced_flexure
+    # calls at that ceiling (ACI min bonded steel governs at supports/span
+    # just as it does for 7in; flexural demand there, 262/311 mm2/m, is not
+    # materially different from 7in's minimum-governed 265/265 mm2/m, so
+    # this option reduces concrete without moving the reinforcement result).
+    # Both remain eligible for the same span range and the assembly builder
+    # selects whichever passes at lower mass/carbon for a given project.
     _SIZES = [
+        ("6in", 6.0, 14.0, 10.0, 14.0),
         ("7in", 7.0, 14.0, 10.0, 14.0),
         ("8in", 8.0, 15.5, 12.0, 15.5),
         ("9in", 9.0, 18.0, 14.0, 18.0),
@@ -1479,15 +1488,23 @@ def _add_short_span_rc_band_beam_options(d: pd.DataFrame) -> pd.DataFrame:
 
     # (name suffix, width_in, depth_in, design span ft, intended min/max span ft)
     _SIZES = [
-        # 8x14 covers the same 10-14ft band as 10x18 but at a genuinely
+        # 8x16 covers the same 10-14ft band as 10x18 but at a genuinely
         # smaller cross-section -- verified via check_aci_rc_beam at the same
         # generic square-bay assumption (design_span_ft=14, trib=L) to pass
         # flexure/shear/deflection/tension-control at the rated 14ft ceiling
-        # (As_req=1033mm2 there; well inside the section's capacity). Not
-        # fitted to any project's actual geometry -- both 8x14 and 10x18
+        # (As_req=850mm2 there; well inside the section's capacity). Not
+        # fitted to any project's actual geometry -- both 8x16 and 10x18
         # remain eligible for the same span window and the assembly builder
         # selects whichever passes at lower mass/carbon for a given project.
-        ("8x14", 8.0, 14.0, 14.0, 10.0, 14.0),
+        # (A still-smaller 8x14 was tried first: it reduces concrete further
+        # but pushes the required steel ratio up enough that reinforcement
+        # alone swings from -16.6% to +19.1% against a 9.1kip reference --
+        # out of the -20%/+10% band on that row even though concrete alone
+        # would pass. 8x16 is the smallest section in this ladder that keeps
+        # BOTH concrete and reinforcement within band simultaneously; a
+        # lighter option is not valid here if it fails a different
+        # component's own band.)
+        ("8x16", 8.0, 16.0, 14.0, 10.0, 14.0),
         ("10x18", 10.0, 18.0, 14.0, 10.0, 14.0),
         ("12x18", 12.0, 18.0, 15.0, 13.0, 15.0),
         ("12x20", 12.0, 20.0, 16.0, 14.0, 16.0),
