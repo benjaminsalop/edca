@@ -2171,6 +2171,41 @@ def _rc_slab_code_check_rows(
     return out
 
 
+def _ec2_two_way_slab_code_check_rows(
+    d: pd.DataFrame, *, span_x_m: float, span_y_m: float, sdl_kpa: float, ll_kpa: float,
+) -> pd.Series:
+    """Return EC2-panel-check eligibility for beam-supported two-way RC slabs.
+
+    Unlike ``_rc_slab_code_check_rows`` this is a genuine two-way panel screen:
+    it needs both bay dimensions and is intentionally restricted to
+    ``floor_type == two_way_slab``.  It does not apply to beamless slabs.
+    """
+    out = pd.Series(False, index=d.index)
+    if min(span_x_m, span_y_m) <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
+        return out
+    from edca_code.scripts.code_checks.ec2_two_way_slab import check_ec2_two_way_slab
+    for idx, row in d.iterrows():
+        if str(row.get("floor_type", "") or "").strip().lower() != "two_way_slab":
+            continue
+        if str(row.get("beam_requirements", "") or "").strip().lower() == "none":
+            continue
+        if float(pd.to_numeric(pd.Series([row.get("pt_volume")]), errors="coerce").fillna(0.0).iloc[0]) > 0:
+            continue
+        h_m = _rc_section_dim_to_m(row.get("slab_depth", row.get("overall_depth")), row)
+        if not h_m:
+            continue
+        try:
+            result = check_ec2_two_way_slab(
+                h_m=float(h_m), lx_m=span_x_m, ly_m=span_y_m,
+                g_k=sdl_kpa, q_k=ll_kpa, cover_mm=25.0, bar_dia_mm=12.0,
+            )
+        except Exception:
+            logger.debug("[components] EC2 two-way slab check failed for row %s", idx, exc_info=True)
+            continue
+        out.loc[idx] = bool(result.get("success"))
+    return out
+
+
 def _rc_beam_code_check_rows(
     d: pd.DataFrame,
     *,
@@ -2416,6 +2451,7 @@ def _component_pass_flags(
     bay_area_m2: float = 0.0,
     beam_span_m: float = 0.0,
     bay_span_x_m: float = 0.0,
+    bay_span_y_m: float = 0.0,
     moment_frame_columns: bool = False,
     steel_beam_sls_checks: bool = True,
     steel_beam_max_span_depth_ratio: float = 16.0,
@@ -2745,6 +2781,15 @@ def _component_pass_flags(
                 rc_slab_pass = _rc_slab_code_check_rows(
                     d, span_m=_governing_span, sdl_kpa=sdl_req, ll_kpa=ll_req,
                 )
+                two_way_pass = _ec2_two_way_slab_code_check_rows(
+                    d, span_x_m=bay_span_x_m or _governing_span,
+                    span_y_m=bay_span_y_m or span_req,
+                    sdl_kpa=sdl_req, ll_kpa=ll_req,
+                )
+                # A two-way slab on beams is governed by the panel check above;
+                # do not let the legacy one-metre-strip screen rescue it.
+                _is_two_way_slab = d["floor_type"].fillna("").astype(str).str.strip().str.lower().eq("two_way_slab")
+                rc_slab_pass = rc_slab_pass.where(~_is_two_way_slab, two_way_pass)
                 d["pass_total_load"] = d["pass_total_load"] | rc_slab_pass
                 # ec_cip_twoway_*/aci_cip_twoway_* max_span tops out at 8.5m
                 # (straight-line +25mm depth = +1.0m span, same static-rating
@@ -3401,6 +3446,7 @@ def _evaluate_component_carbon(
         # post-tensioned slabs, and this override must never touch them.
         elif (
             _component == "floor"
+            and str(row.get("floor_type", "") or "").strip().lower() == "two_way_slab"
             and str(row.get("material_family", "") or "").strip().lower() == "concrete"
             and str(row.get("beam_requirements", "") or "").strip().lower() != "none"
             and not (pd.to_numeric(pd.Series([row.get("pt_volume")]), errors="coerce").iloc[0] > 0.0)
@@ -3426,36 +3472,15 @@ def _evaluate_component_carbon(
                         str(row.get("material_concrete_id", "") or "").strip(),
                         str(row.get("material_rebar_id",   "") or "").strip(),
                     )
-                    _cc_x = check_rc_beam(
-                        h_m=float(_h_m), b_m=1.0, L_m=span_x_m,
-                        g_k=_sdl, q_k=_ll,
-                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
-                        c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
-                        log_messages=False,
+                    from edca_code.scripts.code_checks.ec2_two_way_slab import check_ec2_two_way_slab
+                    _cc = check_ec2_two_way_slab(
+                        h_m=float(_h_m), lx_m=span_x_m,
+                        ly_m=max(span_y_m, governing_bay_span_m),
+                        g_k=_sdl, q_k=_ll, f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                        cover_mm=25.0, bar_dia_mm=12.0,
                     )
-                    # span_x_m/span_y_m are both pinned to the floor system's
-                    # own one-way panel-span override in irregular-bay mode
-                    # (see evaluate_and_write_component_catalogs, the "elif
-                    # component == 'floor'" branch a few hundred lines up) --
-                    # they do NOT represent the true rectangular bay's second
-                    # dimension the way they do for beam/column components.
-                    # Use the governing (longer) bay span passed in
-                    # separately for the true second direction, matching
-                    # what _rc_slab_code_check_rows already uses for the
-                    # depth/capacity rescue.
-                    _span_y_for_rebar = max(span_y_m, governing_bay_span_m)
-                    _cc_y = check_rc_beam(
-                        h_m=float(_h_m), b_m=1.0, L_m=_span_y_for_rebar,
-                        g_k=_sdl, q_k=_ll,
-                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
-                        c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
-                        log_messages=False,
-                    )
-                    if _cc_x.get("success") and _cc_y.get("success"):
-                        _cc_rebar = (
-                            float(_cc_x.get("rebar_volume_m3_per_m", 0.0) or 0.0)
-                            + float(_cc_y.get("rebar_volume_m3_per_m", 0.0) or 0.0)
-                        )
+                    if _cc.get("success"):
+                        _cc_rebar = float(_cc.get("rebar_volume_m3_per_m2", 0.0) or 0.0)
                         _cat = float(row.get("rebar_volume", 0.0) or 0.0)
                         if _cc_rebar > 0:
                             row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
@@ -3892,7 +3917,10 @@ def evaluate_and_write_component_catalogs(
             if component == "beam":
                 span_x_m, span_y_m = float(_beam_span_override), float(_slab_span_override)
             elif component == "floor":
-                span_x_m = span_y_m = float(_slab_span_override)
+                # Beam-supported two-way slabs require both real panel spans;
+                # using the short support spacing twice erases the long-direction
+                # moment and deflection demand in a rectangular Warneford bay.
+                span_x_m, span_y_m = float(_beam_span_override), float(_slab_span_override)
             else:
                 span_x_m, span_y_m = float(_beam_span_override), float(_slab_span_override)
         else:
