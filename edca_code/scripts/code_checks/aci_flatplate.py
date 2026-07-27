@@ -88,6 +88,18 @@ class ACIFlatPlateResult:
     phiVc_kN: float = 0.0
     punching_pass: bool = True
 
+    # Per-direction audit trail (2026-07-27 direction-2 independence fix --
+    # see _ddm_one_direction). dir1 mirrors this dataclass's own top-level
+    # M_neg_kNm/M_pos_kNm/As_*/rebar fields (kept for backward
+    # compatibility with existing callers, which all pass a single "the
+    # direction" design strip); dir2 is now a genuinely independent second
+    # DDM run (own ln, Mo, CS/MS split, As) rather than a copy of dir1.
+    dir1: Dict[str, Any] = field(default_factory=dict)
+    dir2: Dict[str, Any] = field(default_factory=dict)
+    governing_condition_dir1: str = ""
+    governing_condition_dir2: str = ""
+    total_rebar_area_mm2_per_m: float = 0.0
+
     raw: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -150,6 +162,120 @@ _CS_FRACTION_POSITIVE = 0.60   # Table 8.10.5.5, constant regardless of l2/l1
 _CS_FRACTION_EXT_NEG = 1.00    # Table 8.10.5.2 exterior negative, beta_t=0 (no edge beam)
 
 
+def _ddm_one_direction(
+    *,
+    h_m: float,
+    l1_m: float,
+    l2_m: float,
+    c1_m: float,
+    c2_m: float,
+    g_k_kPa: float,
+    q_k_kPa: float,
+    f_ck_MPa: float,
+    f_yk_MPa: float,
+    c_nom_mm: float,
+    phi_bar_mm: float,
+) -> Dict[str, Any]:
+    """One complete, independent ACI 318-19 DDM design strip: own ln, own
+    minimum-thickness check, own total static moment Mo (§8.10.3.2), own
+    longitudinal distribution (Table 8.10.4.2), own column-strip/middle-strip
+    lateral distribution (Tables 8.10.5.2/8.10.5.5), own flexural design
+    (Ch. 22) and own As,min floor (§24.4.3.2).
+
+    This is exactly the calculation `check_aci_flat_plate_ddm` already
+    performed for "direction 1" prior to 2026-07-27 -- extracted verbatim so
+    it can be called a SECOND time with l1/l2 (and c1/c2) swapped to obtain
+    a genuinely independent direction-2 design, instead of the previous
+    `2.0 * direction_1` shortcut. Effective depth d_m is deliberately kept
+    direction-independent (same cover/bar-diameter formula for both calls),
+    preserving the existing single-mat assumption -- this is the one
+    existing ACI design assumption explicitly preserved, not part of the
+    direction-2 correction itself.
+    """
+    if h_m <= 0 or l1_m <= 0 or l2_m <= 0:
+        raise ValueError(f"Invalid geometry: h_m={h_m}, l1_m={l1_m}, l2_m={l2_m}")
+
+    ln_m = max(l1_m - c1_m, 0.65 * l1_m)
+
+    h_min_m = aci_min_flat_plate_thickness_m(ln_m, fy_MPa=f_yk_MPa, panel_condition="ext_no_edge_beam")
+
+    d_m = h_m - (c_nom_mm + phi_bar_mm / 2.0) / 1000.0
+    if d_m <= 0:
+        raise ValueError(f"Effective depth d={d_m*1000:.1f}mm <= 0; check cover/section.")
+
+    # ── ULS load (ACI 318-19 5.3.1a governs for floor live load) ───────
+    qu = 1.2 * g_k_kPa + 1.6 * q_k_kPa
+
+    # ── Total factored static moment, §8.10.3.2, THIS direction's own l2/ln ──
+    Mo = qu * l2_m * ln_m ** 2 / 8.0
+
+    # ── Longitudinal distribution, Table 8.10.4.2 -- governing (larger) of
+    #    end-span/interior-span so one catalog row stays valid anywhere. ──
+    M_end_ext_neg = 0.26 * Mo
+    M_end_pos = 0.52 * Mo
+    M_end_int_neg = 0.70 * Mo
+    M_int_neg = 0.65 * Mo
+    M_int_pos = 0.35 * Mo
+
+    M_neg = max(M_end_ext_neg, M_end_int_neg, M_int_neg)
+    M_pos = max(M_end_pos, M_int_pos)
+
+    # ── Column-strip / middle-strip lateral distribution, Table
+    #    8.10.5.2 / 8.10.5.5 (beta_t=0, no edge beam), using THIS
+    #    direction's own l2/l1 ratio. ─────────────────────────────────────
+    l2_over_l1 = l2_m / l1_m if l1_m > 0 else 1.0
+    cs_frac_interior = _cs_fraction_negative(l2_over_l1)
+    cs_frac_for_cs_sizing = _CS_FRACTION_EXT_NEG           # 1.00 -> max CS demand
+    cs_frac_for_ms_sizing = cs_frac_interior               # e.g. 0.75 -> leaves MS its largest share (1-0.75)
+    cs_pos_frac = _CS_FRACTION_POSITIVE
+
+    M_cs_neg = M_neg * cs_frac_for_cs_sizing
+    M_ms_neg = M_neg * (1.0 - cs_frac_for_ms_sizing)
+    M_cs_pos = M_pos * cs_pos_frac
+    M_ms_pos = M_pos * (1.0 - cs_pos_frac)
+
+    cs_width_m = min(l1_m, l2_m) / 2.0
+    ms_width_m = max(l2_m - cs_width_m, 1e-6)
+
+    d_mm = d_m * 1000.0
+
+    As_cs_neg_flex = _flexure_As_mm2_per_m(M_cs_neg / cs_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+    As_ms_neg_flex = _flexure_As_mm2_per_m(M_ms_neg / ms_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+    As_cs_pos_flex = _flexure_As_mm2_per_m(M_cs_pos / cs_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+    As_ms_pos_flex = _flexure_As_mm2_per_m(M_ms_pos / ms_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
+
+    As_min_per_m = _As_min_slab_mm2_per_m(1000.0, h_m * 1000.0, f_yk_MPa)
+
+    As_cs_neg = max(As_cs_neg_flex, As_min_per_m)
+    As_ms_neg = max(As_ms_neg_flex, As_min_per_m)
+    As_cs_pos = max(As_cs_pos_flex, As_min_per_m)
+    As_ms_pos = max(As_ms_pos_flex, As_min_per_m)
+
+    governs_flexure = (
+        As_cs_neg_flex >= As_min_per_m or As_ms_neg_flex >= As_min_per_m
+        or As_cs_pos_flex >= As_min_per_m or As_ms_pos_flex >= As_min_per_m
+    )
+    governing_condition = "flexure" if governs_flexure else "minimum_reinforcement"
+
+    # ── Rebar area, THIS direction only, top+bottom (no 2x here -- the
+    #    orthogonal direction is a separate call, combined by the caller). ──
+    As_neg_avg = (As_cs_neg * cs_width_m + As_ms_neg * ms_width_m) / l2_m
+    As_pos_avg = (As_cs_pos * cs_width_m + As_ms_pos * ms_width_m) / l2_m
+    As_total_mm2_per_m = As_neg_avg + As_pos_avg
+
+    return {
+        "l1_m": l1_m, "l2_m": l2_m, "c1_m": c1_m, "c2_m": c2_m,
+        "ln_m": ln_m, "h_min_m": h_min_m, "d_m": d_m, "qu_kPa": qu,
+        "Mo_kNm": Mo, "M_neg_kNm": M_neg, "M_pos_kNm": M_pos,
+        "cs_width_m": cs_width_m, "ms_width_m": ms_width_m,
+        "As_cs_neg_mm2_per_m": As_cs_neg, "As_ms_neg_mm2_per_m": As_ms_neg,
+        "As_cs_pos_mm2_per_m": As_cs_pos, "As_ms_pos_mm2_per_m": As_ms_pos,
+        "As_min_mm2_per_m": As_min_per_m,
+        "As_total_mm2_per_m": As_total_mm2_per_m,
+        "governing_condition": governing_condition,
+    }
+
+
 def check_aci_flat_plate_ddm(
     *,
     h_m: float,
@@ -179,122 +305,80 @@ def check_aci_flat_plate_ddm(
 
     Returns
     -------
-    dict with success, status, As_min/CS/MS required reinforcement,
-    rebar_volume_m3_per_m2 (both directions combined, i.e. ready to compare
-    directly against a catalog rebar_volume field), and a punching-shear
-    pass/fail screen.
+    dict with success, status, As_min/CS/MS required reinforcement (all
+    direction-1, kept for backward compatibility with existing callers),
+    rebar_volume_m3_per_m2 (both directions combined -- direction 1 AND an
+    independently-designed direction 2, see `dir2`/`total_rebar_area_mm2_per_m`
+    below; NOT the previous `2.0 * direction_1` approximation), and a
+    punching-shear pass/fail screen.
+
+    2026-07-27 fix: direction 2 used to be obtained by doubling direction
+    1's own top+bottom total (`rebar_volume_m3_per_m2 = 2.0 * ...`), which
+    is only exact for a square, symmetric panel (l1==l2, c1==c2) and silently
+    wrong for any rectangular bay. Direction 2 is now a fully independent
+    second call into `_ddm_one_direction` with l1/l2 and c1/c2 swapped --
+    its own ln, Mo, longitudinal distribution, CS/MS split, flexural design,
+    and As,min check. For square symmetric panels dir2 is numerically
+    identical to dir1 (as it must be); for rectangular panels it differs.
     """
     res = ACIFlatPlateResult(h_m=h_m, l1_m=l1_m, l2_m=l2_m)
 
     try:
-        if h_m <= 0 or l1_m <= 0 or l2_m <= 0:
-            raise ValueError(f"Invalid geometry: h_m={h_m}, l1_m={l1_m}, l2_m={l2_m}")
+        dir1 = _ddm_one_direction(
+            h_m=h_m, l1_m=l1_m, l2_m=l2_m, c1_m=c1_m, c2_m=c2_m,
+            g_k_kPa=g_k_kPa, q_k_kPa=q_k_kPa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+            c_nom_mm=c_nom_mm, phi_bar_mm=phi_bar_mm,
+        )
+        # Independent direction 2: own span/panel-width/tributary-width/
+        # support-dimension inputs (l1<->l2, c1<->c2 swapped), not a copy.
+        dir2 = _ddm_one_direction(
+            h_m=h_m, l1_m=l2_m, l2_m=l1_m, c1_m=c2_m, c2_m=c1_m,
+            g_k_kPa=g_k_kPa, q_k_kPa=q_k_kPa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+            c_nom_mm=c_nom_mm, phi_bar_mm=phi_bar_mm,
+        )
 
-        ln_m = max(l1_m - c1_m, 0.65 * l1_m)
-        res.ln_m = ln_m
+        # Top-level fields mirror direction 1 (unchanged semantics/values
+        # for every existing caller of this function).
+        res.ln_m = dir1["ln_m"]
+        res.h_min_m = dir1["h_min_m"]
+        res.d_m = dir1["d_m"]
+        res.qu_kPa = dir1["qu_kPa"]
+        res.Mo_kNm = dir1["Mo_kNm"]
+        res.M_neg_kNm = dir1["M_neg_kNm"]
+        res.M_pos_kNm = dir1["M_pos_kNm"]
+        res.As_cs_neg_mm2_per_m = dir1["As_cs_neg_mm2_per_m"]
+        res.As_ms_neg_mm2_per_m = dir1["As_ms_neg_mm2_per_m"]
+        res.As_cs_pos_mm2_per_m = dir1["As_cs_pos_mm2_per_m"]
+        res.As_ms_pos_mm2_per_m = dir1["As_ms_pos_mm2_per_m"]
+        res.As_min_mm2_per_m = dir1["As_min_mm2_per_m"]
 
-        res.h_min_m = aci_min_flat_plate_thickness_m(ln_m, fy_MPa=f_yk_MPa, panel_condition="ext_no_edge_beam")
         if h_m + 1e-6 < res.h_min_m and log_messages:
             logger.warning(
                 "[aci_flatplate] h=%.3fm < Table 8.3.1.1 minimum %.3fm for ln=%.3fm",
-                h_m, res.h_min_m, ln_m,
+                h_m, res.h_min_m, res.ln_m,
             )
 
-        d_m = h_m - (c_nom_mm + phi_bar_mm / 2.0) / 1000.0
-        if d_m <= 0:
-            raise ValueError(f"Effective depth d={d_m*1000:.1f}mm <= 0; check cover/section.")
-        res.d_m = d_m
+        res.dir1 = dir1
+        res.dir2 = dir2
+        res.governing_condition_dir1 = dir1["governing_condition"]
+        res.governing_condition_dir2 = dir2["governing_condition"]
 
-        # ── ULS load (ACI 318-19 5.3.1a governs for floor live load) ───────
-        qu = 1.2 * g_k_kPa + 1.6 * q_k_kPa
-        res.qu_kPa = qu
-
-        # ── Total factored static moment, §8.10.3.2 ─────────────────────────
-        Mo = qu * l2_m * ln_m ** 2 / 8.0
-        res.Mo_kNm = Mo
-
-        # ── Longitudinal distribution, Table 8.10.4.2 (no beams, no edge
-        #    beam) -- take the governing (larger) demand across end-span and
-        #    interior-span conditions so one catalog row is valid anywhere
-        #    in the floor plate. ───────────────────────────────────────────
-        M_end_ext_neg = 0.26 * Mo
-        M_end_pos = 0.52 * Mo
-        M_end_int_neg = 0.70 * Mo
-        M_int_neg = 0.65 * Mo
-        M_int_pos = 0.35 * Mo
-
-        M_neg = max(M_end_ext_neg, M_end_int_neg, M_int_neg)
-        M_pos = max(M_end_pos, M_int_pos)
-        res.M_neg_kNm = M_neg
-        res.M_pos_kNm = M_pos
-
-        # ── Column-strip / middle-strip lateral distribution, Table
-        #    8.10.5.2 / 8.10.5.5 (beta_t=0, no edge beam) ────────────────────
-        # Column strip and middle strip are each sized for their own worst
-        # case across the end-span (exterior, 100% CS / 0% MS) and
-        # interior-span (~75% CS / ~25% MS) conditions, since a catalog row
-        # is reused at both exterior and interior panel positions: the
-        # column strip governs at the exterior condition, the middle strip
-        # at the interior condition (exterior gives it nothing).
-        l2_over_l1 = l2_m / l1_m if l1_m > 0 else 1.0
-        cs_frac_interior = _cs_fraction_negative(l2_over_l1)
-        cs_frac_for_cs_sizing = _CS_FRACTION_EXT_NEG           # 1.00 -> max CS demand
-        cs_frac_for_ms_sizing = cs_frac_interior               # e.g. 0.75 -> leaves MS its largest share (1-0.75)
-        cs_pos_frac = _CS_FRACTION_POSITIVE
-
-        M_cs_neg = M_neg * cs_frac_for_cs_sizing
-        M_ms_neg = M_neg * (1.0 - cs_frac_for_ms_sizing)
-        M_cs_pos = M_pos * cs_pos_frac
-        M_ms_pos = M_pos * (1.0 - cs_pos_frac)
-
-        # Column strip / middle strip each nominally span half of l2 (ACI
-        # 318-19 8.4.1.5/8.4.1.6: column strip width = min(l1,l2)/4 each
-        # side of the column line = min(l1,l2)/2 total; middle strip takes
-        # the remaining l2 - min(l1,l2)/2). Moments above are already totals
-        # for the full l2 design strip; divide by each strip's own width to
-        # get a per-metre-width design moment, then design a standard
-        # 1000mm-wide section (the "_mm2_per_m" convention throughout this
-        # function) against that intensity.
-        cs_width_m = min(l1_m, l2_m) / 2.0
-        ms_width_m = max(l2_m - cs_width_m, 1e-6)
-
-        d_mm = d_m * 1000.0
-
-        As_cs_neg = _flexure_As_mm2_per_m(M_cs_neg / cs_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
-        As_ms_neg = _flexure_As_mm2_per_m(M_ms_neg / ms_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
-        As_cs_pos = _flexure_As_mm2_per_m(M_cs_pos / cs_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
-        As_ms_pos = _flexure_As_mm2_per_m(M_ms_pos / ms_width_m, 1000.0, d_mm, f_ck_MPa, f_yk_MPa)
-
-        As_min_per_m = _As_min_slab_mm2_per_m(1000.0, h_m * 1000.0, f_yk_MPa)
-
-        As_cs_neg = max(As_cs_neg, As_min_per_m)
-        As_ms_neg = max(As_ms_neg, As_min_per_m)
-        As_cs_pos = max(As_cs_pos, As_min_per_m)
-        As_ms_pos = max(As_ms_pos, As_min_per_m)
-
-        res.As_cs_neg_mm2_per_m = As_cs_neg
-        res.As_ms_neg_mm2_per_m = As_ms_neg
-        res.As_cs_pos_mm2_per_m = As_cs_pos
-        res.As_ms_pos_mm2_per_m = As_ms_pos
-        res.As_min_mm2_per_m = As_min_per_m
-
-        # ── Rebar volume, both directions ───────────────────────────────────
-        # Top steel (negative) governs at supports, bottom steel (positive)
-        # at midspan -- both are present somewhere in every panel, so this
-        # is a straight sum of top+bottom, each direction, averaged over CS
-        # and MS by strip width (weighted mean back to a per-l2-metre rate),
-        # then doubled for the two orthogonal directions (l1 and l2 each
-        # carry their own top+bottom mat under DDM).
-        As_neg_avg = (As_cs_neg * cs_width_m + As_ms_neg * ms_width_m) / l2_m
-        As_pos_avg = (As_cs_pos * cs_width_m + As_ms_pos * ms_width_m) / l2_m
-        As_total_mm2_per_m = As_neg_avg + As_pos_avg   # one direction, top+bottom
-        rebar_volume_one_dir_m3_per_m2 = As_total_mm2_per_m * 1e-6  # mm^2/m -> m^2/m = m^3/m^2
-        res.rebar_volume_m3_per_m2 = 2.0 * rebar_volume_one_dir_m3_per_m2  # both orthogonal directions
+        # ── Total reinforcement: genuine sum of two independently-designed
+        #    orthogonal directions (dir1's own top+bottom + dir2's own
+        #    top+bottom), replacing the old 2.0*dir1 shortcut. ──────────────
+        total_As_mm2_per_m = dir1["As_total_mm2_per_m"] + dir2["As_total_mm2_per_m"]
+        res.total_rebar_area_mm2_per_m = total_As_mm2_per_m
+        res.rebar_volume_m3_per_m2 = total_As_mm2_per_m * 1e-6  # mm^2/m -> m^2/m = m^3/m^2
 
         # ── Punching shear screen, ACI 318M 22.6.5.2(a) (simplest of the
         #    three governing equations; matches the "punching-shear screen"
         #    rigor already described for the existing 9-12in catalog rows,
-        #    not the full three-equation envelope). ──────────────────────────
+        #    not the full three-equation envelope). Punching demand/capacity
+        #    do not depend on which direction is "direction 1", so this is
+        #    unchanged and uses dir1's own d_m as before. ───────────────────
+        d_m = dir1["d_m"]
+        d_mm = d_m * 1000.0
+        qu = dir1["qu_kPa"]
         bo_m = 2.0 * (c1_m + d_m) + 2.0 * (c2_m + d_m)
         Vu_kN = qu * (l1_m * l2_m - (c1_m + d_m) * (c2_m + d_m))
         Vc_kN = (1.0 / 3.0) * math.sqrt(f_ck_MPa) * (bo_m * 1000.0) * d_mm / 1000.0
@@ -339,6 +423,13 @@ def check_aci_flat_plate_ddm(
         "Vu_kN": res.Vu_kN,
         "phiVc_kN": res.phiVc_kN,
         "punching_pass": res.punching_pass,
+        # Additive diagnostic fields (2026-07-27 direction-2 independence
+        # fix) -- existing keys above are all unchanged in name and meaning.
+        "dir1": res.dir1,
+        "dir2": res.dir2,
+        "governing_condition_dir1": res.governing_condition_dir1,
+        "governing_condition_dir2": res.governing_condition_dir2,
+        "total_rebar_area_mm2_per_m": res.total_rebar_area_mm2_per_m,
     }
 
 
