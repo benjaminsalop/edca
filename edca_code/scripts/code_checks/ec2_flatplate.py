@@ -79,6 +79,14 @@ class EC2FlatPlateResult:
     vRd_c_MPa: float = 0.0
     punching_pass: bool = True
 
+    # Per-direction audit trail (2026-07-27 direction-2 independence fix,
+    # mirroring aci_flatplate.py's identical correction). dir1 mirrors this
+    # dataclass's own top-level fields (backward compatible); dir2 is now
+    # an independently re-derived second DDM run, not `2.0 * dir1`.
+    dir1: Dict[str, Any] = field(default_factory=dict)
+    dir2: Dict[str, Any] = field(default_factory=dict)
+    total_rebar_area_mm2_per_m: float = 0.0
+
     raw: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -116,6 +124,73 @@ _CS_FRACTION_POS_UPPER = 0.70   # positive moment column-strip range 50-70%
 _CS_FRACTION_POS_LOWER = 0.50
 
 
+def _ddm_one_direction_ec2(
+    *, h_m: float, l1_m: float, l2_m: float, c1_m: float, c2_m: float,
+    g_k_kPa: float, q_k_kPa: float, f_ck_MPa: float, f_yk_MPa: float,
+    c_nom_mm: float, phi_bar_mm: float,
+) -> Dict[str, Any]:
+    """One complete, independent EC2 design strip -- identical structure to
+    aci_flatplate._ddm_one_direction, extracted so direction 2 can be a
+    genuine second call (l1/l2, c1/c2 swapped) instead of `2.0 * dir1`."""
+    if h_m <= 0 or l1_m <= 0 or l2_m <= 0:
+        raise ValueError(f"Invalid geometry: h_m={h_m}, l1_m={l1_m}, l2_m={l2_m}")
+
+    ln_m = max(l1_m - c1_m, 0.65 * l1_m)
+    h_min_m = ec2_min_flat_plate_thickness_m(ln_m)
+
+    d_m = h_m - (c_nom_mm + phi_bar_mm / 2.0) / 1000.0
+    if d_m <= 0:
+        raise ValueError(f"Effective depth d={d_m*1000:.1f}mm <= 0; check cover/section.")
+
+    qEd = 1.35 * g_k_kPa + 1.5 * q_k_kPa
+    Mo = qEd * l2_m * ln_m ** 2 / 8.0
+
+    M_end_ext_neg = 0.26 * Mo
+    M_end_pos = 0.52 * Mo
+    M_end_int_neg = 0.70 * Mo
+    M_int_neg = 0.65 * Mo
+    M_int_pos = 0.35 * Mo
+
+    M_neg = max(M_end_ext_neg, M_end_int_neg, M_int_neg)
+    M_pos = max(M_end_pos, M_int_pos)
+
+    M_cs_neg = M_neg * _CS_FRACTION_NEG_UPPER
+    M_ms_neg = M_neg * (1.0 - _CS_FRACTION_NEG_LOWER)
+    M_cs_pos = M_pos * _CS_FRACTION_POS_UPPER
+    M_ms_pos = M_pos * (1.0 - _CS_FRACTION_POS_LOWER)
+
+    cs_width_m = min(l1_m, l2_m) / 2.0
+    ms_width_m = max(l2_m - cs_width_m, 1e-6)
+    d_mm = d_m * 1000.0
+
+    As_cs_neg = _flexure_As_mm2_per_m(M_cs_neg / cs_width_m, d_mm, f_ck_MPa, f_yk_MPa)
+    As_ms_neg = _flexure_As_mm2_per_m(M_ms_neg / ms_width_m, d_mm, f_ck_MPa, f_yk_MPa)
+    As_cs_pos = _flexure_As_mm2_per_m(M_cs_pos / cs_width_m, d_mm, f_ck_MPa, f_yk_MPa)
+    As_ms_pos = _flexure_As_mm2_per_m(M_ms_pos / ms_width_m, d_mm, f_ck_MPa, f_yk_MPa)
+
+    As_min_per_m = _As_min(1.0, d_m, f_ck_MPa, f_yk_MPa)
+
+    As_cs_neg = max(As_cs_neg, As_min_per_m)
+    As_ms_neg = max(As_ms_neg, As_min_per_m)
+    As_cs_pos = max(As_cs_pos, As_min_per_m)
+    As_ms_pos = max(As_ms_pos, As_min_per_m)
+
+    As_neg_avg = (As_cs_neg * cs_width_m + As_ms_neg * ms_width_m) / l2_m
+    As_pos_avg = (As_cs_pos * cs_width_m + As_ms_pos * ms_width_m) / l2_m
+    As_total_mm2_per_m = As_neg_avg + As_pos_avg
+
+    return {
+        "l1_m": l1_m, "l2_m": l2_m, "c1_m": c1_m, "c2_m": c2_m,
+        "ln_m": ln_m, "h_min_m": h_min_m, "d_m": d_m, "qEd_kPa": qEd,
+        "Mo_kNm": Mo, "M_neg_kNm": M_neg, "M_pos_kNm": M_pos,
+        "As_cs_neg_mm2_per_m": As_cs_neg, "As_ms_neg_mm2_per_m": As_ms_neg,
+        "As_cs_pos_mm2_per_m": As_cs_pos, "As_ms_pos_mm2_per_m": As_ms_pos,
+        "As_min_mm2_per_m": As_min_per_m,
+        "As_neg_avg_mm2_per_m": As_neg_avg, "As_pos_avg_mm2_per_m": As_pos_avg,
+        "As_total_mm2_per_m": As_total_mm2_per_m,
+    }
+
+
 def check_ec2_flat_plate(
     *,
     h_m: float,
@@ -137,87 +212,61 @@ def check_ec2_flat_plate(
     Parameters mirror the ACI version; see that module's docstring. Returns
     a dict shaped the same way (success, rebar_volume_m3_per_m2, punching
     pass/fail) so callers can treat both code families interchangeably.
+
+    2026-07-27 fix (mirrors the identical aci_flatplate.py correction):
+    direction 2 used to be obtained by doubling direction 1's own top+bottom
+    total (`rebar_volume_m3_per_m2 = 2.0 * ...`), exact only for a square,
+    symmetric panel. Direction 2 is now an independent second call into
+    `_ddm_one_direction_ec2` with l1/l2 and c1/c2 swapped.
     """
     res = EC2FlatPlateResult(h_m=h_m, l1_m=l1_m, l2_m=l2_m)
 
     try:
-        if h_m <= 0 or l1_m <= 0 or l2_m <= 0:
-            raise ValueError(f"Invalid geometry: h_m={h_m}, l1_m={l1_m}, l2_m={l2_m}")
+        dir1 = _ddm_one_direction_ec2(
+            h_m=h_m, l1_m=l1_m, l2_m=l2_m, c1_m=c1_m, c2_m=c2_m,
+            g_k_kPa=g_k_kPa, q_k_kPa=q_k_kPa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+            c_nom_mm=c_nom_mm, phi_bar_mm=phi_bar_mm,
+        )
+        dir2 = _ddm_one_direction_ec2(
+            h_m=h_m, l1_m=l2_m, l2_m=l1_m, c1_m=c2_m, c2_m=c1_m,
+            g_k_kPa=g_k_kPa, q_k_kPa=q_k_kPa, f_ck_MPa=f_ck_MPa, f_yk_MPa=f_yk_MPa,
+            c_nom_mm=c_nom_mm, phi_bar_mm=phi_bar_mm,
+        )
 
-        ln_m = max(l1_m - c1_m, 0.65 * l1_m)
-        res.ln_m = ln_m
+        res.ln_m = dir1["ln_m"]
+        res.h_min_m = dir1["h_min_m"]
+        res.d_m = dir1["d_m"]
+        res.qEd_kPa = dir1["qEd_kPa"]
+        res.Mo_kNm = dir1["Mo_kNm"]
+        res.M_neg_kNm = dir1["M_neg_kNm"]
+        res.M_pos_kNm = dir1["M_pos_kNm"]
+        res.As_cs_neg_mm2_per_m = dir1["As_cs_neg_mm2_per_m"]
+        res.As_ms_neg_mm2_per_m = dir1["As_ms_neg_mm2_per_m"]
+        res.As_cs_pos_mm2_per_m = dir1["As_cs_pos_mm2_per_m"]
+        res.As_ms_pos_mm2_per_m = dir1["As_ms_pos_mm2_per_m"]
+        res.As_min_mm2_per_m = dir1["As_min_mm2_per_m"]
 
-        res.h_min_m = ec2_min_flat_plate_thickness_m(ln_m)
         if h_m + 1e-6 < res.h_min_m and log_messages:
             logger.warning(
                 "[ec2_flatplate] h=%.3fm < 7.4.2 span/depth screen minimum %.3fm for ln=%.3fm",
-                h_m, res.h_min_m, ln_m,
+                h_m, res.h_min_m, res.ln_m,
             )
 
-        d_m = h_m - (c_nom_mm + phi_bar_mm / 2.0) / 1000.0
-        if d_m <= 0:
-            raise ValueError(f"Effective depth d={d_m*1000:.1f}mm <= 0; check cover/section.")
-        res.d_m = d_m
+        res.dir1 = dir1
+        res.dir2 = dir2
 
-        # ── ULS load, EN 1990 Eq 6.10 ───────────────────────────────────────
-        qEd = 1.35 * g_k_kPa + 1.5 * q_k_kPa
-        res.qEd_kPa = qEd
+        total_As_mm2_per_m = dir1["As_total_mm2_per_m"] + dir2["As_total_mm2_per_m"]
+        res.total_rebar_area_mm2_per_m = total_As_mm2_per_m
+        res.rebar_volume_m3_per_m2 = total_As_mm2_per_m * 1e-6
 
-        # ── Total static moment (basic statics, code-agnostic) ─────────────
-        Mo = qEd * l2_m * ln_m ** 2 / 8.0
-        res.Mo_kNm = Mo
-
-        # ── Longitudinal distribution -- see module docstring: EC2 does not
-        #    mandate specific coefficients here, so this reuses the same
-        #    end-span/interior-span split as aci_flatplate.py's ACI Table
-        #    8.10.4.2 lookup, taking the governing value across both. ───────
-        M_end_ext_neg = 0.26 * Mo
-        M_end_pos = 0.52 * Mo
-        M_end_int_neg = 0.70 * Mo
-        M_int_neg = 0.65 * Mo
-        M_int_pos = 0.35 * Mo
-
-        M_neg = max(M_end_ext_neg, M_end_int_neg, M_int_neg)
-        M_pos = max(M_end_pos, M_int_pos)
-        res.M_neg_kNm = M_neg
-        res.M_pos_kNm = M_pos
-
-        # ── Column-strip / middle-strip, EN 1992-1-1 Annex I.1(2) ─────────
-        M_cs_neg = M_neg * _CS_FRACTION_NEG_UPPER
-        M_ms_neg = M_neg * (1.0 - _CS_FRACTION_NEG_LOWER)
-        M_cs_pos = M_pos * _CS_FRACTION_POS_UPPER
-        M_ms_pos = M_pos * (1.0 - _CS_FRACTION_POS_LOWER)
-
-        cs_width_m = min(l1_m, l2_m) / 2.0
-        ms_width_m = max(l2_m - cs_width_m, 1e-6)
+        # ── Punching shear, EN 1992-1-1 6.4.4 -- direction-independent,
+        #    uses dir1's own d_m/As averages as before. ─────────────────────
+        d_m = dir1["d_m"]
         d_mm = d_m * 1000.0
+        qEd = dir1["qEd_kPa"]
+        As_neg_avg = dir1["As_neg_avg_mm2_per_m"]
+        As_pos_avg = dir1["As_pos_avg_mm2_per_m"]
 
-        As_cs_neg = _flexure_As_mm2_per_m(M_cs_neg / cs_width_m, d_mm, f_ck_MPa, f_yk_MPa)
-        As_ms_neg = _flexure_As_mm2_per_m(M_ms_neg / ms_width_m, d_mm, f_ck_MPa, f_yk_MPa)
-        As_cs_pos = _flexure_As_mm2_per_m(M_cs_pos / cs_width_m, d_mm, f_ck_MPa, f_yk_MPa)
-        As_ms_pos = _flexure_As_mm2_per_m(M_ms_pos / ms_width_m, d_mm, f_ck_MPa, f_yk_MPa)
-
-        As_min_per_m = _As_min(1.0, d_m, f_ck_MPa, f_yk_MPa)
-
-        As_cs_neg = max(As_cs_neg, As_min_per_m)
-        As_ms_neg = max(As_ms_neg, As_min_per_m)
-        As_cs_pos = max(As_cs_pos, As_min_per_m)
-        As_ms_pos = max(As_ms_pos, As_min_per_m)
-
-        res.As_cs_neg_mm2_per_m = As_cs_neg
-        res.As_ms_neg_mm2_per_m = As_ms_neg
-        res.As_cs_pos_mm2_per_m = As_cs_pos
-        res.As_ms_pos_mm2_per_m = As_ms_pos
-        res.As_min_mm2_per_m = As_min_per_m
-
-        As_neg_avg = (As_cs_neg * cs_width_m + As_ms_neg * ms_width_m) / l2_m
-        As_pos_avg = (As_cs_pos * cs_width_m + As_ms_pos * ms_width_m) / l2_m
-        As_total_mm2_per_m = As_neg_avg + As_pos_avg
-        rebar_volume_one_dir_m3_per_m2 = As_total_mm2_per_m * 1e-6
-        res.rebar_volume_m3_per_m2 = 2.0 * rebar_volume_one_dir_m3_per_m2
-
-        # ── Punching shear, EN 1992-1-1 6.4.4 (basic control perimeter u1
-        #    at 2d from column face, rounded corners) ───────────────────────
         u1_m = 2.0 * (c1_m + c2_m) + 2.0 * math.pi * 2.0 * d_m
         VEd_kN = qEd * (l1_m * l2_m - (c1_m + 2.0 * d_m) * (c2_m + 2.0 * d_m))
         vEd_MPa = (VEd_kN * 1000.0) / (u1_m * 1000.0 * d_mm)
@@ -268,4 +317,7 @@ def check_ec2_flat_plate(
         "vEd_MPa": res.vEd_MPa,
         "vRd_c_MPa": res.vRd_c_MPa,
         "punching_pass": res.punching_pass,
+        "dir1": res.dir1,
+        "dir2": res.dir2,
+        "total_rebar_area_mm2_per_m": res.total_rebar_area_mm2_per_m,
     }
