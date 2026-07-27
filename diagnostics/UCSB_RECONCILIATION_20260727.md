@@ -2,6 +2,8 @@
 
 **Status: blocking contradiction resolved. No production change applied or recommended by this document. `run_edca.py` is restored to its pre-session state (no hunk from this session remains live). The candidate patch is preserved, unapplied, at `diagnostics/patches/ucsb_min_reinforcement_triple_count_fix.patch`. No golden fixture was read for writing, regenerated, or altered.**
 
+> **ADDENDUM (2026-07-27, later same day)** — a second round of this dispute arose after the user cited "-1.70%" from an authoritative workbook I initially could not locate. Once supplied (`/Users/benjaminsalop/Library/CloudStorage/OneDrive-Nexus365/Benjamin Salop - MSc Materials/Reports and Presentations/Tool Documentation and Validation/UCSB_Comparison_populated.xlsx`), direct inspection resolved it definitively: **the "-1.70%" figure is itself the product of a formula defect inside that workbook** (a missing `÷2` in exactly one cell, `Sheet1!U6`), not a correction to this session's -50.9% finding. See §9 below. The original -50.9% figure (§1 of this document) stands, independently confirmed by the workbook's own underlying row-17 data once normalized consistently with every sibling row. **No EDCA production change is warranted by either round of this dispute.** The workbook itself was not modified — read-only inspection only.
+
 ---
 
 ## Immediate safeguards — confirmed
@@ -126,3 +128,47 @@ Per the decision framework:
 ## 8. Confirmation
 
 No golden fixture (anything under `tests/fixtures/`, or any file this repository treats as an accepted reference/golden output) was read for the purpose of writing, regenerated, or altered during this reconciliation. All reads were of pre-existing, already-generated output CSVs/ndjson files under `outputs/`, none of which were modified.
+
+---
+
+## 9. Second-round addendum: the workbook-cited "-1.70%" traced to a missing `÷2` in `Sheet1!U6`
+
+### 9.1 File located
+`/Users/benjaminsalop/Library/CloudStorage/OneDrive-Nexus365/Benjamin Salop - MSc Materials/Reports and Presentations/Tool Documentation and Validation/UCSB_Comparison_populated.xlsx` (supplied by the user; not present anywhere in the repository, its worktrees, or the home directory search performed beforehand — confirmed genuinely external). Read-only via `openpyxl`; **not modified**.
+
+Cached values reproduce the user's cited figures exactly: `Sheet1!C6=23.042492396`, `D6=11.521246198`, `U6=11.325318553409545`, `AO6=-0.19592764459045497`, `AP6=-0.017005768405892283`.
+
+### 9.2 Exact formula traced
+`Sheet1!U6` (uncached, `data_only=False`): **`=UCSB_tool!AE17*7850/1000`**.
+
+`UCSB_tool` row 17 (`assembly_id=2`): `structural_class="CIP PT Flat Slab Floor, RC Primary Beams, RC Columns"`, `floor_family=aci_short_span_pt_beam_6in`, `floor_variant=aci_short_span_pt_beam_6in_1`, `beam_family=aci_short_span_beam_8x16`, `beam_variant=aci_short_span_beam_8x16_1` — **this confirms row 17 is the same, correct, beamed assembly identified in §1** of this document as UCSB's selected structural system. No disagreement about which assembly is correct in this round.
+
+`AE17` (`floor_rebar_volume_m3`) `= 1.442715739287841` m³. This is a **whole-building (both-levels) quantity**: `normalization_area_m2`/`gfa_m2` for this row `= 1802.318976 m²`, exactly `2 × 901.159488` (this session's established per-level area). `1.442715739287841 × 7850 / 1000 = 11.325318553...` t — matches `U6` exactly, confirming the formula's arithmetic is internally correct *as written* — the defect is that **it is missing a `÷2`** to convert this whole-building total to the per-level basis that `D6` (the reference side, `=C6/2`) uses.
+
+### 9.3 Proof this is an isolated formula defect, not an intentional convention
+Every sibling row in the same sheet, computing the same kind of tool-side quantity from the same `UCSB_tool` row (17), includes the `÷2`:
+
+| Row | Component | `U` formula | Divides by 2? |
+|---|---|---|---|
+| 5 | Floor Concrete | `=UCSB_tool!AC17*2400/1000/2` | **Yes** |
+| **6** | **Floor Rebar** | **`=UCSB_tool!AE17*7850/1000`** | **No — missing** |
+| 7 | Wall Concrete | `=UCSB_tool!CC17*2400/1000/2` | Yes |
+| 8 | Wall Rebar | `=UCSB_tool!CE17*7850/1000/2` | Yes |
+| 9 | Column Concrete | `=UCSB_tool!BP17*2400/1000/2` | Yes |
+| 10 | Column Rebar | `=UCSB_tool!BR17*7850/1000/2` | Yes |
+
+Row 6 is the **only** row in this comparison table missing the `÷2` divisor that every other row applies to convert the same `UCSB_tool` row's whole-building quantity to a per-level basis. This is not a different, deliberate convention for reinforcement specifically — row 8 (Wall Rebar) and row 10 (Column Rebar) are both reinforcement quantities from the identical row 17, and both correctly divide by 2.
+
+### 9.4 Corrected, apples-to-apples per-level comparison
+Applying the same `÷2` every sibling row already uses: `11.325318553 / 2 = 5.662659277` t/level. Against the reference `11.521246198` t/level: **signed error = -50.850%**.
+
+This is not a new, third number — it **independently reproduces this session's own live-production figure** (5.6614–5.6627 t/level, -50.85% to -50.87%, computed directly from `pt_slab.py`/`_add_short_span_pt_beam_slab_options` in §1, with no reference to this workbook at all). Two independent derivations — one from live production code, one from the authoritative workbook's own row-17 data corrected for its one missing divisor — converge on the same ≈-50.85% figure.
+
+### 9.5 Determination
+- **The workbook comparison as currently formulated (`AP6=-1.70%`) is reproducible but not correct** — it compares a whole-building (2-level) modeled quantity against a per-level reference quantity, an internal normalization-boundary error confined to one cell (`Sheet1!U6`) in the workbook, not a code-side defect.
+- Per the decision rule ("if the workbook comparison is correct and reproducible, withdraw the ≈-50.9% claim"): the comparison is reproducible but **not correct**, so the ≈-50.9% (more precisely, ≈-50.85%) finding is **not withdrawn** — it is now doubly confirmed.
+- **No production fix is warranted.** This is purely a workbook formula issue (a missing `/2`), external to this repository's code. Per the explicit instruction, the workbook was not altered — this finding is reported, not corrected in place. Whether to fix `Sheet1!U6` in that external file is the user's call, not this session's.
+- UCSB's real, accepted mild-reinforcement residual remains **≈-50.85%**, an open validation gap consistent with the 2026-07-22 memory's own conclusion (catalog-granularity gap: no exact-fit imperial short-span PT+band-beam family at UCSB's true 13.42 ft bay), not a code defect this or the prior round found evidence to fix.
+
+### 9.6 Confirmation
+The externally-supplied workbook was opened read-only (`openpyxl`, both cached and formula views) and was not written to, saved, or altered in any way. No file inside this repository was touched during this second-round check.
