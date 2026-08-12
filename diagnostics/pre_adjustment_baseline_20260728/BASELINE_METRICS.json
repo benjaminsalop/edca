@@ -1,0 +1,13 @@
+{
+  "status": "BLOCKED_PENDING_FRESH_FULL_PIPELINE_RUN",
+  "mapping_version": "pre-adjustment-scope-v1-20260728",
+  "total_observations": 316,
+  "calibration_eligible_observations": 164,
+  "provisional_observations": 5,
+  "excluded_observations": 152,
+  "grade_a_raw_from_claude": 122,
+  "grade_a_effective_units_from_claude": 103,
+  "grade_b_raw_from_claude": 43,
+  "grade_b_effective_units_from_claude": 21,
+  "factor_candidates": "unset; no fitting performed"
+}

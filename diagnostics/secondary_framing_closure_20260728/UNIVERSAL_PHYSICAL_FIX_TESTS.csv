@@ -1,0 +1,7 @@
+test,result,basis
+direct enumeration,rejected as production correction,"fixed-area enumeration is a diagnostic and changes edge closure convention, not a proven omission"
+explicit beam count by bay,rejected as production correction,normalised density equals hand reconstruction for the stated interior-line rule
+deck-span spacing,rejected as production correction,source does not disclose direction/support topology
+perimeter/closure framing,rejected as production correction,not attributable from the source literal
+shared-line/floor scaling,rejected as production correction,enumeration owns each interior line once and applies 3 floors once
+construction-stage/serviceability/minimum depth,rejected as production correction,may affect sizing but cannot calibrate an unresolved package

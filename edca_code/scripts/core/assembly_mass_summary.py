@@ -196,7 +196,21 @@ def _quantity_kg_or_m3(
     kind: str,
     normalization_area_m2: float,
 ) -> pd.Series:
-    source = _num(assemblies, f"{component}_{source_material}_{kind}_per_m2") * normalization_area_m2
+    # Mass calibration is calibration-aware here, by design: if
+    # assembly_summary.py's mass-calibration block has run, it publishes an
+    # `..._effective_mass_per_m2` field alongside the untouched raw
+    # `..._mass_per_m2` analytical field (see that module for the full
+    # analytical/adjusted/effective split). Aggregation must use the
+    # effective value -- adjusted when calibration is enabled, analytical
+    # when it is not -- so it reads that field when present and falls back to
+    # the raw analytical field otherwise (e.g. assemblies produced before this
+    # calibration layer existed). This changes only the VALUE feeding the
+    # existing frozen output column, never the frozen schema/column names.
+    effective_col = f"{component}_{source_material}_effective_mass_per_m2"
+    if kind == "mass" and effective_col in assemblies.columns:
+        source = _num(assemblies, effective_col) * normalization_area_m2
+    else:
+        source = _num(assemblies, f"{component}_{source_material}_{kind}_per_m2") * normalization_area_m2
     status = _status(assemblies, component)
     failed = status.isin(FAILURE_STATUSES) | status.str.contains("failed", na=False)
     not_required = status.eq("not_required")
@@ -341,6 +355,87 @@ def build_assembly_mass_summary(
     out = out.reindex(columns=SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA)
     validate_ranked_mass_schema(list(out.columns))
     return out
+
+
+_CALIBRATION_DETAIL_COMPONENTS = ("floor", "beam", "sec_beam", "column", "lateral")
+_CALIBRATION_DETAIL_MATERIALS = ("concrete", "structural_steel", "rebar", "pt", "timber", "screed")
+
+
+def build_assembly_mass_calibration_detail(
+    assemblies: pd.DataFrame,
+    *,
+    total_gfa_m2: float | None = None,
+    case_id: str | None = None,
+) -> pd.DataFrame:
+    """Compact, calibration-aware companion to build_assembly_mass_summary().
+
+    summary_assemblies_ranked_mass.csv's schema is frozen by explicit contract
+    (see SUMMARY_ASSEMBLIES_RANKED_MASS_SCHEMA's docstring: "any new field
+    belongs in a separate diagnostics/extended-output file, never appended or
+    interleaved here") -- it can carry the *effective* mass (analytical when
+    calibration is disabled, adjusted when enabled) but not the raw
+    analytical/adjusted pair alongside it without violating that contract.
+
+    This function is that separate file: one row per (assembly, component,
+    material) with analytical_mass, adjusted_mass, effective_mass,
+    calibration_group, calibration_factor, calibration_status, and
+    calibration_version, at the same compact per-assembly granularity as the
+    mass summary. Only rows where the source per-component/material
+    analytical field is present are emitted.
+    """
+    if assemblies.empty:
+        return pd.DataFrame(columns=[
+            "case_id", "assembly_id", "component", "material", "analytical_mass_kg",
+            "adjusted_mass_kg", "effective_mass_kg", "calibration_group",
+            "calibration_factor", "calibration_status", "calibration_version",
+        ])
+
+    area = float(total_gfa_m2 or 0.0)
+    rows: list[dict[str, Any]] = []
+    for assembly_id, row in assemblies.iterrows():
+        for component in _CALIBRATION_DETAIL_COMPONENTS:
+            for material in _CALIBRATION_DETAIL_MATERIALS:
+                prefix = f"{component}_{material}_"
+                acol, dcol, ecol = (
+                    f"{prefix}analytical_mass_per_m2", f"{prefix}adjusted_mass_per_m2",
+                    f"{prefix}effective_mass_per_m2",
+                )
+                if acol not in assemblies.columns:
+                    continue
+                analytical = row.get(acol)
+                if analytical is None or (isinstance(analytical, float) and np.isnan(analytical)):
+                    continue
+                rows.append({
+                    "case_id": case_id or "",
+                    "assembly_id": assembly_id,
+                    "component": component,
+                    "material": material,
+                    "analytical_mass_kg": float(analytical) * area,
+                    "adjusted_mass_kg": float(row.get(dcol, analytical)) * area,
+                    "effective_mass_kg": float(row.get(ecol, analytical)) * area,
+                    "calibration_group": row.get(f"{prefix}calibration_group", ""),
+                    "calibration_factor": row.get(f"{prefix}calibration_factor", 1.0),
+                    "calibration_status": row.get(f"{prefix}calibration_status", ""),
+                    "calibration_version": row.get("mass_calibration_version", "none"),
+                })
+    return pd.DataFrame(rows)
+
+
+def write_assembly_mass_calibration_detail(
+    assemblies: pd.DataFrame,
+    path: str | Path,
+    *,
+    total_gfa_m2: float | None = None,
+    case_id: str | None = None,
+) -> pd.DataFrame:
+    complete = _bool_col(assemblies, "assembly_complete", default=True)
+    exportable = assemblies.loc[complete].copy()
+    detail = build_assembly_mass_calibration_detail(
+        exportable, total_gfa_m2=total_gfa_m2, case_id=case_id,
+    )
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    detail.to_csv(path, index=False)
+    return detail
 
 
 def write_assembly_mass_summary(

@@ -1,0 +1,62 @@
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Hemmati Adohi Hall mass-timber superstructure validation"
+LOCATION: "Fayetteville, AR"
+REGION: US
+UNIT: imperial
+CODE_FAMILY: ASCE
+
+FLOOR_PLATE:
+  mode: area
+  area_per_floor: 40000
+  length:
+  width:
+
+FLOOR_TO_FLOOR_HEIGHT: 10.5
+NUM_FLOORS: 5
+INCLUDE_LATERAL_SYSTEM: false
+DEPTH_LIMIT_ENABLED: false
+FIRE_RESISTANCE_PERIOD: 60
+
+NOTES: >-
+  Hemmati et al. Adohi Hall validation. Published project area is approximately
+  200,000 ft2 over five floors and the structural planning uses a 20 ft grid
+  increment. Gravity-superstructure comparison only. Exclude foundations,
+  podium/basement concrete, enclosure, and lateral systems from the comparison.
+  The 10.5 ft representative floor-to-floor height is an explicit modeling
+  assumption because the article does not publish one uniform value.
+
+SPANS:
+  mode: list
+  range: [20.0]
+  sweep: false
+  step: 1.0
+  edge_cantilever_max: 0
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 20.0
+ONE_WAY_BEAM_MIN_SPAN: 20.0
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+
+PROGRAM:
+- floors: [0, 4]
+  occupancy: Residential_ASCE
+
+PROGRAM_DEFAULT: Residential_ASCE
+RESULTS_SCOPE: PER_ROW

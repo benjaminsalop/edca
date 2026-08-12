@@ -1,0 +1,75 @@
+# =============================================================================
+# EDCA VALIDATION CONTROL FILE — PIEROBON ET AL. 2019
+# Exact published above-grade geometry; gravity-system comparison only.
+# The 30 ft x 20 ft grid is represented using a 30 ft governing span and
+# 20 ft one-way panel/secondary framing span under the current scalar-span input.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Pierobon hybrid CLT — gypsum fireproofing"
+NOTES: >-
+  Pierobon et al. 2019 protected-timber scenario. Exact published inputs:
+  105 mm 3-ply CLT floor panel, 63 mm reinforced normal-weight concrete
+  topping for vibration control, glulam beams, glulam columns, and external
+  gypsum protection for a two-hour rating. Foundations, basement, RC shear
+  walls, facade, roof and gypsum quantity are excluded from this gravity-only
+  comparison. Structural charring minima are disabled because the timber is
+  externally protected. Use the Pierobon 105 mm + 63 mm topping catalog rows
+  when selecting the source-comparable output.
+FIRE_RESISTANCE_MINIMA: false
+
+LOCATION: "Seattle, WA"
+UNIT: imperial
+CODE_FAMILY: ASCE
+REGION: US
+
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 160
+  width: 90
+
+# Published: first floor 16 ft, Floors 2–8 at 14 ft.
+# Current EDCA accepts one repeated height, so use the exact height-weighted mean.
+FLOOR_TO_FLOOR_HEIGHT: 14.25
+NUM_FLOORS: 8
+INCLUDE_LATERAL_SYSTEM: false
+
+# Published gravity grid: 30 ft x 20 ft, 36 columns per floor.
+IDEAL_COLUMN_SPACING: 20
+SPANS:
+  mode: list
+  range:
+    - 30
+  sweep: false
+  step: 1.0
+  edge_cantilever_max: 0
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 20
+ONE_WAY_BEAM_MIN_SPAN: 30
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 120
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+
+FACTORED_LOADS: false
+PROGRAM:
+  - floors: [0, 7]
+    occupancy: Office_ASCE
+PROGRAM_DEFAULT: Office_ASCE
+RESULTS_SCOPE: PER_ROW

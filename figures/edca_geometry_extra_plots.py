@@ -108,6 +108,14 @@ MATERIAL_VOLUME_COLS = [
     "rebar_volume_per_m2", "pt_volume_per_m2", "timber_volume_per_m2",
 ]
 
+# In a geometry-sweep assembly summary the ``total_*`` fields are already the
+# total contribution of every component.  Use those first; summing individual
+# floor/beam/column fields as well would double-count the system mass.
+TOTAL_MASS_COLS = [
+    "total_concrete_mass_per_m2", "total_structural_steel_mass_per_m2",
+    "total_rebar_mass_per_m2", "total_pt_mass_per_m2",
+    "total_timber_mass_per_m2", "total_screed_mass_per_m2",
+]
 MATERIAL_MASS_COLS = [
     "structural_steel_mass_per_m2", "rebar_mass_per_m2", "pt_mass_per_m2", "timber_mass_per_m2",
 ]
@@ -244,11 +252,44 @@ def find_span_file(root: Path, span: int, stem: str) -> Path | None:
     return None
 
 
-def load_span_series(root: Path, stem: str, spans: Iterable[int]) -> pd.DataFrame:
+def load_span_series(root: Path, stem: str, spans: Iterable[int], height: float | None = None) -> pd.DataFrame:
     frames: list[pd.DataFrame] = []
     seen_paths: set[Path] = set()
-    for span in spans:
-        path = find_span_file(root, span, stem)
+    requested = list(spans)
+    # Modern geometry sweeps are point folders, not legacy ``4m/`` folders.
+    modern_points: dict[int, list[tuple[float, Path]]] = {}
+    for point in root.glob("span_*__height_*"):
+        match = re.fullmatch(r"span_(\d+(?:\.\d+)?)m__height_(\d+(?:\.\d+)?)m", point.name)
+        if match and float(match.group(1)).is_integer():
+            modern_points.setdefault(int(float(match.group(1))), []).append((float(match.group(2)), point))
+    available_heights = sorted({h for values in modern_points.values() for h, _point in values})
+    selected_height = None
+    if available_heights:
+        selected_height = float(np.median(available_heights)) if height is None else min(available_heights, key=lambda h: abs(h - height))
+
+    for span in requested:
+        modern_path = None
+        if selected_height is not None:
+            point = next((p for h, p in modern_points.get(span, []) if np.isclose(h, selected_height)), None)
+            if point:
+                modern_locations = {
+                    # The compact assembly summary has the same span-level
+                    # ranking metrics as summary_ranked_all without loading
+                    # the large raw variant export for every sweep point.
+                    "summary_ranked_all": point / "summary_assemblies_ranked.csv",
+                    # ``systems_Assembly_EC/summary_lowest_*`` is a floor
+                    # component catalogue, not an assembled-building result.
+                    # It produced misleading "thesis" charts (and zero-carbon
+                    # winners) when used beside the geometry sweep.  Derive
+                    # all assembly comparisons from the compact ranked
+                    # assembly table instead.
+                    "summary_lowest_overall": point / "summary_assemblies_ranked.csv",
+                    "summary_lowest_per_type": point / "summary_assemblies_ranked.csv",
+                }
+                modern_path = modern_locations.get(stem)
+                if modern_path is not None and not modern_path.exists():
+                    modern_path = None
+        path = modern_path or find_span_file(root, span, stem)
         if path is None or path in seen_paths:
             continue
         try:
@@ -259,6 +300,8 @@ def load_span_series(root: Path, stem: str, spans: Iterable[int]) -> pd.DataFram
         df = strip_case_suffixes(df)
         df["span_m"] = span
         df["source_file"] = str(path)
+        if selected_height is not None:
+            df["height_m"] = selected_height
         frames.append(df)
         seen_paths.add(path)
     if not frames:
@@ -277,7 +320,9 @@ def add_standard_metrics(df: pd.DataFrame) -> pd.DataFrame:
         df["plot_carbon"] = np.nan
 
     # Prefer per-m2 mass columns when available; otherwise use quantity columns as a relative proxy.
-    mass_cols = [c for c in MATERIAL_MASS_COLS if c in df.columns]
+    mass_cols = [c for c in TOTAL_MASS_COLS if c in df.columns]
+    if not mass_cols:
+        mass_cols = [c for c in MATERIAL_MASS_COLS if c in df.columns]
     if mass_cols:
         df["plot_mass"] = df[mass_cols].apply(pd.to_numeric, errors="coerce").fillna(0).sum(axis=1)
     else:
@@ -389,10 +434,10 @@ def pareto_mask(df: pd.DataFrame, cols: Sequence[str]) -> pd.Series:
 # Data preparation
 # -----------------------------------------------------------------------------
 
-def load_all(root: Path, spans: Iterable[int]) -> dict[str, pd.DataFrame]:
+def load_all(root: Path, spans: Iterable[int], height: float | None = None) -> dict[str, pd.DataFrame]:
     loaded = {}
     for stem in CSV_STEMS:
-        df = load_span_series(root, stem, spans)
+        df = load_span_series(root, stem, spans, height=height)
         df = add_standard_metrics(df)
         loaded[stem] = df
         if df.empty:
@@ -449,7 +494,7 @@ def plot_01_floor_type_frontier(lowest_per_type: pd.DataFrame, out: Path) -> Non
     cat = choose_label_col(df, ["floor_type", "typology", "type", "system_family"])
     plot_lines_by_category(
         df, cat, "plot_carbon", out / "01_floor_type_frontier.png",
-        "Lowest-carbon floor option within each floor type", "Embodied carbon (kgCO₂e/m²)",
+        "Lowest-carbon assembled option within each floor type", "Embodied carbon (kgCO₂e/m² GFA)",
         max_categories=10, agg="min",
     )
     if not df.empty:
@@ -480,7 +525,8 @@ def plot_02_feasibility(lowest_per_type: pd.DataFrame, candidates_beam: pd.DataF
     for comp in env["component"].unique():
         sub = env[env["component"] == comp].sort_values("span_m")
         plt.plot(sub["span_m"], sub["percent_feasible"], marker="o", linewidth=2, label=comp)
-    setup_axes("Feasibility envelope as span increases", "Span (m)", "Feasible candidates (%)")
+    title = "Feasible assembly options as span increases" if set(env["component"]) == {"Floor systems"} else "Feasibility envelope as span increases"
+    setup_axes(title, "Span (m)", "Feasible candidates (%)")
     plt.ylim(bottom=0)
     plt.gca().xaxis.set_major_locator(MaxNLocator(integer=True))
     plt.legend(frameon=False)
@@ -639,6 +685,46 @@ def plot_05_takeoff_breakdowns(take: pd.DataFrame, winners: pd.DataFrame, out: P
         savefig(out / "05b_winner_component_breakdown_from_takeoffs.png")
 
 
+def plot_05_summary_component_breakdown(ranked_all: pd.DataFrame, out: Path) -> None:
+    """Component-carbon stack for each span's best complete assembly.
+
+    Modern geometry sweeps deliberately keep this information in the compact
+    assembly summary rather than emitting legacy per-component takeoff files.
+    This produces the same analytical figure without pretending those takeoff
+    exports exist.
+    """
+    if ranked_all.empty or "plot_carbon" not in ranked_all.columns:
+        return
+    components = {
+        "Floor": "floor_carbon_per_m2",
+        "Primary beams": "beam_carbon_per_m2",
+        "Secondary beams": "secondary_beam_carbon_per_m2",
+        "Columns": "column_carbon_per_m2",
+        "Lateral": "lateral_carbon_per_m2",
+    }
+    available = {label: col for label, col in components.items() if col in ranked_all.columns}
+    if not available:
+        return
+    winners = ranked_all.dropna(subset=["span_m", "plot_carbon"]).sort_values(["span_m", "plot_carbon"])
+    winners = winners.groupby("span_m", as_index=False).first().sort_values("span_m")
+    if winners.empty:
+        return
+    comp = winners[["span_m", "assembly_family", "plot_carbon", *available.values()]].copy()
+    comp = comp.rename(columns={col: label for label, col in available.items()})
+    comp.to_csv(out / "05b_winner_component_breakdown_from_summary_data.csv", index=False)
+    plt.figure(figsize=(10, 6))
+    x = np.arange(len(comp))
+    bottom = np.zeros(len(comp))
+    for label in available:
+        vals = pd.to_numeric(comp[label], errors="coerce").fillna(0).to_numpy()
+        plt.bar(x, vals, bottom=bottom, label=label)
+        bottom += vals
+    plt.xticks(x, [str(int(s)) for s in comp["span_m"]], rotation=45, ha="right")
+    setup_axes("Component-carbon breakdown of the lowest-carbon assembly", "Span (m)", "Embodied carbon (kgCO₂e/m² GFA)")
+    plt.legend(frameon=False, ncol=2)
+    savefig(out / "05b_winner_component_breakdown_from_summary.png")
+
+
 def plot_06_mass_vs_carbon(summary_ranked_all: pd.DataFrame, take_agg: pd.DataFrame, out: Path) -> None:
     # Prefer takeoff aggregate because it has qty_kg and total/cost in one place.
     df = take_agg.copy()
@@ -662,12 +748,10 @@ def plot_06_mass_vs_carbon(summary_ranked_all: pd.DataFrame, take_agg: pd.DataFr
 
     plt.figure(figsize=(9, 6))
     spans = sorted(df["span_m"].dropna().unique())
-    for span in spans:
-        sub = df[df["span_m"] == span]
-        plt.scatter(sub["mass"], sub["carbon"], s=28, alpha=0.45, label=f"{int(span)} m" if span in [min(spans), max(spans)] else None)
-    setup_axes("Mass/quantity intensity versus embodied carbon", "Material quantity or mass proxy", "Embodied carbon / impact units", grid_axis="both")
-    if len(spans) > 1:
-        plt.legend(frameon=False, title="Example spans")
+    scatter = plt.scatter(df["mass"], df["carbon"], c=df["span_m"], cmap="viridis", s=28, alpha=0.55)
+    cbar = plt.colorbar(scatter)
+    cbar.set_label("Span (m)")
+    setup_axes("Total structural material mass versus embodied carbon", "Total material mass (kg/m² GFA)", "Embodied carbon (kgCO₂e/m² GFA)", grid_axis="both")
     savefig(out / "06_mass_vs_carbon_by_span.png")
 
 
@@ -828,13 +912,14 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Output folder for figures and combined CSVs")
     parser.add_argument("--span-min", type=int, default=2)
     parser.add_argument("--span-max", type=int, default=20)
+    parser.add_argument("--height", type=float, help="Geometry-sweep height to plot; defaults to the median sampled height")
     args = parser.parse_args()
 
     spans = range(args.span_min, args.span_max + 1)
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
 
-    data = load_all(args.root, spans)
+    data = load_all(args.root, spans, height=args.height)
     take = combine_takeoffs(data)
     take_agg = aggregate_takeoffs(take)
 
@@ -861,6 +946,7 @@ def main() -> None:
     plot_03_carbon_penalty(ranked_all, out)
     plot_04_material_substitution(lowest_per_type, out)
     plot_05_takeoff_breakdowns(take, winners, out)
+    plot_05_summary_component_breakdown(ranked_all, out)
     plot_06_mass_vs_carbon(ranked_all, take_agg, out)
     plot_07_cost_carbon_pareto(take_agg, out)
     plot_08_dominated_options(take_agg, ranked_all, out)

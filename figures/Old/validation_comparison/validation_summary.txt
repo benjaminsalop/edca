@@ -1,0 +1,34 @@
+EDCA validation comparison summary
+==================================
+Total extracted rows: 209
+Component rows detected: 177
+Component rows used for material deviation charts after AO/AP + hidden-row filter: 123
+Option-total rows: 31
+
+Detected sheets:
+  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Hawkins_DLCA_Comparison | ref weight col D, tool weight col U
+  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Kumar_BoM_Comparison | ref weight col D, tool weight col U
+  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::MKA_CISC_Comparison | ref weight col D, tool weight col U
+  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Zeitz_Parking_Comparison | ref weight col D, tool weight col U
+  - UCSB_Comparison_populated.xlsx::Sheet1 | ref weight col D, tool weight col U
+  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x6.6 | ref weight col C, tool weight col T
+  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x7.5 | ref weight col C, tool weight col T
+  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x9.0 | ref weight col C, tool weight col T
+
+Weight option-total error (%):
+  median: 0.00
+  mean:   -68.71
+  min:    -1421.92
+  max:    44.56
+
+Carbon option-total error (%):
+  median: -0.43
+  mean:   -195751.76
+  min:    -1735066.17
+  max:    95.80
+
+Filtered component-row weight error used in charts (%):
+  median: -2.45
+  mean:   4.74
+  min:    -46.33
+  max:    1431.25

@@ -1,0 +1,17 @@
+stage,pre_weekend,post_weekend,first_difference,interpretation
+column_positions,169,169,false,unchanged
+tributary_grid,6.6 m x 6.6 m,6.6 m x 6.6 m,false,unchanged
+tributary_area,43.56 m2,43.56 m2,false,unchanged
+supported_levels,3,3,false,unchanged
+below_grade_levels,0,0,false,unchanged
+axial_demand,1366.2594 kN,1366.2594 kN,false,unchanged
+selected_section,350 mm x 350 mm,350 mm x 350 mm,false,unchanged
+reinforcement_area_per_length,0.003745 m2/m,0.003745 m2/m,false,unchanged
+concrete_area_per_length,0.1225 m2/m,0.1225 m2/m,false,unchanged
+concrete_volume_per_m2,0.008717860422405877,0.008717860422405877,false,unchanged
+rebar_volume_per_m2,0.00026651744719926544,0.00026651744719926544,false,unchanged
+column_concrete_mass,462079.8 kg,462079.8 kg,false,unchanged
+column_rebar_mass,73928.36724000002 kg,73928.36724000002 kg,false,unchanged
+catalog_axial_capacity,61249.93583549558 kgf,61249.93583549558 kgf,false,metadata retained
+code_axial_design_capacity,not emitted,3781.684869565218 kN,true,accepted RC capacity-source correction
+axial_utilization,not emitted,0.3612832499597142,true,accepted RC capacity-source correction

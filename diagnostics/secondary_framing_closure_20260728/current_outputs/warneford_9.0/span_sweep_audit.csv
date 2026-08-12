@@ -1,0 +1,4 @@
+case,span,stage,n_rows,max_sdl,max_ll,max_total,max_factored_total,n_variants,min_carbon
+Assembly_EC,9.0,start,16918,1.0,5.0,6.0,8.85,,
+Assembly_EC,9.0,after_span_depth_filter,12222,,,,,,
+Assembly_EC,9.0,after_takeoff_carbon,12222,,,,,12222.0,17.337084687639496

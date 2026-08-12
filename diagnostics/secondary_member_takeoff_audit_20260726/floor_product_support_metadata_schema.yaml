@@ -1,0 +1,26 @@
+# Experimental schema only. Blank values mean unknown, never "not required".
+# No member generator may emit a support unless its triggering field is sourced.
+fields:
+  spanning_direction: null
+  maximum_support_spacing_m: null
+  preferred_support_spacing_m: null
+  product_module_width_m: null
+  support_at_product_ends: null
+  support_at_panel_or_plank_joints: null
+  perimeter_support_requirement: null
+  allowable_cantilever_m: null
+  interrupted_run_header_requirement: null
+  bearing_line_requirement: null
+  construction_restraint_capability: null
+  restraint_direction: null
+  fixing_spacing_m: null
+catalogue_facts_available:
+  S350_normal_weight: [span_behavior, beam_requirements, max_span, secondary_beam_spacing_m, volumes, depth]
+  coreslab_hollowcore: [span_behavior, beam_requirements, max_span, depth, volumes]
+  clt: [span_behavior, beam_requirements, max_span, depth, volumes]
+blocked_generated_members:
+  - deck_end_support
+  - slab_edge_closure_support
+  - plank_bearing_or_perimeter_beam
+  - interrupted_run_header
+  - panel_joint_or_edge_support

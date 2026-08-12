@@ -1,0 +1,336 @@
+Warneford workbook inspection summary
+=======================================
+Source workbook: inputs/reference_workbooks/Warneford_Comparison.xlsx
+
+Sheet names:
+- Comparison
+- 6.6x6.6
+- 6.6x7.5
+- 6.6x9.0
+- summary_6_6
+- summary_7_5
+- summary_9_0
+- CSV remap audit
+- Calibration Factors
+
+Sheet: Comparison
+- row count: 44 (40 non-empty)
+- column count: 16
+- detected header row: None
+- detected units: none detected
+- detected columns:
+  - No conventional option/kgCO2e header row detected.
+- suspicious/missing values: 0 flagged
+
+Sheet: 6.6x6.6
+- row count: 62 (53 non-empty)
+- column count: 54
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 6: Concrete
+  - 7: Rebar
+  - 8: Steel
+  - 9: Wood
+  - 10: Other
+  - 11: tCO2eq (1 level)
+  - 12: Concrete
+  - 13: Rebar
+  - 14: Steel
+  - 15: Wood
+  - 16: Other
+  - 17: kgCO2eq /m2
+  - 18: Fron Glanville
+  - 19: Option
+  - 20: Component
+  - 21: Weight  (1 level)
+  - 22: Weight  (3 levels)
+  - 24: Concrete
+  - 25: Rebar
+  - 26: Screed
+  - 27: Steel
+  - 28: Wood
+  - 29: Other
+  - 30: tCO2eq (1 level)
+  - 31: tCO2eq (3 levels)
+  - 32: Concrete
+  - 33: Rebar
+  - 34: Screed
+  - 35: Steel
+  - 36: Wood
+  - 37: Other
+  - 38: kgCO2eq /m2
+  - 39: Warneford Option
+  - 40: My Option
+  - 41: Weight Contrast
+  - 42: Weight Percent
+  - 43: Carbon Contrast
+  - 44: Carbon Percent
+  - 45: Updated Weight Contrast
+  - 46: Updated Weight Percent
+  - 47: Updated Carbon Contrast
+  - 48: Updated Carbon Percent
+- suspicious/missing values: 48 flagged
+  - 6.6x6.6!R2C31: formula/error value #VALUE!
+  - 6.6x6.6!R2C32: formula/error value #VALUE!
+  - 6.6x6.6!R2C33: formula/error value #VALUE!
+  - 6.6x6.6!R2C34: formula/error value #VALUE!
+  - 6.6x6.6!R2C35: formula/error value #VALUE!
+  - 6.6x6.6!R2C36: formula/error value #VALUE!
+  - 6.6x6.6!R2C43: unusually large value -91062.38818952936
+  - 6.6x6.6!R5C37: unusually large value 26270.790785338886
+  - 6.6x6.6!R5C43: unusually large value -91585.13818952936
+  - 6.6x6.6!R8C31: formula/error value #VALUE!
+  - 6.6x6.6!R8C32: formula/error value #VALUE!
+  - 6.6x6.6!R8C33: formula/error value #VALUE!
+  - 6.6x6.6!R8C34: formula/error value #VALUE!
+  - 6.6x6.6!R8C35: formula/error value #VALUE!
+  - 6.6x6.6!R8C36: formula/error value #VALUE!
+  - 6.6x6.6!R8C37: formula/error value #VALUE!
+  - 6.6x6.6!R8C43: unusually large value -2894508.186346369
+  - 6.6x6.6!R9C43: unusually large value -1986474.5235798105
+  - 6.6x6.6!R11C37: unusually large value 302153.2477599995
+  - 6.6x6.6!R11C43: unusually large value -908163.0327665583
+
+Sheet: 6.6x7.5
+- row count: 61 (47 non-empty)
+- column count: 53
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 5: Concrete
+  - 6: Rebar
+  - 7: Steel
+  - 8: Wood
+  - 9: Other
+  - 10: tCO2eq (1 level)
+  - 11: Concrete
+  - 12: Rebar
+  - 13: Steel
+  - 14: Wood
+  - 15: Other
+  - 16: kgCO2eq /m2
+  - 17: Fron Glanville
+  - 18: Option
+  - 19: Component
+  - 20: Weight  (1 level)
+  - 21: Weight  (3 levels)
+  - 23: Concrete
+  - 24: Rebar
+  - 25: Screed
+  - 26: Steel
+  - 27: Wood
+  - 28: Other
+  - 29: tCO2eq (1 level)
+  - 30: tCO2eq (3 levels)
+  - 31: Concrete
+  - 32: Rebar
+  - 33: Screed
+  - 34: Steel
+  - 35: Wood
+  - 36: Other
+  - 37: kgCO2eq /m2
+  - 38: Warneford Option
+  - 39: My Option
+  - 40: Weight Contrast
+  - 41: Weight Percent
+  - 42: Carbon Contrast
+  - 43: Carbon Percent
+  - 44: Updated Weight Contrast
+  - 45: Updated Weight Percent
+  - 46: Updated Carbon Contrast
+  - 47: Updated Carbon Percent
+- suspicious/missing values: 41 flagged
+  - 6.6x7.5!R2C30: formula/error value #VALUE!
+  - 6.6x7.5!R2C31: formula/error value #VALUE!
+  - 6.6x7.5!R2C32: formula/error value #VALUE!
+  - 6.6x7.5!R2C33: formula/error value #VALUE!
+  - 6.6x7.5!R2C34: formula/error value #VALUE!
+  - 6.6x7.5!R2C35: formula/error value #VALUE!
+  - 6.6x7.5!R2C38: formula/error value #VALUE!
+  - 6.6x7.5!R8C30: formula/error value #VALUE!
+  - 6.6x7.5!R8C31: formula/error value #VALUE!
+  - 6.6x7.5!R8C32: formula/error value #VALUE!
+  - 6.6x7.5!R8C34: formula/error value #VALUE!
+  - 6.6x7.5!R8C38: formula/error value #VALUE!
+  - 6.6x7.5!R12C37: unusually large value 83470.9968
+  - 6.6x7.5!R12C43: unusually large value -19411.321615068664
+  - 6.6x7.5!R13C37: unusually large value 58472.25389495246
+  - 6.6x7.5!R13C43: unusually large value -56046.340664046504
+  - 6.6x7.5!R16C30: formula/error value #VALUE!
+  - 6.6x7.5!R16C31: formula/error value #VALUE!
+  - 6.6x7.5!R16C32: formula/error value #VALUE!
+  - 6.6x7.5!R16C33: formula/error value #VALUE!
+
+Sheet: 6.6x9.0
+- row count: 190 (53 non-empty)
+- column count: 48
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 5: Concrete
+  - 6: Rebar
+  - 7: Steel
+  - 8: Wood
+  - 9: Other
+  - 10: tCO2eq (1 level)
+  - 11: Concrete
+  - 12: Rebar
+  - 13: Steel
+  - 14: Wood
+  - 15: Other
+  - 16: kgCO2eq /m2
+  - 17: From Glanville
+  - 18: Option
+  - 19: Component
+  - 20: Weight  (1 level)
+  - 21: Weight  (3 levels)
+  - 23: Concrete
+  - 24: Rebar
+  - 25: Screed
+  - 26: Steel
+  - 27: Wood
+  - 28: Other
+  - 29: tCO2eq (1 level)
+  - 30: tCO2eq (3 levels)
+  - 31: Concrete
+  - 32: Rebar
+  - 33: Screed
+  - 34: Steel
+  - 35: Wood
+  - 36: Other
+  - 37: kgCO2eq /m2
+  - 38: Warneford Option
+  - 39: My Option
+  - 40: Weight Contrast
+  - 41: Weight Percent
+  - 42: Carbon Contrast
+  - 43: Carbon Percent
+  - 44: Updated Weight Contrast
+  - 45: Updated Weight Percent
+  - 46: Updated Carbon Contrast
+  - 47: Updated Carbon Percent
+- suspicious/missing values: 86 flagged
+  - 6.6x9.0!R2C30: formula/error value #VALUE!
+  - 6.6x9.0!R2C31: formula/error value #VALUE!
+  - 6.6x9.0!R2C32: formula/error value #VALUE!
+  - 6.6x9.0!R2C34: formula/error value #VALUE!
+  - 6.6x9.0!R2C38: formula/error value #VALUE!
+  - 6.6x9.0!R8C30: formula/error value #VALUE!
+  - 6.6x9.0!R8C31: formula/error value #VALUE!
+  - 6.6x9.0!R8C32: formula/error value #VALUE!
+  - 6.6x9.0!R8C34: formula/error value #VALUE!
+  - 6.6x9.0!R8C38: formula/error value #VALUE!
+  - 6.6x9.0!R11C37: unusually large value 52600.235489999905
+  - 6.6x9.0!R13C37: unusually large value 40240.45652944989
+  - 6.6x9.0!R13C43: unusually large value -42224.554415042585
+  - 6.6x9.0!R16C30: formula/error value #VALUE!
+  - 6.6x9.0!R16C31: formula/error value #VALUE!
+  - 6.6x9.0!R16C32: formula/error value #VALUE!
+  - 6.6x9.0!R16C33: formula/error value #VALUE!
+  - 6.6x9.0!R16C34: formula/error value #VALUE!
+  - 6.6x9.0!R16C35: formula/error value #VALUE!
+  - 6.6x9.0!R16C36: formula/error value #VALUE!
+
+Parsed table counts:
+- totals: 23 rows, 15 columns
+- carbon_comparison_by_span: 23 rows, 7 columns
+- mass_comparison_by_span: 23 rows, 8 columns
+- carbon_deviation_by_material: 132 rows, 8 columns
+- mass_deviation_by_material: 161 rows, 8 columns
+- carbon_mass_error_scatter: 23 rows, 7 columns
+- rank_comparison: 23 rows, 7 columns
+- material_components: 122 rows, 10 columns
+- confidence_matrix: 23 rows, 8 columns
+- notes: 73 rows, 3 columns
+
+Dropped/excluded rows and parsing notes:
+- 6.6x6.6 | RC flat slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | RC flat slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | RC flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | Two-way RC slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | Two-way RC slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | Two-way RC slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | RC waffle slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | RC waffle slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | RC waffle slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | PT flat slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | PT flat slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | PT flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | Composite steel frame: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | Composite steel frame: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | Composite steel frame: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | Steel with hollowcore: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | Steel with hollowcore: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | Steel with CLT: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | Steel with CLT: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | Steel with CLT: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x6.6 | Glulam with CLT: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x6.6 | Glulam with CLT: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x6.6 | Glulam with CLT: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | RC flat slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | RC flat slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | RC flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | Two-way RC slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | Two-way RC slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | Two-way RC slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | RC waffle slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | RC waffle slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | RC waffle slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | PT flat slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | PT flat slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | PT flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | Composite steel frame: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | Composite steel frame: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | Composite steel frame: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | Composite steel frame: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x7.5 | Steel with hollowcore: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | Steel with hollowcore: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | Steel with hollowcore: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x7.5 | Steel with CLT: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x7.5 | Steel with CLT: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x7.5 | Steel with CLT: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x7.5 | Steel with CLT: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x9.0 | RC flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | Two-way RC slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | Two-way RC slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | Two-way RC slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | RC waffle slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | RC waffle slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | RC waffle slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | PT flat slab: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | PT flat slab: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | PT flat slab: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | Composite steel frame: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | Composite steel frame: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | Composite steel frame: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | Composite steel frame: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x9.0 | Steel with hollowcore: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | Steel with hollowcore: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | Steel with hollowcore: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x9.0 | Steel with CLT: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | Steel with CLT: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | Steel with CLT: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | Steel with CLT: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- 6.6x9.0 | Glulam with CLT: Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid.
+- 6.6x9.0 | Glulam with CLT: Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid.
+- 6.6x9.0 | Glulam with CLT: Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas.
+- 6.6x9.0 | Glulam with CLT: Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total.
+- all | : Scatter retained 23 of 23 assembly-span cases.
+- confidence_matrix | : Scores are rule-based diagnostics: 3 high, 2 medium, 1 low, 0 incomplete/not comparable.
+
+Assumptions made while parsing:
+- Span tabs are detected by names matching '#.#x#.#'.
+- Assembly rows are detected where column A contains the span name and a numeric total weight/carbon value.
+- Carbon deviations are tool kgCO2e/m2 minus reference kgCO2e/m2.
+- Mass deviations by material are inferred from component-level weight differences grouped by component names.
+- Screed is preserved as its own material category where present.

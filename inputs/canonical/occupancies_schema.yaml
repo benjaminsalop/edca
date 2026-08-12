@@ -1,5 +1,5 @@
 name: occupancies
-description: Auto-generated schema for occupancies on 2026-07-21T05:16:15.715857+00:00
+description: Auto-generated schema for occupancies on 2026-08-03T08:38:17.121972+00:00
 columns:
 - name: use
   type: string

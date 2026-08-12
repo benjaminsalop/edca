@@ -239,3 +239,111 @@ The schema includes `core_area_ratio_default` but it is NaN for all lateral vari
 4. **If Warneford remains outside ±10%:** investigate whether beam/column selection criteria can be tightened (fire rating enforcement, minimum section depth rules).
 
 5. **Future (not blocking validation):** implement `core_area_ratio` scaling for lateral system takeoff so `INCLUDE_LATERAL_SYSTEM` can be enabled for full-building validations.
+
+---
+
+## 2026-07-26 — RC-column capacity-source correction and MKA scope sensitivity
+
+RC-column selection and utilization formerly used the catalog `axial_capacity`
+metadata.  RC candidates now calculate code design capacity from their actual
+section geometry, concrete and reinforcing-steel strengths, reinforcement area,
+and the applicable ACI tied-column or EC2 braced-column factors.  Candidate
+outputs add `axial_design_capacity_kn`, `axial_utilization`, and
+`axial_capacity_source`; `axial_capacity` remains non-governing metadata for RC
+and remains available to non-RC systems that legitimately use catalog capacity.
+Invalid/incomplete RC inputs fail closed with `rc_code_calculation_failed`.
+
+The MKA 18×18 in, 5 ksi, 2.40% tied-column forensic check found that the former
+catalog value of **16,026.565 kN** was not physically governing.  The calculated
+ACI design capacity is **4,187.852 kN** (lowest-storey utilization about 0.7909).
+The corrected capacities change reporting and eligibility only; the protected
+Warneford, UCSB, Zeitz RC, and MKA selected variants, dimensions, counts, and
+material take-offs remain unchanged.
+
+MKA scope sensitivity is documented but is not a production assumption: seven
+modeled 3.7 m intervals give 831.576 t of column concrete; eight identical
+intervals give 950.373 t (about −18.6% against 1,167.017 t).  No basement-column
+rule, practical-minimum rule, empirical multiplier, or other calibration was
+implemented. **Superseded 2026-07-26 (below):** the eight-interval (one
+documented below-grade parking level) scope was subsequently implemented as
+a general, opt-in control-file mechanism and accepted as MKA's production
+comparison scope — see "MKA below-grade parking-column scope correction
+(frozen)" below. The practical-minimum rule referenced here remains
+unimplemented as a default; it exists only as the separate, still-off-by-default
+`ACI_COLUMN_MIN_DIMENSION_IN` sensitivity option.
+
+## 2026-07-26 — unresolved raw-provenance input absence
+
+`outputs/resync_20260721/raw_output_manifest.csv` is tracked and declares
+SHA-256 values for the 19-case `raw_runs/` package, but the corresponding
+`outputs/resync_20260721/raw_runs/` files are not present in the working tree
+and are not tracked in `HEAD`.  This is a distinct provenance-input absence,
+not an RC-column or material-take-off regression.  `/outputs` is ignored;
+there is no Git LFS configuration/client and no local archive or sibling
+worktree copy of the raw-run package was found.
+
+Do not synthesize replacement raw runs.  The preferred correction, if an
+authentic archived package cannot be recovered, is a narrow fixture-contract
+change: keep the manifest and its SHA validation mandatory when `raw_runs/` is
+provided, but mark the repository fixture as externally archived and skip the
+on-disk existence/hash tests only when the entire package is absent.  A partial
+package must continue to fail hard, and the mapping build must continue to fail
+hard whenever a declared raw source is missing.
+
+## 2026-07-26 — MKA below-grade parking-column scope correction (frozen)
+
+Supersedes the "MKA scope sensitivity... not a production assumption" line
+in the 2026-07-26 RC-column entry above: a general, opt-in
+`COLUMN_BELOW_GRADE_LEVELS` control-file key was implemented
+(`edca_code/scripts/core/assembly_summary.py`, `run_edca.py`) and enabled,
+with a source citation, only in `setup/control_files/control_file_mka_D.yaml`
+— this is now the accepted, non-experimental MKA comparison scope. Full
+detail, tests, and the four-scenario breakdown are in
+`COLUMN_PRACTICAL_MINIMUM_AND_PARKING_SCOPE.md`; this entry records only the
+authoritative comparison numbers and their scope.
+
+**Accepted result (documented scope correction):**
+
+| | column concrete | column reinforcement | total column mass | reference | error |
+|---|---:|---:|---:|---:|---:|
+| previous (7 above-grade storeys only) | 831.583 t | 104.447 t | 831.583 t | 1,167.017 t | −28.74% |
+| **accepted (7 above-grade + 1 documented below-grade parking storey)** | — | — | **950.381 t** | **1,167.017 t** | **−18.56%** |
+
+Scope included: the one below-grade parking column segment explicitly
+documented in the primary source (Davies et al. 2017, p.6: "seven
+above-grade floors, with one floor of below grade parking"), modeled as one
+additional, independently-checked column-only storey at the same
+floor-to-floor height and column grid as the above-grade storeys. Scope
+excluded (not modeled, not estimated): basement walls, mat/pile
+foundations, retaining structures, and any below-grade slab — these remain
+outside EDCA's column takeoff exactly as before this change.
+
+**Sensitivity only, not the accepted result — the optional
+`ACI_COLUMN_MIN_DIMENSION_IN` practical-minimum-dimension option, left off
+by default and not enabled in `control_file_mka_D.yaml` or any other
+control file:**
+
+| scenario | total column mass | vs. reference | status |
+|---|---:|---:|---|
+| 20 in practical minimum only (no parking level) | 1,026.646 t | −12.03% | sensitivity |
+| parking level + 20 in practical minimum | 1,173.310 t | +0.54% | sensitivity |
+
+**Correction note on the catalog rows underlying this result:** the
+19×19in/20×20in/21×21in ACI gravity-column families added to close a
+catalog-granularity gap were originally generated with an experimental
+1.0%-reinforced variant at each size. That row's real embodied carbon (via
+the production carbon function) undercut the existing, unchanged
+18×18in@2.4% row, because reinforcement carbon dominates concrete carbon
+per unit volume by roughly 20×, which would have silently changed the
+carbon-ranked selection for UCSB and Zeitz as well as MKA. The 1.0% row was
+removed before acceptance and replaced with the corrected {2.0, 2.4, 3.0}%
+reinforcement-ratio set, which was verified (and is now permanently
+regression-tested, `tests/test_aci_column_catalog_carbon_ranking.py`) to
+leave 18×18in as the lowest-carbon eligible candidate for MKA, UCSB, and
+Zeitz's governing demands.
+
+**Conclusion:** the MKA column discrepancy is brought within the ±20%
+validation band by correcting the documented below-grade comparison scope.
+No member-capacity correction, catalog-size correction, or numerical
+calibration factor is required. The optional ACI practical minimum
+dimension remains an off-by-default sensitivity feature.

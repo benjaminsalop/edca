@@ -1,0 +1,30 @@
+focus_source,option_group,typology,source_typology,ref_weight_t,tool_weight_t,pct_weight_error,source_order
+UCSB,"Three Story, 108' x 104'","Three Story, 108' x 104'","UCSB — Three Story, 108' x 104'",606.522965477379,623.941062853515,2.871795194502918,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,955.4461124429623,991.4810947780246,3.771534769546042,0
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,1332.295722896976,1046.1947238238208,-21.474286388238962,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,68.830801858456,63.992378281947126,-7.029445314989402,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,1512.79796962597,1762.0415939479133,16.475671525627927,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,2169.55538869899,2039.0069212890469,-6.01729128880313,1
+MKA,Mass Timber,Mass Timber,MKA — Mass Timber,724.523814556861,615.895763489816,-14.993026990214942,1
+MKA,PT Slabs,PT Slabs,MKA — PT Slabs,1512.79796962597,1762.041593947913,16.475671525627913,1
+MKA,Reinforced Concrete,Reinforced Concrete,MKA — Reinforced Concrete,2169.55538869899,2039.006921289043,-6.017291288803308,1
+Kumar,Composite Steel frame 6.6x7.5,Composite Steel frame,Kumar — Composite Steel frame,408.12206993005,451.1246088022017,10.536685477343122,2
+Kumar,Glulam with CLT Slabs 6x6,Glulam with CLT Slabs,Kumar — Glulam with CLT Slabs,300.10725,234.14030018817152,-21.981125018415415,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,519.1759999999999,444.26265884901454,-14.429276613515531,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,895.8183,696.2998634191056,-22.27219923737821,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,456.7583685358666,534.6583163455794,17.054957976888318,2
+Kumar,PT Flat slab 6.6x7.5,PT Flat slab,Kumar — PT Flat slab,865.27855,666.067131645133,-23.022807898666503,2
+Zeitz,Composite Decking,Composite Decking,Zeitz — Composite Decking,43.0,45.1483395712607,4.99613853781558,3
+Zeitz,Mass Timber,Mass Timber,Zeitz — Mass Timber,57.75,34.0696992397012,-41.0048498013832,3
+Zeitz,PT Slabs,PT Slabs,Zeitz — PT Slabs,92.5,77.3907790925448,-16.334292872924536,3
+Zeitz,Precast Concrete,Precast Concrete,Zeitz — Precast Concrete,106.333333333333,121.026115152406,13.817663152733276,3
+Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,43.0,45.14833957126055,4.9961385378152325,3
+Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,57.75,34.0696992397011,-41.00484980138337,3
+Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,106.333333333333,121.0261151524054,13.8176631527327,3
+Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,92.5,77.3907790925448,-16.334292872924536,3
+Hawkins,Composite Steel Frame,Composite Steel Frame,Hawkins — Composite Steel Frame,599.616666666667,610.0417710464709,1.7386281868644764,4
+Hawkins,Glulam with CLT Slabs,Glulam with CLT Slabs,Hawkins — Glulam with CLT Slabs,697.883333333334,648.1438985367356,-7.12718479162205,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,1683.1333333333366,1353.382992262843,-19.591456870350523,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,714.066666666667,716.2424952434993,0.3047094449863279,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,1395.7666666666678,1385.7018302807212,-0.7210973457320887,4
+Hawkins,RC Flat Slab,RC Flat Slab,Hawkins — RC Flat Slab,1599.9,1271.52717412593,-20.524584403654604,4

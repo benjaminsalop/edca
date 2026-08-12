@@ -1,0 +1,40 @@
+focus_source,option_group,typology,source_typology,component_category,delta_weight_t,option_ref_weight_t,pct_point_contribution,source_order
+Hawkins,Composite Steel Frame,Composite Steel Frame,Hawkins — Composite Steel Frame,wood,10.425104379803884,599.616666666667,1.7386281868644764,4
+Hawkins,Glulam with CLT Slabs,Glulam with CLT Slabs,Hawkins — Glulam with CLT Slabs,wood,-49.7394347965984,697.883333333334,-7.12718479162205,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,concrete,-328.37282635007205,1683.1333333333366,-19.509614588866288,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-1.3775147204216296,1683.1333333333366,-0.08184228148423339,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,concrete,21.453134153485678,714.066666666667,3.0043601185910287,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,rebar,8.196320067099805e-09,714.066666666667,1.1478368126831951e-09,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-19.277305584849657,714.066666666667,-2.699650674752542,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,-10.064836385946698,1395.7666666666678,-0.7210973457320964,4
+Hawkins,RC Flat Slab,RC Flat Slab,Hawkins — RC Flat Slab,wood,-328.37282587407003,1599.9,-20.524584403654604,4
+Kumar,Composite Steel frame 6.6x7.5,Composite Steel frame,Kumar — Composite Steel frame,wood,43.00253887215172,408.12206993005,10.536685477343122,2
+Kumar,Glulam with CLT Slabs 6x6,Glulam with CLT Slabs,Kumar — Glulam with CLT Slabs,wood,-65.9669498118285,300.10725,-21.981125018415415,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,-74.913342392554,519.1759999999999,-14.429276852657676,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,1.2415685262112675e-06,519.1759999999999,2.3914212641017067e-07,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,concrete,-198.90440012883857,895.8183,-22.203654483151166,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,rebar,-0.6140364520557817,895.8183,-0.06854475422703261,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,concrete,26.776930784729814,456.7583685358666,5.862384277832268,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,other,27.395094615381893,456.7583685358666,5.997721443658829,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,rebar,-3.6671722057808003,456.7583685358666,-0.8028691882615913,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,steel,27.395094615381808,456.7583685358666,5.99772144365881,2
+Kumar,PT Flat slab 6.6x7.5,PT Flat slab,Kumar — PT Flat slab,post tensioning,-199.21141835486696,865.27855,-23.022807898666503,2
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,-286.1009990731552,1332.295722896976,-21.474286388238962,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,steel,-4.83842357650887,68.830801858456,-7.029445314989396,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,post tensioning,249.24362432194317,1512.79796962597,16.475671525627916,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,rebar,-130.54846740994316,2169.55538869899,-6.0172912888031265,1
+MKA,Mass Timber,Mass Timber,MKA — Mass Timber,wood,-108.62805106704502,724.523814556861,-14.993026990214942,1
+MKA,PT Slabs,PT Slabs,MKA — PT Slabs,post tensioning,249.24362432194312,1512.79796962597,16.475671525627913,1
+MKA,Reinforced Concrete,Reinforced Concrete,MKA — Reinforced Concrete,rebar,-130.54846740994708,2169.55538869899,-6.017291288803308,1
+UCSB,"Three Story, 108' x 104'","Three Story, 108' x 104'","UCSB — Three Story, 108' x 104'",concrete,17.41809737613596,606.522965477379,2.871795194502918,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,concrete,18.26430127041698,955.4461124429623,1.9115993076487934,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,post tensioning,17.06551368762662,955.4461124429623,1.7861304227814718,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,0.7051673770187143,955.4461124429623,0.0738050391157786,0
+Zeitz,Composite Decking,Composite Decking,Zeitz — Composite Decking,steel,2.148339571260699,43.0,4.99613853781558,3
+Zeitz,Mass Timber,Mass Timber,Zeitz — Mass Timber,wood,-23.6803007602988,57.75,-41.0048498013832,3
+Zeitz,PT Slabs,PT Slabs,Zeitz — PT Slabs,post tensioning,-15.109220907455196,92.5,-16.334292872924536,3
+Zeitz,Precast Concrete,Precast Concrete,Zeitz — Precast Concrete,concrete,14.692781819073005,106.333333333333,13.817663152733276,3
+Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,steel,2.14833957126055,43.0,4.9961385378152325,3
+Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,wood,-23.6803007602989,57.75,-41.00484980138337,3
+Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,post tensioning,-15.109220907455196,92.5,-16.334292872924536,3
+Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,concrete,14.692781819072394,106.333333333333,13.8176631527327,3

@@ -7,7 +7,7 @@ height runs, merges the summary CSVs, and creates height/span embodied-carbon
 plots.
 
 Typical use:
-    python make_height_span_plots.py
+    python figures/make_height_span_plots.py --base outputs/geometry_sweep --out figures/geometry_sweep_enhanced --exclude-regex ''
 
 Optional:
     python make_height_span_plots.py --base outputs/edca_run --out figures/height_span_carbon
@@ -25,6 +25,7 @@ and skips folders it cannot parse.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from pathlib import Path
 from typing import Optional
@@ -34,6 +35,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 CSV_NAME_PATTERNS = [
+    "summary_assemblies_ranked",
     "summary_ranked_all",
     "summary_lowest_overall",
     "summary_lowest_per_type",
@@ -103,10 +105,20 @@ def choose_carbon(df: pd.DataFrame, exclude_lateral: bool) -> pd.Series:
     ]:
         if col in df.columns:
             return pd.to_numeric(df[col], errors="coerce")
+        # Current per-case summary exports suffix metrics with e.g.
+        # ``__Office_EC``.  Treat those exactly like their unsuffixed peers.
+        suffixed = next((name for name in df.columns if name.startswith(f"{col}__")), None)
+        if suffixed is not None:
+            return pd.to_numeric(df[suffixed], errors="coerce")
     raise ValueError("No usable carbon column found.")
 
 
-def load_runs(base: Path, exclude_lateral: bool, exclude_regex: str | None) -> pd.DataFrame:
+def load_runs(
+    base: Path,
+    exclude_lateral: bool,
+    exclude_regex: str | None,
+    allow_span_mismatch: bool,
+) -> pd.DataFrame:
     frames = []
     if not base.exists():
         raise FileNotFoundError(f"Base folder not found: {base.resolve()}")
@@ -126,12 +138,36 @@ def load_runs(base: Path, exclude_lateral: bool, exclude_regex: str | None) -> p
         df = df.copy()
         df["_source_file"] = str(csv)
         df["_source_folder"] = str(folder)
-        df["height_m"] = parse_height(folder.name) or parse_height(csv.name) or parse_height(str(csv))
+        metadata_path = folder / "_sweep_metadata.json"
+        metadata = {}
+        if metadata_path.exists():
+            try:
+                metadata = json.loads(metadata_path.read_text())
+            except (OSError, json.JSONDecodeError) as exc:
+                print(f"Ignoring invalid {metadata_path}: {exc}")
+        df["height_m"] = metadata.get("floor_to_floor_height_m") or parse_height(folder.name) or parse_height(csv.name) or parse_height(str(csv))
+        df["live_load"] = metadata.get("live_load", np.nan)
+        df["occupancy"] = metadata.get("occupancy", "")
 
         if "demand_span_m" in df.columns:
             df["span_m"] = pd.to_numeric(df["demand_span_m"], errors="coerce")
+            requested_span = metadata.get("span_m")
+            observed_spans = sorted(df["span_m"].dropna().unique())
+            if (
+                requested_span is not None
+                and observed_spans
+                and not np.isclose(observed_spans, float(requested_span), rtol=0, atol=1e-6).all()
+            ):
+                message = (
+                    f"{folder.name}: requested span {float(requested_span):g} m, but output reports "
+                    f"{', '.join(f'{s:g}' for s in observed_spans)} m. "
+                    "This normally means ONE_WAY_IRREGULAR pinned a separate geometry."
+                )
+                if not allow_span_mismatch:
+                    raise ValueError(message + " Re-run the sweep without --respect-one-way-irregular.")
+                print("WARNING:", message)
         else:
-            df["span_m"] = parse_span(folder.name) or parse_span(csv.name) or parse_span(str(csv))
+            df["span_m"] = metadata.get("span_m") or parse_span(folder.name) or parse_span(csv.name) or parse_span(str(csv))
 
         try:
             df["carbon_kgco2e_m2"] = choose_carbon(df, exclude_lateral=exclude_lateral)
@@ -181,6 +217,26 @@ def apply_plot_filter(df: pd.DataFrame, carbon_max: float | None) -> pd.DataFram
     if carbon_max is not None:
         d = d[d["carbon_kgco2e_m2"] <= carbon_max]
     return d
+
+
+def analysis_height(df: pd.DataFrame) -> float:
+    """Use the middle sampled height for 2-D comparisons without duplication."""
+    return float(np.median(sorted(df["height_m"].dropna().unique())))
+
+
+def best_by(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
+    # The merged sweep has many optional output columns; copy first to avoid
+    # pandas fragmentation warnings during repeated grouped selections.
+    return df.copy().sort_values("carbon_kgco2e_m2").groupby(group_cols, as_index=False).first()
+
+
+def total_mass(df: pd.DataFrame) -> pd.Series:
+    cols = [
+        f"total_{material}_mass_per_m2"
+        for material in ["concrete", "structural_steel", "rebar", "pt", "timber", "screed"]
+        if f"total_{material}_mass_per_m2" in df.columns
+    ]
+    return df[cols].apply(pd.to_numeric, errors="coerce").fillna(0).sum(axis=1) if cols else pd.Series(np.nan, index=df.index)
 
 
 def savefig(path: Path) -> None:
@@ -308,14 +364,304 @@ def plot_family_lines_by_height(df: pd.DataFrame, out: Path, carbon_max: float |
         savefig(out / f"06_carbon_vs_span_by_assembly_family_h{clean_name(label_h)}.png")
 
 
+def plot_variants_vs_live_load(df: pd.DataFrame, out: Path, carbon_max: float | None, top_n: int) -> None:
+    """Plot the best variants through imposed-load changes, when a load sweep exists."""
+    d = apply_plot_filter(df, carbon_max)
+    d["live_load"] = pd.to_numeric(d["live_load"], errors="coerce")
+    d = d.dropna(subset=["live_load"])
+    if d["live_load"].nunique() < 2:
+        return
+    selected = d.groupby("assembly_family")["carbon_kgco2e_m2"].min().nsmallest(top_n).index
+    d = d[d["assembly_family"].isin(selected)]
+    best = lowest_by(d, ["live_load", "assembly_family"])
+    plt.figure(figsize=(11, 6))
+    for family, group in best.groupby("assembly_family"):
+        plt.plot(group["live_load"], group["carbon_kgco2e_m2"], marker="o", label=family)
+    plt.title("Lowest-carbon variant by assembly family across live load")
+    plt.xlabel("Live load (occupancy native unit)")
+    plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+    plt.grid(True, alpha=0.3)
+    plt.legend(fontsize=8)
+    savefig(out / "07_variants_vs_live_load_by_assembly_family.png")
+
+
+def plot_carbon_envelope(df: pd.DataFrame, out: Path) -> None:
+    h = analysis_height(df)
+    d = df[np.isclose(df["height_m"], h)].copy()
+    d["floor_type"] = d["floor_type"].fillna("Unknown")
+    main_types = d.groupby("floor_type")["carbon_kgco2e_m2"].size().nlargest(10).index
+    plt.figure(figsize=(12, 6.5))
+    for floor_type, group in d[d["floor_type"].isin(main_types)].groupby("floor_type"):
+        plt.scatter(group["span_m"], group["carbon_kgco2e_m2"], s=13, alpha=0.20, label=str(floor_type))
+    envelope = d.groupby("span_m")["carbon_kgco2e_m2"].agg(["min", "median", lambda s: s.quantile(0.1)]).sort_index()
+    plt.plot(envelope.index, envelope["min"], color="black", linewidth=2.5, marker="o", label="Lowest")
+    plt.plot(envelope.index, envelope["<lambda_0>"], color="black", linestyle="--", linewidth=1.5, label="10th percentile")
+    plt.plot(envelope.index, envelope["median"], color="black", linestyle=":", linewidth=1.5, label="Median")
+    plt.title(f"Feasible carbon envelope by span (h={h:g} m)")
+    plt.xlabel("Span (m)")
+    plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+    plt.grid(True, alpha=0.25)
+    plt.legend(fontsize=8, ncol=2)
+    savefig(out / "08_carbon_envelope_all_feasible_options.png")
+
+
+def plot_feasibility(df: pd.DataFrame, out: Path) -> None:
+    h = analysis_height(df)
+    d = df[np.isclose(df["height_m"], h)].copy()
+    counts = d.groupby("span_m").agg(families=("assembly_family", "nunique"), floor_types=("floor_type", "nunique"))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.5), gridspec_kw={"width_ratios": [1, 2]})
+    counts.plot.bar(ax=axes[0], color=["#4C78A8", "#F58518"])
+    axes[0].set_title(f"Feasible choices by span (h={h:g} m)")
+    axes[0].set_xlabel("Span (m)"); axes[0].set_ylabel("Count"); axes[0].grid(axis="y", alpha=0.25); axes[0].legend(["Assembly families", "Floor types"])
+    availability = d.assign(available=1).pivot_table(index="floor_type", columns="span_m", values="available", aggfunc="max", fill_value=0)
+    availability = availability.loc[availability.sum(axis=1).sort_values(ascending=False).index]
+    axes[1].imshow(availability.values, aspect="auto", cmap="Greens", vmin=0, vmax=1)
+    axes[1].set_title("Floor-type feasibility envelope")
+    axes[1].set_xlabel("Span (m)"); axes[1].set_ylabel("Floor type")
+    axes[1].set_xticks(range(len(availability.columns)), [f"{x:g}" for x in availability.columns])
+    axes[1].set_yticks(range(len(availability.index)), availability.index)
+    savefig(out / "09_feasibility_and_option_count_by_span.png")
+
+
+def plot_typology_penalty(df: pd.DataFrame, out: Path) -> None:
+    d = best_by(df, ["span_m", "height_m", "floor_type"])
+    d = best_by(d, ["span_m", "floor_type"])
+    global_best = d.groupby("span_m")["carbon_kgco2e_m2"].min()
+    d["penalty"] = d["carbon_kgco2e_m2"] - d["span_m"].map(global_best)
+    pivot = d.pivot(index="floor_type", columns="span_m", values="penalty")
+    pivot = pivot.loc[pivot.notna().sum(axis=1).sort_values(ascending=False).head(16).index]
+    plt.figure(figsize=(13, max(5, 0.45 * len(pivot))))
+    im = plt.imshow(pivot.values, aspect="auto", cmap="magma", vmin=0)
+    plt.colorbar(im, label="Carbon penalty vs global best (kgCO₂e / m²)")
+    plt.xticks(range(len(pivot.columns)), [f"{x:g}" for x in pivot.columns])
+    plt.yticks(range(len(pivot.index)), pivot.index)
+    plt.xlabel("Span (m)"); plt.ylabel("Floor type")
+    plt.title("Lowest-carbon penalty by floor type and span (blank = infeasible)")
+    savefig(out / "10_floor_type_carbon_penalty_heatmap.png")
+    pivot.to_csv(out / "10_floor_type_carbon_penalty_heatmap.csv")
+
+
+def plot_winner_transitions(df: pd.DataFrame, out: Path) -> None:
+    winners = best_by(df, ["span_m", "height_m"])
+    winners = best_by(winners, ["span_m"]).sort_values("span_m")
+    categories = list(dict.fromkeys(winners["assembly_family"]))
+    codes = {name: i for i, name in enumerate(categories)}
+    plt.figure(figsize=(13, 2.8))
+    plt.scatter(winners["span_m"], np.zeros(len(winners)), c=winners["assembly_family"].map(codes), cmap="viridis", s=260, marker="s")
+    for row in winners.itertuples():
+        plt.annotate(str(row.assembly_family).replace(" + ", " +\n"), (row.span_m, 0), xytext=(0, 16), textcoords="offset points", ha="center", fontsize=8, rotation=45)
+    plt.yticks([]); plt.xlabel("Span (m)"); plt.title("Lowest-carbon assembly transition by span")
+    plt.grid(axis="x", alpha=0.25)
+    savefig(out / "11_winner_transitions_by_span.png")
+    winners.to_csv(out / "11_winner_transitions_by_span.csv", index=False)
+
+
+def plot_winner_components(df: pd.DataFrame, out: Path) -> None:
+    winners = best_by(df, ["span_m", "height_m"])
+    winners = best_by(winners, ["span_m"]).sort_values("span_m")
+    cols = [("floor_carbon_per_m2", "Floor"), ("beam_carbon_per_m2", "Primary beam"), ("secondary_beam_carbon_per_m2", "Secondary beam"), ("column_carbon_per_m2", "Columns")]
+    bottom = np.zeros(len(winners))
+    plt.figure(figsize=(12, 6))
+    for col, label in cols:
+        vals = pd.to_numeric(winners[col], errors="coerce").fillna(0).to_numpy()
+        plt.bar(winners["span_m"], vals, bottom=bottom, width=0.75, label=label)
+        bottom += vals
+    plt.title("Component carbon of the lowest-carbon assembly at each span")
+    plt.xlabel("Span (m)"); plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+    plt.legend(); plt.grid(axis="y", alpha=0.25)
+    savefig(out / "12_winner_component_breakdown_by_span.png")
+
+
+def plot_geometry_carbon(df: pd.DataFrame, out: Path) -> None:
+    h = analysis_height(df)
+    d = df[np.isclose(df["height_m"], h)].copy()
+    d["floor_type"] = d["floor_type"].fillna("Unknown")
+    fields = [("floor_overall_depth", "Floor depth"), ("beam_depth", "Beam depth"), ("column_depth", "Column depth")]
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5.5))
+    for ax, (field, label) in zip(axes, fields):
+        x = pd.to_numeric(d[field], errors="coerce")
+        ax.scatter(x, d["carbon_kgco2e_m2"], c=d["span_m"], cmap="viridis", s=18, alpha=0.45)
+        ax.set_title(label); ax.set_xlabel(f"{label} (catalogue units)"); ax.grid(alpha=0.25)
+    axes[0].set_ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+    fig.suptitle(f"Geometry–carbon relationships (h={h:g} m; colour = span)", y=1.02)
+    savefig(out / "13_geometry_vs_carbon_scatter.png")
+
+
+def plot_mass_carbon_pareto(df: pd.DataFrame, out: Path) -> None:
+    d = df.copy(); d["total_mass_kg_m2"] = total_mass(d)
+    h = analysis_height(d); d = d[np.isclose(d["height_m"], h)].dropna(subset=["total_mass_kg_m2"])
+    spans = [s for s in [6, 9, 12, 16] if s in set(d["span_m"])]
+    fig, axes = plt.subplots(1, len(spans), figsize=(4.3 * len(spans), 4.6), squeeze=False)
+    for ax, span in zip(axes[0], spans):
+        g = d[d["span_m"] == span].copy()
+        # A point is non-dominated when, ordered by increasing mass, it sets
+        # a new lowest carbon value.  This O(n log n) form avoids pairwise
+        # comparisons across the large short-span candidate sets.
+        g = g.sort_values(["total_mass_kg_m2", "carbon_kgco2e_m2"])
+        g["pareto"] = g["carbon_kgco2e_m2"].lt(g["carbon_kgco2e_m2"].cummin().shift(fill_value=np.inf))
+        ax.scatter(g["total_mass_kg_m2"], g["carbon_kgco2e_m2"], alpha=0.25, s=18)
+        p = g[g["pareto"]].sort_values("total_mass_kg_m2")
+        ax.plot(p["total_mass_kg_m2"], p["carbon_kgco2e_m2"], color="crimson", marker="o", linewidth=1.5)
+        ax.set_title(f"{span:g} m"); ax.set_xlabel("Mass (kg / m²)"); ax.grid(alpha=0.25)
+    axes[0][0].set_ylabel("Carbon (kgCO₂e / m²)")
+    fig.suptitle(f"Carbon–mass Pareto frontiers (h={h:g} m)", y=1.03)
+    savefig(out / "14_carbon_mass_pareto_selected_spans.png")
+
+
+def plot_family_small_multiples(df: pd.DataFrame, out: Path) -> None:
+    h = analysis_height(df); d = df[np.isclose(df["height_m"], h)]
+    families = d.groupby("assembly_family").span_m.nunique().sort_values(ascending=False).head(9).index
+    fig, axes = plt.subplots(3, 3, figsize=(14, 10), sharex=True, sharey=True)
+    for ax, family in zip(axes.flat, families):
+        g = best_by(d[d["assembly_family"] == family], ["span_m"]).sort_values("span_m")
+        ax.plot(g["span_m"], g["carbon_kgco2e_m2"], marker="o")
+        ax.set_title(str(family), fontsize=9); ax.grid(alpha=0.25)
+    for ax in axes[-1]: ax.set_xlabel("Span (m)")
+    for ax in axes[:, 0]: ax.set_ylabel("kgCO₂e / m²")
+    fig.suptitle(f"Full feasible-span trends for highest-coverage families (h={h:g} m)", y=1.02)
+    savefig(out / "15_family_small_multiples_full_feasible_range.png")
+
+
+def baseline_representatives(df: pd.DataFrame, max_families: int = 8) -> pd.DataFrame:
+    """Pick comparable, non-duplicated typologies for the legacy-style charts.
+
+    One representative is retained per floor type.  This deliberately differs
+    from the coverage-only small multiples: steel frames have the widest
+    catalogue coverage, so a pure coverage sort naturally returns steel-only
+    panels even though other structural solutions are present in the sweep.
+    """
+    h = analysis_height(df)
+    d = df[np.isclose(df["height_m"], h)].copy()
+    scores = d.groupby(["floor_type", "assembly_family"], dropna=False).agg(
+        feasible_spans=("span_m", "nunique"),
+        median_carbon=("carbon_kgco2e_m2", "median"),
+        best_carbon=("carbon_kgco2e_m2", "min"),
+    ).reset_index()
+    representatives = (
+        scores.sort_values(["floor_type", "feasible_spans", "median_carbon", "best_carbon"], ascending=[True, False, True, True])
+        .groupby("floor_type", as_index=False)
+        .first()
+        .sort_values(["feasible_spans", "median_carbon"], ascending=[False, True])
+        .head(max_families)
+    )
+    return d[d["assembly_family"].isin(representatives["assembly_family"])].copy()
+
+
+def best_family_span(df: pd.DataFrame) -> pd.DataFrame:
+    return best_by(df, ["assembly_family", "span_m"]).sort_values(["assembly_family", "span_m"])
+
+
+def plot_legacy_baseline_suite(df: pd.DataFrame, out: Path) -> None:
+    """Recreate the useful old geometry charts from the current sweep schema."""
+    d = baseline_representatives(df)
+    series = best_family_span(d)
+    if series.empty:
+        return
+    series["total_mass_kg_m2"] = total_mass(series)
+
+    # Carbon and mass overlay equivalents of the old baseline plots.
+    for value, title, ylabel, filename in [
+        ("carbon_kgco2e_m2", "Embodied carbon vs span for representative structural typologies", "Embodied carbon excluding lateral (kgCO₂e / m² GFA)", "16_baseline_typologies_carbon_vs_span_overlay.png"),
+        ("total_mass_kg_m2", "Mass vs span for representative structural typologies", "Gravity-system mass (kg / m²)", "17_baseline_typologies_mass_vs_span_overlay.png"),
+    ]:
+        usable = series.dropna(subset=[value])
+        if usable.empty:
+            continue
+        plt.figure(figsize=(12, 6.5))
+        for family, g in usable.groupby("assembly_family"):
+            plt.plot(g["span_m"], g[value], marker="o", linewidth=2, label=str(family))
+        plt.title(title); plt.xlabel("Span (m)"); plt.ylabel(ylabel)
+        plt.grid(True, alpha=0.3); plt.legend(fontsize=8, ncol=2)
+        savefig(out / filename)
+
+    # One carbon, mass, and component view per representative family.
+    component_cols = [
+        ("floor_carbon_per_m2", "Floor"), ("beam_carbon_per_m2", "Primary beams"),
+        ("secondary_beam_carbon_per_m2", "Secondary beams"), ("column_carbon_per_m2", "Columns"),
+    ]
+    for family, g in series.groupby("assembly_family"):
+        slug = clean_name(family)
+        plt.figure(figsize=(8.5, 5.5))
+        plt.plot(g["span_m"], g["carbon_kgco2e_m2"], marker="o", linewidth=2.5)
+        plt.title(str(family)); plt.xlabel("Span (m)")
+        plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)"); plt.grid(True, alpha=0.3)
+        savefig(out / "18_individual_baseline_carbon" / f"{slug}_carbon_vs_span.png")
+
+        if g["total_mass_kg_m2"].notna().any():
+            plt.figure(figsize=(8.5, 5.5))
+            plt.plot(g["span_m"], g["total_mass_kg_m2"], marker="o", linewidth=2.5)
+            plt.title(f"{family}: mass vs span"); plt.xlabel("Span (m)"); plt.ylabel("Gravity-system mass (kg / m²)")
+            plt.grid(True, alpha=0.3)
+            savefig(out / "19_individual_baseline_mass" / f"{slug}_mass_vs_span.png")
+
+        bottom = np.zeros(len(g))
+        plt.figure(figsize=(9, 5.8))
+        for col, label in component_cols:
+            values = pd.to_numeric(g[col], errors="coerce").fillna(0).to_numpy()
+            plt.bar(g["span_m"], values, bottom=bottom, width=0.75, label=label)
+            bottom += values
+        plt.title(f"Component breakdown: {family}"); plt.xlabel("Span (m)")
+        plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+        plt.grid(axis="y", alpha=0.3); plt.legend(fontsize=8, ncol=2)
+        savefig(out / "20_baseline_component_breakdowns" / f"{slug}_component_breakdown.png")
+
+    # Rank each family within each span, using its best feasible variant.
+    all_family_span = best_family_span(df[np.isclose(df["height_m"], analysis_height(df))])
+    all_family_span["rank_within_span"] = all_family_span.groupby("span_m")["carbon_kgco2e_m2"].rank(method="min")
+    selected = all_family_span[all_family_span["assembly_family"].isin(series["assembly_family"].unique())]
+    plt.figure(figsize=(12, 6.5))
+    for family, g in selected.groupby("assembly_family"):
+        plt.plot(g["span_m"], g["rank_within_span"], marker="o", linewidth=2, label=str(family))
+    plt.gca().invert_yaxis(); plt.title("Rank volatility across span — representative typologies")
+    plt.xlabel("Span (m)"); plt.ylabel("Carbon rank; lower is better"); plt.grid(True, alpha=0.3)
+    plt.legend(fontsize=8, ncol=2)
+    savefig(out / "21_rank_volatility_representative_typologies.png")
+    selected.to_csv(out / "21_rank_volatility_representative_typologies.csv", index=False)
+
+    # A scatter keeps all feasible variants, so it exposes the trade-off rather
+    # than hiding it behind the single best option at each span.
+    h = analysis_height(df); scatter = df[np.isclose(df["height_m"], h)].copy()
+    scatter = scatter.dropna(subset=["demand_trib_width_m", "carbon_kgco2e_m2"])
+    if not scatter.empty:
+        plt.figure(figsize=(10.5, 6.5))
+        for category, g in scatter.groupby("floor_category", dropna=False):
+            plt.scatter(g["demand_trib_width_m"], g["carbon_kgco2e_m2"], s=25, alpha=0.45, label=str(category))
+        plt.title(f"Tributary width vs embodied carbon (h={h:g} m)")
+        plt.xlabel("Tributary width (m)"); plt.ylabel("Embodied carbon excluding lateral (kgCO₂e / m² GFA)")
+        plt.grid(True, alpha=0.3); plt.legend(title="Floor category", fontsize=8)
+        savefig(out / "22_tributary_width_vs_embodied_carbon_scatter.png")
+
+
+def plot_diverse_small_multiples(df: pd.DataFrame, out: Path) -> None:
+    """A counterpart to plot 15 with one well-covered family per floor type."""
+    d = baseline_representatives(df, max_families=9)
+    families = d["assembly_family"].drop_duplicates().tolist()
+    fig, axes = plt.subplots(3, 3, figsize=(14, 10), sharex=True, sharey=True)
+    for ax, family in zip(axes.flat, families):
+        g = best_by(d[d["assembly_family"] == family], ["span_m"]).sort_values("span_m")
+        ax.plot(g["span_m"], g["carbon_kgco2e_m2"], marker="o")
+        ax.set_title(str(family), fontsize=9); ax.grid(alpha=0.25)
+    for ax in axes.flat[len(families):]:
+        ax.set_visible(False)
+    for ax in axes[-1]: ax.set_xlabel("Span (m)")
+    for ax in axes[:, 0]: ax.set_ylabel("kgCO₂e / m²")
+    fig.suptitle(f"Diverse floor-type representatives across feasible spans (h={analysis_height(df):g} m)", y=1.02)
+    savefig(out / "15b_family_small_multiples_diverse_floor_types.png")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="outputs/edca_run", help="EDCA output root to scan")
     parser.add_argument("--out", default="figures/height_span_carbon", help="Output figure folder")
     parser.add_argument("--include-lateral", action="store_true", help="Use total embodied carbon including lateral")
-    parser.add_argument("--carbon-max", type=float, default=300, help="Max carbon for main plots; use negative value to disable")
+    parser.add_argument("--carbon-max", type=float, default=-1, help="Max carbon for main plots; negative disables filtering")
     parser.add_argument("--exclude-regex", default="clt.*steel|steel.*clt", help="Regex for assembly families to exclude; blank to disable")
     parser.add_argument("--top-n-families", type=int, default=8)
+    parser.add_argument(
+        "--allow-span-mismatch",
+        action="store_true",
+        help="Plot runs whose recorded requested span differs from their actual output span (not recommended).",
+    )
     args = parser.parse_args()
 
     base = Path(args.base)
@@ -323,7 +669,12 @@ def main() -> None:
     carbon_max = None if args.carbon_max is not None and args.carbon_max < 0 else args.carbon_max
     exclude_regex = args.exclude_regex if args.exclude_regex.strip() else None
 
-    df = load_runs(base, exclude_lateral=not args.include_lateral, exclude_regex=exclude_regex)
+    df = load_runs(
+        base,
+        exclude_lateral=not args.include_lateral,
+        exclude_regex=exclude_regex,
+        allow_span_mismatch=args.allow_span_mismatch,
+    )
     out.mkdir(parents=True, exist_ok=True)
     df.to_csv(out / "merged_height_span_dataset.csv", index=False)
     print(f"Saved {out / 'merged_height_span_dataset.csv'}")
@@ -339,6 +690,17 @@ def main() -> None:
     plot_winner_map(df, out, carbon_max)
     plot_floor_frame_lateral_by_height(df, out, carbon_max)
     plot_family_lines_by_height(df, out, carbon_max, args.top_n_families)
+    plot_variants_vs_live_load(df, out, carbon_max, args.top_n_families)
+    plot_carbon_envelope(df, out)
+    plot_feasibility(df, out)
+    plot_typology_penalty(df, out)
+    plot_winner_transitions(df, out)
+    plot_winner_components(df, out)
+    plot_geometry_carbon(df, out)
+    plot_mass_carbon_pareto(df, out)
+    plot_family_small_multiples(df, out)
+    plot_diverse_small_multiples(df, out)
+    plot_legacy_baseline_suite(df, out)
 
 
 if __name__ == "__main__":

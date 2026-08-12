@@ -1,0 +1,21 @@
+EDCA validation comparison summary
+==================================
+Total extracted rows: 145
+Component rows detected: 145
+Component rows used for material deviation charts after AO/AP + hidden-row filter: 114
+Option-total rows: 0
+
+Detected sheets:
+  - Validation copy.xlsx::Material Template | ref weight col D, tool weight col U
+  - Validation copy.xlsx::Reinforcement | ref weight col D, tool weight col U
+  - Validation copy.xlsx::Steel | ref weight col D, tool weight col U
+  - Validation copy.xlsx::Timber | ref weight col D, tool weight col U
+  - Validation copy.xlsx::Screed | ref weight col D, tool weight col U
+  - Validation copy.xlsx::PT | ref weight col D, tool weight col U
+  - Validation copy.xlsx::Materials with Adjustment  | ref weight col D, tool weight col U
+
+Filtered component-row weight error used in charts (%):
+  median: 0.09
+  mean:   -2.89
+  min:    -76.18
+  max:    49.96

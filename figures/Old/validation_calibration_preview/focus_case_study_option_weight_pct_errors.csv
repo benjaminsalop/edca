@@ -1,0 +1,10 @@
+focus_source,option_group,typology,source_typology,ref_weight_t,tool_weight_t,pct_weight_error,source_order
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,660.2888456951652,697.1700319245094,5.585614003597931,0
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,666.1478614484881,523.09736191191,-21.474286388239044,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,34.415400929228,28.98490777743157,-15.779252907626221,1
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,259.58799999999997,205.59831317309084,-20.79822134571287,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,30.539749999999998,16.40008443992,-46.29921842870357,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,73.14713193915,92.17419328651174,26.012040175669586,2
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,83.23333333333333,45.150855466666656,-45.753878093712466,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,108.53333333333333,97.50530355555402,-10.160961097462508,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,697.8833333333333,758.7096499999998,8.7158288157046,4

@@ -1,16 +1,16 @@
 focus_source,option_group,typology,source_typology,ref_weight_t,tool_weight_t,pct_weight_error,source_order
-UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,691.7854627825637,706.0137187566877,2.056743996454297,0
-MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,709.4369170549044,1754.1996777506251,147.2664779037521,1
-MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,97.81219211464798,127.948521375375,30.81040165770286,1
-MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,1346.08132173643,1815.75,34.89155303467866,1
-MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,2002.838740809445,1815.75,-9.341178448237589,1
-Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,300.10725,252.96686799999998,-15.707845112039127,2
-Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,1201.2087999999999,1415.9238421839207,17.87491418510427,2
-Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,1141.2669999999998,1020.0769579391999,-10.61890355725697,2
-Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,172.0,161.56881354477645,-6.064643287920671,3
-Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,231.0,222.3226825688835,-3.756414472344808,3
-Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,319.0,333.96239147503957,4.690404851109582,3
-Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,370.0,346.4511863255975,-6.364544236324995,3
-Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,1599.9000000000003,1875.0529599999995,17.19813488343016,4
-Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,599.6166666666667,476.67709995999996,-20.503026940545354,4
-Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,697.8833333333333,655.164,-6.121271463711701,4
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,606.5229654773793,623.9410628535153,2.871795194502916,0
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,666.147861448488,523.0973619119114,-21.474286388238806,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,34.415400929228,31.9961891409736,-7.029445314989299,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,1512.79796962597,1762.0415939479133,16.475671525627927,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,2169.55538869899,2039.0069212890469,-6.01729128880313,1
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,259.58799999999997,222.13132942450747,-14.429276613515455,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,865.27855,666.0671316451335,-23.022807898666446,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,395.8666532633833,448.2050925606046,13.221229640274554,2
+Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,43.0,45.14833957126055,4.9961385378152325,3
+Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,57.75,34.0696992397011,-41.00484980138337,3
+Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,106.333333333333,121.0261151524054,13.8176631527327,3
+Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,92.5,77.3907790925448,-16.334292872924536,3
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,1599.9000000000033,1270.1496584535096,-20.610684514437967,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,599.616666666667,611.4311480318261,1.970339055256255,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,697.883333333334,692.8509151403606,-0.7210973457321049,4

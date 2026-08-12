@@ -1,0 +1,4 @@
+artifact_path,validity_status,invalidated_by,reason,replacement
+outputs/calibration_v1/final_observation_status_matrix.csv,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728,Contains calibration-included secondary rows now excluded by real observation identity,AUTHORITATIVE_VALIDATION_POPULATION.csv
+outputs/mass_validation_salvage_v2/mass_calibration_registry.csv,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728,Published perimeter_framing_allowance=3.4 and timber allowance=1.4 from excluded observations,neutral_calibration_registry.csv
+calibration_specs/secondary_beam_quantity_calibration_spec.json,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728,Published secondary-beam factor=3.02 from excluded observations,secondary_beam_quantity_calibration_spec.json v2 neutral

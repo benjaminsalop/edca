@@ -1,0 +1,243 @@
+# DRAFT / PLACEHOLDER ONLY - NOT A RECOMMENDATION
+# status: blocked_exclusion_filter_bypass (round 3)
+#
+# NOTHING IN THIS FILE MAY BE ACTIVATED. No numerical value has been fitted,
+# tested, or validated in this session. Every value is deliberately null.
+#
+# Blocking dependency: Codex has not produced
+#   diagnostics/pre_adjustment_baseline_20260728/
+#   VALIDATION_SCOPE_MAPPING.csv
+#   VALIDATION_SCOPE_SCHEMA.md
+# (all confirmed absent 2026-07-28). Without a frozen analytical baseline there
+# is no defensible "before" to fit against.
+#
+# Additional blocker found by the first session: the reference workbooks in
+# inputs/reference_workbooks/ are a generation stale (see
+# WORKBOOK_FORMULA_AUDIT.csv, defect_class STALE-REPO-COPY). Fitting any factor
+# against them would fit workbook defects, not physics.
+#
+# RE-VERIFIED 2026-07-28 (round 2, independent):
+#   - Staleness re-confirmed by SHA256 and by sheet-name divergence
+#     (MKA_CISC_Comparison -> MKA etc.). See WORKBOOK_COPY_PROVENANCE.csv.
+#   - NO factor value was fitted, calculated or inferred in round 2 either.
+#     Every central_value and sensitivity_range below remains null by intent.
+#   - Effective independent evidence is far smaller than the raw row count:
+#     122 Grade A rows reduce to 103 effective calibration units drawn from only
+#     4 case studies; 43 Grade B rows reduce to 21 units from 2 case studies.
+#     See EFFECTIVE_INDEPENDENT_EVIDENCE_SUMMARY.csv. Several candidates below
+#     have eligible populations of 2 rows, which after clustering is 1-2 units.
+#
+# ROUND 3 (independent adversarial gate review, 2026-07-28, post-Codex
+# secondary-framing closure). STILL NOTHING FITTED. Changes this round:
+#   - secondary_beam_scope_factor moves to status: excluded_non_comparable.
+#     All 9 Warneford secondary-steel observations were excluded by Codex
+#     mapping_version secondary-framing-boundary-v1-20260728 as Category E.
+#     The exclusion is ACCEPTED; its stated reason ("unresolved combined
+#     framing package") is NOT supported by the workbook - see
+#     CODEX_SECONDARY_CLOSURE_REVIEW.csv. The correct ground is an
+#     undisclosed takeoff basis with no verifiable member ownership.
+#   - A new, release-blocking state is added: blocked_exclusion_filter_bypass.
+#     The exclusion overlay does not reach any real dataset (no Warneford
+#     component_reconciliation.csv exists, so all 9 rules silently no-op),
+#     and three live artefacts still fit or publish factors on the excluded
+#     population: outputs/calibration_v1/final_observation_status_matrix.csv,
+#     outputs/mass_validation_salvage_v2/mass_calibration_registry.csv
+#     (perimeter_framing_allowance = 3.4, held_out_rows = 0), and
+#     calibration_specs/secondary_beam_quantity_calibration_spec.json (3.02).
+#     See EXCLUSION_PROPAGATION_AUDIT.csv. Until this is closed, EVERY family
+#     is blocked, because no metric population in the repo is trustworthy.
+#   - Reinforcement families are named explicitly for the first time so they
+#     cannot be quietly fitted: they are blocked by PM-06.
+#   - Two blocking states are now distinguished:
+#       blocked_pending_codex_baseline   - needs the frozen analytical baseline
+#       blocked_pending_scope_resolution - additionally needs one of the six
+#                                          unresolved scope mappings (PM-01..PM-06)
+#                                          in REFERENCE_BOUNDARY_MATRIX.csv
+
+version: 0
+status: blocked_exclusion_filter_bypass
+activated: false
+
+candidate_factors:
+  - name: secondary_beam_scope_factor
+    status: excluded_non_comparable
+    excluded_by: secondary-framing-boundary-v1-20260728
+    excluded_observation_count: 9
+    exclusion_accepted: true
+    exclusion_reason_as_written_accepted: false
+    component: secondary_beam
+    material: steel
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: calibration_specs/secondary_beam_quantity_calibration_report.md
+    hypothesis: >-
+      Reference secondary-beam tonnage counts perimeter/edge members and a denser joist layout than EDCA lays out
+    eligible_population: >-
+      ZERO. All 9 Warneford secondary-steel rows (Composite/Hollowcore/CLT x 3 spans) are
+      Category E and regraded B -> D in COMPARABILITY_REGISTER_FROZEN.csv. Effective independent
+      Grade A units: 0. Effective independent Grade B units: 0. Independent case studies: 0.
+      Separately blocked even if readmitted: workbook cells T35/T36 on all three sheets are
+      status=dormant_future_risk, not confirmed_fixed_authoritative.
+  - name: secondary_beam_scope_factor_timber
+    status: blocked_insufficient_independent_evidence
+    reviewer_flag: >-
+      NOT excluded by Codex, but cells 6.6x6.6!C58 and 6.6x9.0!C58 have the identical
+      hard-coded-literal provenance as the 9 excluded steel rows. Inconsistent treatment.
+      A live fitted value of 1.4 (timber_connection_secondary_framing_allowance,
+      mass_calibration_registry.csv) sits on these 2 rows with held_out_rows = 0.
+    component: secondary_beam
+    material: timber
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: outputs/mass_validation_salvage_v2/mass_calibration_registry.csv
+    hypothesis: >-
+      Same scope mechanism as steel, timber families
+    eligible_population: >-
+      2 rows, 1 case study, 0 effective Grade A units, 2 effective Grade B units -- insufficient
+  - name: column_practical_minimum
+    status: blocked_pending_codex_baseline_and_exclusion_filter_bypass
+    component: column
+    material: concrete
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: COLUMN_PRACTICAL_MINIMUM_AND_PARKING_SCOPE.md; RC_COLUMN_AXIAL_CAPACITY_FORENSIC_AUDIT.md
+    hypothesis: >-
+      Reference schedules standardize one column size over several storeys, above the analytical minimum
+    eligible_population: >-
+      MKA A/C/D + Warneford columns
+  - name: glulam_column_allowance
+    status: blocked_pending_codex_baseline_and_exclusion_filter_bypass
+    component: column
+    material: timber
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: COLUMN_CATALOG_GAP_EXPERIMENT.md
+    hypothesis: >-
+      Sparse glulam column catalog; nearest section materially lighter than reference
+    eligible_population: >-
+      2 fit rows, 1 held out -- below any defensible minimum
+  - name: screed_extent_assumption
+    status: blocked_pending_scope_resolution
+    blocking_mapping: PM-02_warneford_screed_absorption
+    component: screed
+    material: concrete
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: VALIDATION_FINDINGS.md
+    hypothesis: >-
+      Reference does not state screed thickness/extent; EDCA applies fixed thickness over full plate
+    eligible_population: >-
+      Grade C only -- must not become a numerical factor
+  - name: primary_beam_span_catalog_repair
+    status: never_fit_mechanical_catalog_repair
+    classification: MECHANICAL_CATALOG_REPAIR_NOT_AN_EMPIRICAL_FACTOR
+    never_fit: true
+    component: primary_beam
+    material: steel
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: memory project_final_validation_closure_20260721
+    hypothesis: >-
+      AISC max_span catalog defect drives under-sized long-span primary beams
+    eligible_population: >-
+      CATALOG REPAIR, not a factor -- listed to prevent it being mis-specified as one.
+      Round-2 restatement: the AISC max_span issue is a defect in the section
+      catalog data. The correct remedy is to repair the catalog and re-run, never
+      to introduce a multiplier. It must never appear in an adjustment-factor
+      table with a numeric value, under any name.
+  - name: hawkins_not_modelled_coverage
+    status: blocked_pending_scope_resolution
+    blocking_mapping: PM-05_hawkins_zero_vs_not_modeled
+    component: multiple
+    material: multiple
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: DEFECT_REVERIFICATION_20260728B.csv (D-family notes); WORKBOOK_FORMULA_AUDIT.csv rows Hawkins U5/U8/U14/U15/U16, Zeitz U14
+    hypothesis: >-
+      Six observations currently report a -100% error only because EDCA models nothing there.
+      These are coverage gaps, not prediction errors, and must be removed from every error
+      statistic before any factor is considered. NOT a factor candidate in itself.
+    eligible_population: >-
+      ZERO for fitting. Listed so that the six spurious -100% rows are not silently absorbed
+      into a fitted bias term.
+  - name: zeitz_bay_normalization
+    status: blocked_pending_scope_resolution
+    blocking_mapping: PM-01_zeitz_bay_normalization
+    component: multiple
+    material: multiple
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: REFERENCE_BOUNDARY_MATRIX.csv PM-01
+    hypothesis: >-
+      The undocumented /4400 divisor and the inconsistent /3-vs-/4 reference level count make
+      every Zeitz residual uninterpretable. Any number derived from them would be a fitted
+      normalization constant masquerading as physics.
+    eligible_population: >-
+      ZERO until the Zeitz source supplies the bay geometry and supported-level count.
+
+  # --- Added round 3. Named explicitly so they cannot be quietly fitted. ---
+  - name: rc_slab_reinforcement_multiplier
+    status: blocked_pending_scope_resolution
+    blocking_mapping: PM-06_punching_shear_and_integrity_reinforcement
+    component: floor_rebar
+    material: rebar
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    evidence_document: REFERENCE_BOUNDARY_MATRIX.csv PM-06; EFFECTIVE_EVIDENCE_BY_FACTOR_FAMILY.csv
+    hypothesis: >-
+      Reference slab-rebar takeoffs may include punching-shear and structural-integrity steel
+      that EDCA's flexural calculation does not emit.
+    eligible_population: >-
+      19 Grade A rows -> 12 effective independent units, but 11 of 12 are Warneford and 1 is UCSB.
+      PM-06 is systematically directional: if the reference includes this steel and EDCA does not,
+      every RC slab-rebar residual is biased negative by ONE shared mechanism across all cases.
+      That is precisely the shared bias that would be mistaken for a fittable factor.
+      HIGHEST-PRIORITY UNBLOCK: PM-06 is answerable from edca_code alone.
+  - name: rc_column_reinforcement_multiplier
+    status: blocked_insufficient_independent_evidence
+    component: column_rebar
+    material: rebar
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    eligible_population: >-
+      13 Grade A rows -> 13 effective units, but 12 are Warneford and 1 is UCSB. One building.
+  - name: rc_beam_reinforcement_multiplier
+    status: blocked_insufficient_independent_evidence
+    component: beam_rebar
+    material: rebar
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    eligible_population: 3 Grade A rows, 1 case study.
+  - name: pt_reinforcement_tendon_allowance
+    status: blocked_pending_scope_resolution
+    blocking_mapping: PM-03_mka_pt_strand_bundling
+    component: pt_tendon
+    material: steel_pt
+    central_value: null
+    sensitivity_range: null
+    fitted: false
+    activated: false
+    eligible_population: >-
+      3 Grade A rows, 1 case study. Residual MAE is already 0.98% -- nothing to calibrate.

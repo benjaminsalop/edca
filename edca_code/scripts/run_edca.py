@@ -164,10 +164,29 @@ def _moment_knm(df: pd.DataFrame, col: str) -> pd.Series:
     out = out.where(~(missing & system.eq("imperial")), raw * _LBFFT_TO_KNM)
     return out
 
+def _clean_id_str(value: Any) -> str:
+    """Stringify a possibly-missing catalog id/field, never leaking "nan".
+
+    ``float('nan')`` is truthy in Python, so a bare ``value or ""`` fallback
+    keeps the NaN and stringifies it to the non-empty text ``"nan"`` instead
+    of falling back to ``""`` -- silently misclassifying rows with a missing
+    id as having one. Use this wherever a catalog field may be a pandas/NumPy
+    NaN rather than ``None`` or ``""``.
+    """
+    if value is None:
+        return ""
+    try:
+        if pd.isna(value):
+            return ""
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip()
+
+
 def _row_is_imperial_rc(row: pd.Series) -> bool:
     """Return True for ACI/US concrete rows even if unit metadata is missing."""
-    unit = str(row.get("unit", "") or "").strip().lower()
-    rebar_id = str(row.get("material_rebar_id", "") or "").strip().lower()
+    unit = _clean_id_str(row.get("unit")).lower()
+    rebar_id = _clean_id_str(row.get("material_rebar_id")).lower()
     variant_id = " ".join(
         str(row.get(col, "") or "").strip().lower()
         for col in ("beam_variant_id", "column_variant_id", "system_variant", "variant_id")
@@ -266,6 +285,130 @@ def _rc_section_dim_to_m(value: Any, row: pd.Series) -> float | None:
     if _row_is_imperial_rc(row):
         return raw * 0.0254
     return raw / 1000.0 if raw > 10.0 else raw
+
+
+def _is_rc_column_candidate(row: pd.Series) -> bool:
+    """Whether a column row is a reinforced-concrete candidate.
+
+    Plain/precast concrete systems without a declared reinforcement material are
+    not silently reclassified here.  RC requires both concrete and rebar inputs
+    so that a malformed RC row cannot fall back to catalog capacity metadata.
+    """
+    concrete_id = _clean_id_str(row.get("material_concrete_id"))
+    rebar_id = _clean_id_str(row.get("material_rebar_id"))
+    material = _clean_id_str(row.get("material_family")).lower()
+    return bool(rebar_id and (concrete_id or material == "concrete"))
+
+
+def _rc_material_strengths_mpa(row: pd.Series, materials_df: pd.DataFrame) -> tuple[float, float]:
+    """Resolve explicitly declared RC material strengths to MPa.
+
+    Defaults would hide missing engineering inputs and could permit a catalog
+    axial capacity to govern indirectly.  Callers therefore receive a clear
+    error for incomplete material records.
+    """
+    concrete_id = _clean_id_str(row.get("material_concrete_id"))
+    rebar_id = _clean_id_str(row.get("material_rebar_id"))
+    if not concrete_id or not rebar_id:
+        raise ValueError("RC candidate requires material_concrete_id and material_rebar_id")
+    try:
+        f_ck_raw = pd.to_numeric(pd.Series([materials_df.loc[concrete_id].get("concrete_f_ck")]), errors="coerce").iloc[0]
+        f_yk_raw = pd.to_numeric(pd.Series([materials_df.loc[rebar_id].get("steel_fy")]), errors="coerce").iloc[0]
+    except KeyError as exc:
+        raise ValueError(f"RC material ID not found: {exc.args[0]}") from exc
+    if pd.isna(f_ck_raw) or float(f_ck_raw) <= 0 or pd.isna(f_yk_raw) or float(f_yk_raw) <= 0:
+        raise ValueError("RC candidate requires positive concrete_f_ck and steel_fy")
+    f_ck = float(f_ck_raw)
+    f_yk = float(f_yk_raw)
+    return (f_ck * 0.00689476 if f_ck > 100.0 else f_ck,
+            f_yk * 6.89476 if f_yk < 100.0 else f_yk)
+
+
+def _rc_design_axial_capacity(row: pd.Series, materials_df: pd.DataFrame):
+    """Return code-calculated capacity for an RC column, else ``None``."""
+    if not _is_rc_column_candidate(row):
+        return None
+    width = _rc_section_dim_to_m(row.get("column_width"), row)
+    depth = _rc_section_dim_to_m(row.get("column_depth"), row)
+    if not width or not depth:
+        return None
+    ag_m2 = width * depth
+    rebar_m2 = pd.to_numeric(pd.Series([row.get("rebar_volume")]), errors="coerce").iloc[0]
+    if pd.isna(rebar_m2) or float(rebar_m2) < 0:
+        raise ValueError("RC candidate requires non-negative rebar_volume")
+    rebar_m2 = float(rebar_m2)
+    # Imperial catalog volumes are ft²; convert the declared area to m².
+    if str(row.get("unit_system") or row.get("unit") or "").strip().lower() == "imperial":
+        rebar_m2 *= _FT_TO_M ** 2
+    rho = rebar_m2 / ag_m2 if ag_m2 else 0.0
+    f_ck, f_yk = _rc_material_strengths_mpa(row, materials_df)
+    from edca_code.scripts.code_checks.rc_axial_capacity import (
+        aci_tied_column_axial_capacity, ec2_braced_column_axial_capacity,
+    )
+    if _row_is_imperial_rc(row):
+        return aci_tied_column_axial_capacity(
+            width_m=width, depth_m=depth, f_c_mpa=f_ck, f_y_mpa=f_yk,
+            reinforcement_ratio=rho,
+        )
+    return ec2_braced_column_axial_capacity(
+        width_m=width, depth_m=depth, f_ck_mpa=f_ck, f_yk_mpa=f_yk,
+        reinforcement_ratio=rho,
+    )
+
+
+def parse_aci_column_min_dimension_m(raw: Any) -> float:
+    """Parse the optional ``ACI_COLUMN_MIN_DIMENSION_IN`` control-file value.
+
+    Returns 0.0 (off) for missing/blank input. The key name is
+    unambiguously inches -- it scopes only the ACI/imperial-catalog
+    practical-minimum eligibility constraint in
+    ``assembly_summary._select_column_schedule`` (see
+    ``_is_aci_rc_column_row``) -- so no metric variant is accepted and there
+    is no unit ambiguity to resolve. Non-numeric or non-positive input is
+    rejected (logged, treated as off) rather than silently coerced into a
+    number that was never actually configured.
+    """
+    if raw in (None, ""):
+        return 0.0
+    try:
+        value_in = float(raw)
+    except (TypeError, ValueError):
+        logger.warning(
+            "[config] ACI_COLUMN_MIN_DIMENSION_IN=%r is not numeric; "
+            "ignoring (practical minimum stays off).", raw,
+        )
+        return 0.0
+    if value_in <= 0:
+        logger.warning(
+            "[config] ACI_COLUMN_MIN_DIMENSION_IN=%r must be positive; "
+            "ignoring (practical minimum stays off).", raw,
+        )
+        return 0.0
+    return value_in * _FT_TO_M / 12.0
+
+
+def parse_column_below_grade_levels(raw: Any) -> int:
+    """Parse the optional ``COLUMN_BELOW_GRADE_LEVELS`` control-file value.
+
+    Returns 0 (off) for missing/blank/invalid/negative input.
+    """
+    if raw in (None, ""):
+        return 0
+    try:
+        levels = int(raw)
+    except (TypeError, ValueError):
+        logger.warning(
+            "[config] COLUMN_BELOW_GRADE_LEVELS=%r is not an integer; "
+            "ignoring (0 below-grade levels).", raw,
+        )
+        return 0
+    if levels < 0:
+        logger.warning(
+            "[config] COLUMN_BELOW_GRADE_LEVELS=%r must be >= 0; "
+            "ignoring (0 below-grade levels).", raw,
+        )
+        return 0
+    return levels
 
 
 def _dbg_enabled(explicit: bool | None = None) -> bool:
@@ -1150,13 +1293,38 @@ COMPONENT_TABLES: Dict[str, Dict[str, str]] = {
 
 
 def _read_component_table(canonical_dir: Path, name: str) -> Optional[pd.DataFrame]:
+    """Read a canonical component table, preferring Parquet but tolerating CSV.
+
+    Catalogues are routinely generated in both formats.  A failed/interrupted
+    Parquet write must not prevent an otherwise valid CSV sibling from being
+    used for a diagnostic run.
+    """
+    parquet_errors: list[str] = []
     for ext in (".parquet", ".pq", ".csv"):
         p = canonical_dir / f"{name}{ext}"
         if not p.exists():
             continue
         if p.suffix.lower() in (".parquet", ".pq"):
-            return pd.read_parquet(p)
+            if p.stat().st_size == 0:
+                parquet_errors.append(f"{p.name} is empty")
+                continue
+            try:
+                return pd.read_parquet(p)
+            except Exception as exc:
+                parquet_errors.append(f"{p.name}: {exc}")
+                continue
+        if parquet_errors:
+            logger.warning(
+                "[catalog] Falling back to %s after unreadable Parquet: %s",
+                p.name,
+                "; ".join(parquet_errors),
+            )
         return pd.read_csv(p, low_memory=False)
+    if parquet_errors:
+        raise ConfigurationError(
+            f"No readable {name} catalogue found in {canonical_dir}: "
+            + "; ".join(parquet_errors)
+        )
     return None
 
 
@@ -2742,6 +2910,7 @@ def _component_pass_flags(
     rc_secondary_beam_max_span_depth_ratio: float = 12.0,
     fire_resistance_minima: bool = True,
     timber_beam_moment_capacity_factor: float = 0.75,
+    materials_df: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Apply structural demand filters to a component catalog.
 
@@ -2756,7 +2925,8 @@ def _component_pass_flags(
              pass_shear  — shear_capacity  (kN)  >= interior support reaction envelope
              (legacy pass_load_capacity kept only when moment/shear columns absent)
 
-    column : pass_axial  — axial_capacity (kN) >= w × bay_area × column storeys
+    column : pass_axial  — code-calculated RC axial capacity, or the applicable
+                            non-RC catalog/design capacity, >= w × bay_area × storeys
              pass_moment_column — moment_capacity (kNm) >= two-sided interior-frame moment
              pass_story_count — fallback when axial_capacity not populated
 
@@ -3278,7 +3448,34 @@ def _component_pass_flags(
     if component == "column":
         if "axial_capacity" in d.columns and load_req > 0 and bay > 0 and column_storeys_req > 0:
             N_demand = load_req * bay * column_storeys_req          # kN
-            cap = _force_kn(d, "axial_capacity")
+            catalog_cap = _force_kn(d, "axial_capacity")
+            d["axial_capacity_source"] = "catalog_metadata"
+            d["axial_design_capacity_kn"] = catalog_cap
+            d["axial_capacity_error"] = ""
+            rc_mask = d.apply(_is_rc_column_candidate, axis=1)
+            if rc_mask.any():
+                # RC has no catalog-capacity fallback.  A malformed RC row is
+                # explicitly ineligible, preserving fail-closed selection.
+                d.loc[rc_mask, "axial_design_capacity_kn"] = float("nan")
+                d.loc[rc_mask, "axial_capacity_source"] = "rc_code_calculation_failed"
+                if materials_df is None:
+                    d.loc[rc_mask, "axial_capacity_error"] = "RC material table unavailable"
+                else:
+                    for idx, row in d.loc[rc_mask].iterrows():
+                        try:
+                            calculated = _rc_design_axial_capacity(row, materials_df)
+                        except (TypeError, ValueError, KeyError) as exc:
+                            d.at[idx, "axial_capacity_error"] = str(exc)
+                            continue
+                        if calculated is None:
+                            d.at[idx, "axial_capacity_error"] = "incomplete RC geometry or reinforcement"
+                            continue
+                        d.at[idx, "axial_design_capacity_kn"] = calculated.capacity_kn
+                        d.at[idx, "axial_capacity_source"] = calculated.source
+                        d.at[idx, "axial_nominal_capacity_kn"] = calculated.nominal_kn
+                        d.at[idx, "axial_phi"] = calculated.phi
+                        d.at[idx, "axial_concentric_factor"] = calculated.concentric_factor
+            cap = pd.to_numeric(d["axial_design_capacity_kn"], errors="coerce")
 
             # For rows with no recorded capacity (catalog gap), estimate from section
             # geometry using a simplified Eurocode interaction:
@@ -3290,9 +3487,15 @@ def _component_pass_flags(
                 Ac_m2 = pd.to_numeric(d["concrete_volume"], errors="coerce").fillna(0.0)
                 As_m2 = pd.to_numeric(d.get("rebar_volume", pd.Series(0.0, index=d.index)), errors="coerce").fillna(0.0)
                 Nrd_kN = 0.8 * (fcd_MPa * Ac_m2 * 1e6 + fyd_MPa * As_m2 * 1e6) / 1e3
-                cap = pd.concat([cap, Nrd_kN.where(Nrd_kN > 0)], axis=1).max(axis=1, skipna=True)
+                # The fallback is only for non-RC catalog gaps.  It must never
+                # replace an RC code capacity or rescue a failed RC calculation.
+                fallback_cap = pd.concat([cap, Nrd_kN.where(Nrd_kN > 0)], axis=1).max(axis=1, skipna=True)
+                cap = cap.where(rc_mask, fallback_cap)
 
-            d["pass_axial"] = cap.isna() | cap.ge(N_demand)
+            d["pass_axial"] = cap.ge(N_demand) if rc_mask.any() else (cap.isna() | cap.ge(N_demand))
+            if rc_mask.any():
+                d.loc[~rc_mask, "pass_axial"] = cap.loc[~rc_mask].isna() | cap.loc[~rc_mask].ge(N_demand)
+            d["axial_utilization"] = N_demand / cap
 
         M_col_demand = _interior_column_moment_demand(load_req, bay_span_x_m or span_req, trib) if moment_frame_columns else 0.0
         if moment_frame_columns and "moment_capacity" in d.columns and M_col_demand > 0:
@@ -4260,6 +4463,7 @@ def evaluate_and_write_component_catalogs(
             rc_secondary_beam_max_span_depth_ratio=float(getattr(cf, "rc_secondary_beam_max_span_depth_ratio", 12.0) or 12.0),
             fire_resistance_minima=bool(getattr(cf, "fire_resistance_minima", True)),
             timber_beam_moment_capacity_factor=float(getattr(cf, "timber_beam_moment_capacity_factor", 0.75) or 0.75),
+            materials_df=materials_df,
         )
 
         evaluated, takeoffs = _evaluate_component_carbon(
@@ -4495,6 +4699,22 @@ def main(argv: Optional[List[str]] = None) -> None:
                         "(requires SYSTEM_FILTERS/filter flags; OFF by default -- a broad filter can "
                         "still match thousands of variants and this is expensive). "
                         "summary_assemblies_ranked.csv is unaffected either way.")
+    p.add_argument("--mass-calibration", default=None,
+                   help="Enable the typology-level empirical mass-calibration layer without editing "
+                        "the control file. Accepts a calibration-profile name resolved against "
+                        "setup/calibration/<name>.yaml (e.g. 'typology_mass_simplified_corrected_v1'), "
+                        "or an explicit path to a calibration YAML. Overrides any MASS_CALIBRATION key "
+                        "in the control file. Off by default -- omitting this flag reproduces existing "
+                        "analytical output exactly.")
+    p.add_argument("--mass-calibration-diagnostics", dest="mass_calibration_diagnostics",
+                   action="store_true", default=None,
+                   help="Force diagnostics-only calibration factors (e.g. composite_floor_rebar_generic) "
+                        "ON. Overrides the control file's MASS_CALIBRATION_INCLUDE_DIAGNOSTICS_ONLY and "
+                        "the calibration profile's own include_diagnostics_only_default.")
+    p.add_argument("--no-mass-calibration-diagnostics", dest="mass_calibration_diagnostics",
+                   action="store_false",
+                   help="Force diagnostics-only calibration factors OFF (production default), overriding "
+                        "the control file / profile default.")
 
     args = p.parse_args(argv)
     configure_logging(args.verbose)
@@ -5082,6 +5302,47 @@ def main(argv: Optional[List[str]] = None) -> None:
         _columns_for_assembly  = _load_comp("column")
         _laterals_for_assembly = _load_comp("lateral")
 
+        _aci_min_dim_m = parse_aci_column_min_dimension_m(_raw_cf.get("ACI_COLUMN_MIN_DIMENSION_IN"))
+        _below_grade_levels = parse_column_below_grade_levels(_raw_cf.get("COLUMN_BELOW_GRADE_LEVELS"))
+
+        # Typology-level empirical mass calibration -- opt-in, disabled by
+        # default. MASS_CALIBRATION may be a dict (inline) or a path (relative
+        # to the control file) to a YAML spec such as
+        # setup/calibration/typology_mass_simplified_corrected_v1.yaml.
+        #
+        # --mass-calibration on the command line takes precedence over the
+        # control file's MASS_CALIBRATION/MASS_CALIBRATION_PATH key -- this is
+        # the mechanism that lets calibration be enabled/disabled per run
+        # without editing (or duplicating) any control file. A bare profile
+        # name with no path separator and no .yaml/.yml suffix is resolved
+        # against setup/calibration/<name>.yaml; anything else is treated as a
+        # literal path (resolved relative to the control file, same as the
+        # control-file key).
+        from edca_code.scripts.core.mass_calibration import load_mass_calibration_config
+        _cli_mass_calibration = getattr(args, "mass_calibration", None)
+        if _cli_mass_calibration:
+            _looks_like_bare_profile = (
+                "/" not in _cli_mass_calibration
+                and not _cli_mass_calibration.lower().endswith((".yaml", ".yml"))
+            )
+            if _looks_like_bare_profile:
+                _repo_root = Path(__file__).resolve().parents[2]
+                _mass_calibration_raw = str(_repo_root / "setup" / "calibration" / f"{_cli_mass_calibration}.yaml")
+            else:
+                _mass_calibration_raw = _cli_mass_calibration
+        else:
+            _mass_calibration_raw = _raw_cf.get("MASS_CALIBRATION") or _raw_cf.get("MASS_CALIBRATION_PATH")
+        _mass_calibration_config = load_mass_calibration_config(
+            _mass_calibration_raw, base_dir=Path(args.control).parent
+        ) if _mass_calibration_raw else None
+
+        _cli_mass_calibration_diagnostics = getattr(args, "mass_calibration_diagnostics", None)
+        if _cli_mass_calibration_diagnostics is not None:
+            _mass_calibration_include_diagnostics = bool(_cli_mass_calibration_diagnostics)
+        else:
+            _mcd_raw = _raw_cf.get("MASS_CALIBRATION_INCLUDE_DIAGNOSTICS_ONLY")
+            _mass_calibration_include_diagnostics = _cfg_bool(_mcd_raw, False) if _mcd_raw is not None else None
+
         _assembly_rankings_kwargs: Dict[str, Any] = dict(
             total_gfa_m2  = _total_gfa_m2,
             storey_height_m = float(getattr(cf, "floor_to_floor_height", 0.0) or 0.0),
@@ -5103,6 +5364,8 @@ def main(argv: Optional[List[str]] = None) -> None:
                 or getattr(cf, "_raw", {}).get("GRID")
                 or {}
             ),
+            column_min_dimension_m = _aci_min_dim_m,
+            column_below_grade_levels = _below_grade_levels,
             include_lateral_system = _cfg_bool(
                 getattr(cf, "_raw", {}).get("INCLUDE_LATERAL_SYSTEM"),
                 True,
@@ -5118,6 +5381,9 @@ def main(argv: Optional[List[str]] = None) -> None:
             secondary_beam_material_families = system_filters.get("secondary_beam_material_families", []),
             secondary_beam_categories = system_filters.get("secondary_beam_categories", []),
             secondary_beam_types = system_filters.get("secondary_beam_types", []),
+            secondary_beam_takeoff_mode = str(_raw_cf.get("SECONDARY_BEAM_TAKEOFF_MODE", "normalized")),
+            mass_calibration_config = _mass_calibration_config,
+            include_mass_calibration_diagnostics = _mass_calibration_include_diagnostics,
         )
 
         logger.info(
@@ -5196,6 +5462,24 @@ def main(argv: Optional[List[str]] = None) -> None:
                 )
             except Exception:
                 logger.exception("[assembly] Failed to write summary_assemblies_ranked_mass.csv")
+
+            try:
+                from edca_code.scripts.core.assembly_mass_summary import write_assembly_mass_calibration_detail
+
+                df_calibration_detail = write_assembly_mass_calibration_detail(
+                    df_assemblies,
+                    out_dir / "summary_assemblies_ranked_mass_calibration_detail.csv",
+                    total_gfa_m2=_total_gfa_m2,
+                    case_id=out_dir.name,
+                )
+                logger.info(
+                    "[assembly] Wrote summary_assemblies_ranked_mass_calibration_detail.csv (%d rows)",
+                    len(df_calibration_detail),
+                )
+            except Exception:
+                logger.exception(
+                    "[assembly] Failed to write summary_assemblies_ranked_mass_calibration_detail.csv"
+                )
 
             try:
                 from edca_code.scripts.core.validation_line_items import (

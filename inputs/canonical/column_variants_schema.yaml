@@ -1,5 +1,5 @@
 name: column_variants
-description: Auto-generated schema for column_variants on 2026-07-21T05:17:10.789874+00:00
+description: Auto-generated schema for column_variants on 2026-08-03T08:38:27.864197+00:00
 columns:
 - name: column_variant_id
   type: string

@@ -1,24 +1,24 @@
 focus_source,option_group,typology,source_typology,component_category,delta_weight_t,option_ref_weight_t,pct_point_contribution,source_order
-Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,concrete,289.73333333333267,1599.9000000000003,18.10946517490672,4
-Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-14.580373333333327,1599.9000000000003,-0.9113302914765501,4
-Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,concrete,-115.88665386666673,599.6166666666667,-19.326789982488823,4
-Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,rebar,-0.012669106666667318,599.6166666666667,-0.002112867665453037,4
-Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-7.040243733333348,599.6166666666667,-1.1741240903910857,4
-Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,-42.719333333333296,697.8833333333333,-6.121271463711695,4
-Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,17.10499999999999,300.10725,5.699629049281545,2
-Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,-64.245382,300.10725,-21.407474161320664,2
-Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,concrete,134.16117940594052,1201.2087999999999,11.168847531415064,2
-Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,rebar,80.5538627779801,1201.2087999999999,6.706066653689193,2
-Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,concrete,-71.3080708608,1141.2669999999998,-6.248149719636159,2
-Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,other,-17.399691200000007,1141.2669999999998,-1.5245942623417665,2
-Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,steel,-32.48228000000002,1141.2669999999998,-2.846159575279056,2
-MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,1044.7627606957208,709.4369170549044,147.2664779037521,1
-MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,steel,30.136329260727003,97.81219211464798,30.810401657702855,1
-MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,post tensioning,469.66867826357,1346.08132173643,34.89155303467866,1
-MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,rebar,-187.08874080944497,2002.838740809445,-9.341178448237589,1
-UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,post tensioning,9.344672426295936,691.7854627825637,1.3508049719213422,0
-UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,4.883583547827985,691.7854627825637,0.7059390245329501,0
-Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,steel,-10.431186455223553,172.0,-6.064643287920671,3
-Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,wood,-8.677317431116506,231.0,-3.756414472344808,3
-Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,post tensioning,-23.54881367440248,370.0,-6.364544236324995,3
-Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,concrete,14.962391475039567,319.0,4.690404851109582,3
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,concrete,-328.37282635007205,1599.9000000000033,-20.52458443340655,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-1.3775151964216406,1599.9000000000033,-0.08610008103141682,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,concrete,21.453134153485678,599.616666666667,3.5778081808075717,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,rebar,4.0981600335499024e-09,599.616666666667,6.83463329385424e-10,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-9.638652792424768,599.616666666667,-1.6074691262347771,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,-5.0324181929733385,697.883333333334,-0.7210973457320947,4
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,-37.4566711962768,259.58799999999997,-14.4292768526576,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,6.207842773164884e-07,259.58799999999997,2.391421318845588e-07,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,concrete,-198.90440012883857,865.27855,-22.9873258881592,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,rebar,-0.3070182260278891,865.27855,-0.03548201050723944,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,concrete,26.776930784729814,395.8666532633833,6.764128921693797,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,other,27.395094615381893,395.8666532633833,6.92028348170944,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,rebar,-1.8335861028903802,395.8666532633833,-0.4631827631286827,2
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,-143.05049953657658,666.147861448488,-21.474286388238806,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,steel,-2.419211788254401,34.415400929228,-7.029445314989299,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,post tensioning,249.24362432194317,1512.79796962597,16.475671525627916,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,rebar,-130.54846740994316,2169.55538869899,-6.0172912888031265,1
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,post tensioning,17.06551368762662,606.5229654773793,2.8136632343665293,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,0.35258368850935806,606.5229654773793,0.058131960136389584,0
+Zeitz,Zeitz Cellular steel parking garage,Zeitz Cellular steel parking garage,Zeitz — Zeitz Cellular steel parking garage,steel,2.14833957126055,43.0,4.9961385378152325,3
+Zeitz,Zeitz Mass timber parking garage,Zeitz Mass timber parking garage,Zeitz — Zeitz Mass timber parking garage,wood,-23.6803007602989,57.75,-41.00484980138337,3
+Zeitz,Zeitz Post-tensioned concrete parking garage,tensioned concrete parking garage,Zeitz — tensioned concrete parking garage,post tensioning,-15.109220907455196,92.5,-16.334292872924536,3
+Zeitz,Zeitz Precast concrete parking garage,Zeitz Precast concrete parking garage,Zeitz — Zeitz Precast concrete parking garage,concrete,14.692781819072394,106.333333333333,13.8176631527327,3

@@ -1,0 +1,272 @@
+Warneford workbook inspection summary
+=======================================
+Source workbook: inputs/reference_workbooks/Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx
+
+Sheet names:
+- Comparison
+- 6.6x6.6
+- 6.6x7.5
+- 6.6x9.0
+- summary_6_6
+- summary_7_5
+- summary_9_0
+- CSV remap audit
+
+Sheet: Comparison
+- row count: 44 (40 non-empty)
+- column count: 16
+- detected header row: None
+- detected units: none detected
+- detected columns:
+  - No conventional option/kgCO2e header row detected.
+- suspicious/missing values: 0 flagged
+
+Sheet: 6.6x6.6
+- row count: 62 (53 non-empty)
+- column count: 43
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 5: Concrete
+  - 6: Rebar
+  - 7: Steel
+  - 8: Wood
+  - 9: Other
+  - 10: tCO2eq (1 level)
+  - 11: Concrete
+  - 12: Rebar
+  - 13: Steel
+  - 14: Wood
+  - 15: Other
+  - 16: kgCO2eq /m2
+  - 17: Fron Glanville
+  - 18: Option
+  - 19: Component
+  - 20: Weight  (1 level)
+  - 21: Weight  (3 levels)
+  - 23: Concrete
+  - 24: Rebar
+  - 25: Screed
+  - 26: Steel
+  - 27: Wood
+  - 28: Other
+  - 29: tCO2eq (1 level)
+  - 30: tCO2eq (3 levels)
+  - 31: Concrete
+  - 32: Rebar
+  - 33: Screed
+  - 34: Steel
+  - 35: Wood
+  - 36: Other
+  - 37: kgCO2eq /m2
+  - 38: Warneford Option
+  - 39: My Option
+  - 40: Weight Contrast
+  - 41: Weight Percent
+  - 42: Carbon Contrast
+  - 43: Carbon Percent
+- suspicious/missing values: 40 flagged
+  - 6.6x6.6!R2C30: formula/error value #VALUE!
+  - 6.6x6.6!R2C31: formula/error value #VALUE!
+  - 6.6x6.6!R2C32: formula/error value #VALUE!
+  - 6.6x6.6!R2C33: formula/error value #VALUE!
+  - 6.6x6.6!R2C34: formula/error value #VALUE!
+  - 6.6x6.6!R2C35: formula/error value #VALUE!
+  - 6.6x6.6!R8C30: formula/error value #VALUE!
+  - 6.6x6.6!R8C31: formula/error value #VALUE!
+  - 6.6x6.6!R8C32: formula/error value #VALUE!
+  - 6.6x6.6!R8C33: formula/error value #VALUE!
+  - 6.6x6.6!R8C34: formula/error value #VALUE!
+  - 6.6x6.6!R8C35: formula/error value #VALUE!
+  - 6.6x6.6!R8C36: formula/error value #VALUE!
+  - 6.6x6.6!R8C37: unusually large value 228163.6450452116
+  - 6.6x6.6!R9C37: unusually large value 116391.36049090864
+  - 6.6x6.6!R11C37: unusually large value 53208.70900799991
+  - 6.6x6.6!R13C37: unusually large value 58556.90757755302
+  - 6.6x6.6!R13C43: unusually large value -49580.66727920784
+  - 6.6x6.6!R16C30: formula/error value #VALUE!
+  - 6.6x6.6!R16C31: formula/error value #VALUE!
+
+Sheet: 6.6x7.5
+- row count: 61 (47 non-empty)
+- column count: 43
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 5: Concrete
+  - 6: Rebar
+  - 7: Steel
+  - 8: Wood
+  - 9: Other
+  - 10: tCO2eq (1 level)
+  - 11: Concrete
+  - 12: Rebar
+  - 13: Steel
+  - 14: Wood
+  - 15: Other
+  - 16: kgCO2eq /m2
+  - 17: Fron Glanville
+  - 18: Option
+  - 19: Component
+  - 20: Weight  (1 level)
+  - 21: Weight  (3 levels)
+  - 23: Concrete
+  - 24: Rebar
+  - 25: Screed
+  - 26: Steel
+  - 27: Wood
+  - 28: Other
+  - 29: tCO2eq (1 level)
+  - 30: tCO2eq (3 levels)
+  - 31: Concrete
+  - 32: Rebar
+  - 33: Screed
+  - 34: Steel
+  - 35: Wood
+  - 36: Other
+  - 37: kgCO2eq /m2
+  - 38: Warneford Option
+  - 39: My Option
+  - 40: Weight Contrast
+  - 41: Weight Percent
+  - 42: Carbon Contrast
+  - 43: Carbon Percent
+- suspicious/missing values: 41 flagged
+  - 6.6x7.5!R2C30: formula/error value #VALUE!
+  - 6.6x7.5!R2C31: formula/error value #VALUE!
+  - 6.6x7.5!R2C32: formula/error value #VALUE!
+  - 6.6x7.5!R2C33: formula/error value #VALUE!
+  - 6.6x7.5!R2C34: formula/error value #VALUE!
+  - 6.6x7.5!R2C35: formula/error value #VALUE!
+  - 6.6x7.5!R2C38: formula/error value #VALUE!
+  - 6.6x7.5!R8C30: formula/error value #VALUE!
+  - 6.6x7.5!R8C31: formula/error value #VALUE!
+  - 6.6x7.5!R8C32: formula/error value #VALUE!
+  - 6.6x7.5!R8C34: formula/error value #VALUE!
+  - 6.6x7.5!R8C38: formula/error value #VALUE!
+  - 6.6x7.5!R12C37: unusually large value 83470.9968
+  - 6.6x7.5!R12C43: unusually large value -19411.321615068664
+  - 6.6x7.5!R13C37: unusually large value 58472.25389495246
+  - 6.6x7.5!R13C43: unusually large value -56046.340664046504
+  - 6.6x7.5!R16C30: formula/error value #VALUE!
+  - 6.6x7.5!R16C31: formula/error value #VALUE!
+  - 6.6x7.5!R16C32: formula/error value #VALUE!
+  - 6.6x7.5!R16C33: formula/error value #VALUE!
+
+Sheet: 6.6x9.0
+- row count: 190 (53 non-empty)
+- column count: 43
+- detected header row: 1
+- detected units: kgCO2e/m2, t, tCO2e
+- detected columns:
+  - 1: Option
+  - 2: Component
+  - 3: Weight  (1 level)
+  - 5: Concrete
+  - 6: Rebar
+  - 7: Steel
+  - 8: Wood
+  - 9: Other
+  - 10: tCO2eq (1 level)
+  - 11: Concrete
+  - 12: Rebar
+  - 13: Steel
+  - 14: Wood
+  - 15: Other
+  - 16: kgCO2eq /m2
+  - 17: From Glanville
+  - 18: Option
+  - 19: Component
+  - 20: Weight  (1 level)
+  - 21: Weight  (3 levels)
+  - 23: Concrete
+  - 24: Rebar
+  - 25: Screed
+  - 26: Steel
+  - 27: Wood
+  - 28: Other
+  - 29: tCO2eq (1 level)
+  - 30: tCO2eq (3 levels)
+  - 31: Concrete
+  - 32: Rebar
+  - 33: Screed
+  - 34: Steel
+  - 35: Wood
+  - 36: Other
+  - 37: kgCO2eq /m2
+  - 38: Warneford Option
+  - 39: My Option
+  - 40: Weight Contrast
+  - 41: Weight Percent
+  - 42: Carbon Contrast
+  - 43: Carbon Percent
+- suspicious/missing values: 102 flagged
+  - 6.6x9.0!R2C30: formula/error value #VALUE!
+  - 6.6x9.0!R2C31: formula/error value #VALUE!
+  - 6.6x9.0!R2C32: formula/error value #VALUE!
+  - 6.6x9.0!R2C34: formula/error value #VALUE!
+  - 6.6x9.0!R2C38: formula/error value #VALUE!
+  - 6.6x9.0!R8C30: formula/error value #VALUE!
+  - 6.6x9.0!R8C31: formula/error value #VALUE!
+  - 6.6x9.0!R8C32: formula/error value #VALUE!
+  - 6.6x9.0!R8C33: formula/error value #VALUE!
+  - 6.6x9.0!R8C34: formula/error value #VALUE!
+  - 6.6x9.0!R8C35: formula/error value #VALUE!
+  - 6.6x9.0!R8C36: formula/error value #VALUE!
+  - 6.6x9.0!R8C37: formula/error value #VALUE!
+  - 6.6x9.0!R8C38: formula/error value #VALUE!
+  - 6.6x9.0!R9C37: unusually large value 373459.50839999906
+  - 6.6x9.0!R9C43: unusually large value -15662.277170486446
+  - 6.6x9.0!R11C37: unusually large value 46199.506584
+  - 6.6x9.0!R13C37: unusually large value 37201.96821851656
+  - 6.6x9.0!R13C43: unusually large value -39036.17474497376
+  - 6.6x9.0!R16C30: formula/error value #VALUE!
+
+Parsed table counts:
+- totals: 23 rows, 15 columns
+- carbon_comparison_by_span: 23 rows, 7 columns
+- mass_comparison_by_span: 23 rows, 8 columns
+- carbon_deviation_by_material: 138 rows, 7 columns
+- mass_deviation_by_material: 138 rows, 7 columns
+- carbon_mass_error_scatter: 13 rows, 7 columns
+- rank_comparison: 23 rows, 7 columns
+- material_components: 124 rows, 10 columns
+- confidence_matrix: 23 rows, 8 columns
+- notes: 22 rows, 3 columns
+
+Dropped/excluded rows and parsing notes:
+- 6.6x6.6 | RC waffle slab: Missing reference or tool carbon total.
+- 6.6x6.6 | PT flat slab: Missing reference or tool carbon total.
+- 6.6x6.6 | Composite steel frame: Missing reference or tool carbon total.
+- 6.6x6.6 | Steel with hollowcore: Missing reference or tool carbon total.
+- 6.6x6.6 | Steel with CLT: Missing reference or tool carbon total.
+- 6.6x6.6 | Glulam with CLT: Missing reference or tool carbon total.
+- 6.6x7.5 | RC waffle slab: Missing reference or tool carbon total.
+- 6.6x9.0 | Two-way RC slab: Missing reference or tool carbon total.
+- 6.6x9.0 | RC waffle slab: Missing reference or tool carbon total.
+- 6.6x9.0 | Steel with CLT: Missing reference or tool mass total.
+- 6.6x6.6 | RC waffle slab: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x6.6 | PT flat slab: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x6.6 | Composite steel frame: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x6.6 | Steel with hollowcore: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x6.6 | Steel with CLT: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x6.6 | Glulam with CLT: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x7.5 | RC waffle slab: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x9.0 | Two-way RC slab: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x9.0 | RC waffle slab: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- 6.6x9.0 | Steel with CLT: Excluded from scatter because reference value was zero/missing or percentage deviation was unavailable.
+- all | : Scatter retained 13 of 23 assembly-span cases.
+- confidence_matrix | : Scores are rule-based diagnostics: 3 high, 2 medium, 1 low, 0 incomplete/not comparable.
+
+Assumptions made while parsing:
+- Span tabs are detected by names matching '#.#x#.#'.
+- Assembly rows are detected where column A contains the span name and a numeric total weight/carbon value.
+- Carbon deviations are tool kgCO2e/m2 minus reference kgCO2e/m2.
+- Mass deviations by material are inferred from component-level weight differences grouped by component names.
+- Screed is preserved as its own material category where present.

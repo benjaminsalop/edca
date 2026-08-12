@@ -147,7 +147,14 @@ class VariantExpander:
             viable = [v for v in variants if _ok_storeys(v, storeys)]
 
         # Sort lightest-adequate first so the 20-cap preserves the minimum-carbon candidates.
-        viable.sort(key=lambda v: _as_float(v.properties.get("axial_capacity")) or float("inf"))
+        # RC catalog axial_capacity is metadata only.  This legacy expander
+        # does not receive the geometry/material calculation context, so it
+        # may retain RC rows by the storey proxy but must never rank them by
+        # opaque catalog capacity.
+        viable.sort(key=lambda v: (
+            float("inf") if _is_rc_column_variant(v)
+            else (_as_float(v.properties.get("axial_capacity")) or float("inf"))
+        ))
         viable = viable[: self.max]
         return [v.variant_id for v in viable] if viable else [None]
 
@@ -173,6 +180,8 @@ def _ok_beam_capacity(v: SystemVariant, span_m: float, line_load_kn_per_m: float
 
 
 def _ok_column_capacity(v: SystemVariant, axial_demand_kn: float) -> bool:
+    if _is_rc_column_variant(v):
+        return True
     cap = _as_float(v.properties.get("axial_capacity"))
     if cap is None:
         return True
@@ -189,11 +198,48 @@ def _ok_column_capacity_or_storeys(v: SystemVariant, axial_demand_kn: float, sto
     larger ones.  Only use it as a fallback for variants (e.g. un-enriched
     concrete columns) that have no axial_capacity declared.
     """
+    if _is_rc_column_variant(v):
+        return _ok_storeys(v, storeys)
     cap = _as_float(v.properties.get("axial_capacity"))
     if cap is not None:
         return cap >= axial_demand_kn
     # No capacity data → fall back to reference-load storey count
     return _ok_storeys(v, storeys)
+
+
+def _clean_id_str(value: Any) -> str:
+    """Stringify a possibly-missing catalog id, never leaking the text "nan".
+
+    ``float('nan')`` is truthy, so a bare ``value or ""`` fallback keeps the
+    NaN and stringifies it to the non-empty text ``"nan"``.  Variant
+    ``properties`` come straight from ``pd.read_csv(...).to_dict("records")``
+    (see ``repositories.VariantBuilder``), so missing catalog ids arrive as
+    NaN floats, not ``None`` -- a bare ``or ""`` therefore reports every row
+    as having an id.  Mirrors ``_clean_id_str`` in ``run_edca.py`` and
+    ``assembly_summary.py``.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, float) and value != value:  # NaN
+        return ""
+    return str(value).strip()
+
+
+def _first_id(*values: Any) -> str:
+    for value in values:
+        cleaned = _clean_id_str(value)
+        if cleaned:
+            return cleaned
+    return ""
+
+
+def _is_rc_column_variant(v: SystemVariant) -> bool:
+    """Identify RC variants so catalog axial capacity cannot govern them."""
+    props = v.properties
+    material = _first_id(props.get("material_family"), v.material_family).lower()
+    concrete = _first_id(props.get("material_concrete_id"), v.material_refs.get("material_concrete_id"))
+    rebar = _first_id(props.get("material_rebar_id"), v.material_refs.get("material_rebar_id"))
+    return bool(rebar and (concrete or material == "concrete"))
 
 
 def _ok_span(v: SystemVariant, required: float) -> bool:

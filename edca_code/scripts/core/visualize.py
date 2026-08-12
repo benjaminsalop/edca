@@ -1157,7 +1157,8 @@ def _prepare_component_plot_df(df_in: pd.DataFrame, component: str) -> pd.DataFr
         "type", "typology", "system_family", "manufacturer", "pass_overall",
         "max_span", "span", "demand_span_m", "demand_N_kN", "demand_storeys",
         "total_load", "demand_total_unfactored_kpa", "demand_line_load_kNm",
-        "load_capacity", "moment_capacity", "axial_capacity", "maximum_story_count",
+        "load_capacity", "moment_capacity", "axial_capacity", "axial_design_capacity_kn",
+        "axial_utilization", "axial_capacity_source", "maximum_story_count",
         "beam_depth", "column_depth",
         "column_width", "wall_thickness", "overall_depth", "slab_depth",
     ):
@@ -1189,7 +1190,7 @@ def _prepare_component_plot_df(df_in: pd.DataFrame, component: str) -> pd.DataFr
 
     df["_total_load"] = _first_numeric_series(
         df,
-        ["total_load", "demand_total_unfactored_kpa", "demand_line_load_kNm", "load_capacity", "axial_capacity"],
+        ["total_load", "demand_total_unfactored_kpa", "demand_line_load_kNm", "load_capacity", "axial_design_capacity_kn", "axial_capacity"],
     )
     df["_depth_metric"] = _component_depth_series(df, component)
     return df
@@ -1201,7 +1202,7 @@ def _component_x_candidates(component: str) -> list[str]:
     if component == "beam":
         return ["moment_capacity", "load_capacity", "max_span", "span", "beam_length", "demand_span_m"]
     if component == "column":
-        return ["axial_capacity", "demand_N_kN", "demand_storeys", "demand_span_m"]
+        return ["axial_design_capacity_kn", "axial_utilization", "axial_capacity_source", "demand_N_kN", "demand_storeys", "demand_span_m"]
     if component in {"lateral", "wall"}:
         return ["maximum_story_count", "demand_storeys", "demand_span_m"]
     return ["demand_span_m", "max_span", "span"]

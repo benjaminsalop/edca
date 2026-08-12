@@ -1,0 +1,16 @@
+author_group,row_count,rows_in_band,rows_out_of_band,mean_absolute_error,median_absolute_error,worst_absolute_error,dominant_failure_mode
+Adohi,1,0,0,,,,no_included_rows
+AlNajjar,1,0,0,,,,no_included_rows
+Chen,1,0,0,,,,no_included_rows
+Gu,1,0,0,,,,no_included_rows
+Hafez,1,0,0,,,,no_included_rows
+Hawkins,17,3,6,28.06501517768113,25.42733457249071,66.30979042253522,unresolved
+Kumar,81,2,7,49.3508272815975,40.66151750243201,98.014812333594,unresolved
+Liang,1,0,0,,,,no_included_rows
+MKA,47,1,8,50.2663614902865,34.639599806486785,164.67615696602857,columns
+Pierobon,1,0,0,,,,no_included_rows
+Robertson,1,0,0,,,,no_included_rows
+SEAOC,1,0,0,,,,no_included_rows
+UCSB,14,6,0,7.060946295911285,6.37554033547606,17.796339187065847,none
+Warneford,144,63,36,16.52830703591556,9.41137505555556,80.62089678892937,floor_system
+Zeitz,4,0,0,,,,no_included_rows

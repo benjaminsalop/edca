@@ -1,0 +1,4 @@
+workbook,sheet,cell,old_formula,new_formula,value_before,value_after,direct_dependents,sha256_before,sha256_after
+Warneford workbook,6.6x6.6,AN40,"=IF(OR(C40="""",T40=""""),"""",C40-T40)","=IF(OR(C40="""",T40=""""),"""",C40-T40-T42)",369.95004552,-449.40995448,"AN39, AO39, AO40",b9a87481e86c8cfe3e9c1ec2435201cb098c17a01938f93b1d802f12913c4033,d37aaa0b8f01d50584331b3ae1b7d451c4467e966a8ca5bdc4151481684bac1c
+UCSB workbook,Sheet1,D11,=C11/3,=C11/2,36.97822142,55.46733212,"AO11, AP11 (dormant)",fd41d261c10d8bc0700d151992afa2c7826f56cd01435be09caf3deca9512a4f,c308ef99e0a32c420f507abc4e90c1f7374a7bf19f43abbb55e898a4b3fa75dd
+UCSB workbook,Sheet1,D12,=C12/3,=C12/2,1.37589686,2.06384528,"AO12, AP12 (dormant)",fd41d261c10d8bc0700d151992afa2c7826f56cd01435be09caf3deca9512a4f,c308ef99e0a32c420f507abc4e90c1f7374a7bf19f43abbb55e898a4b3fa75dd

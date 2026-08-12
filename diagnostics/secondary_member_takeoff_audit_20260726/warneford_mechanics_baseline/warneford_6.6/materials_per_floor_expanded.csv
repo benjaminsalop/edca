@@ -1,0 +1,8 @@
+floor,material_key,material_type,material_id,quantity,quantity_unit
+2,concrete:concrete,concrete,concrete,11497.195791999999,m3
+2,pt_m3:pt,pt_m3,pt,12.890811075999999,m3
+2,rebar_m3:rebar,rebar_m3,rebar,120.01364328024,m3
+2,screed:screed,screed,screed,3336.25184,m3
+2,steel_m3:eu_steel_0.9,steel_m3,eu_steel_0.9,7.2701699,m3
+2,timber:ec_clt,timber,ec_clt,375.54,m3
+2,timber:kerto_lvl,timber,kerto_lvl,443.82,m3

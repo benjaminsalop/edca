@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-compare_edca_to_reference_v5.py
+compare_edca_to_reference.py
 
 Dynamic EDCA-vs-reference validation plotting for your comparison workbooks.
 
@@ -23,10 +23,12 @@ columns.
 
 Typical use from your EDCA folder:
 
-    python compare_edca_to_reference_v5.py \
-      --workbook Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx \
-      --workbook Structural_BoM_Validation_Comparison_Format_Final.xlsx \
-      --workbook UCSB_Comparison_populated.xlsx
+    python figures/compare_edca_to_reference.py \
+      --workbook inputs/reference_workbooks/Calibration_Complete.xlsx \
+      --workbook inputs/reference_workbooks/Structural_Literature_Comparison.xlsx \
+      --workbook inputs/reference_workbooks/UCSB_Comparison.xlsx \
+      --workbook inputs/reference_workbooks/Warneford_Comparison.xlsx \
+      --out figures/validation_post_calibration
 
 Outputs:
 
@@ -179,8 +181,9 @@ def find_header_columns(raw: pd.DataFrame) -> Optional[dict[str, int]]:
 
     headers = [norm_header(v) for v in raw.iloc[0].tolist()]
 
-    # Need at least two option columns: reference option and tool option.
-    option_cols = [i for i, h in enumerate(headers) if h == "option"]
+    # Standard workbooks say Option; calibration workbooks use Project / Case
+    # for the reference block and Option / Case for the tool block.
+    option_cols = [i for i, h in enumerate(headers) if h in {"option", "project"}]
     if len(option_cols) < 2:
         return None
 
@@ -200,7 +203,11 @@ def find_header_columns(raw: pd.DataFrame) -> Optional[dict[str, int]]:
     ref_end = tool_option
 
     ref_component = find_first(headers, ref_option + 1, ref_end, ["component"])
+    if ref_component is None:
+        ref_component = find_first(headers, ref_option + 1, ref_end, ["case"])
     tool_component = find_first(headers, tool_option + 1, tool_end, ["component"])
+    if tool_component is None:
+        tool_component = find_first(headers, tool_option + 1, tool_end, ["case"])
 
     # Prefer Weight (1 level) when present; fall back to Weight (total).
     ref_weight = find_first(headers, ref_option + 1, ref_end, ["weight", "1 level"])
@@ -221,8 +228,13 @@ def find_header_columns(raw: pd.DataFrame) -> Optional[dict[str, int]]:
     ref_kg_m2 = find_first(headers, ref_option + 1, ref_end, ["kgco2"])
     tool_kg_m2 = find_first(headers, tool_option + 1, tool_end, ["kgco2"])
 
-    weight_contrast = find_first(headers, tool_end, len(headers), ["weight", "contrast"])
-    weight_percent = find_first(headers, tool_end, len(headers), ["weight", "percent"])
+    # Calibrated workbooks retain the original contrast columns and append an
+    # ``Updated Weight Contrast/Percent`` pair. Prefer the latter whenever it
+    # exists; it is expressed as reference minus calibrated-tool.
+    updated_weight_contrast = find_first(headers, tool_end, len(headers), ["updated", "weight", "contrast"])
+    updated_weight_percent = find_first(headers, tool_end, len(headers), ["updated", "weight", "percent"])
+    weight_contrast = updated_weight_contrast if updated_weight_contrast is not None else find_first(headers, tool_end, len(headers), ["weight", "contrast"])
+    weight_percent = updated_weight_percent if updated_weight_percent is not None else find_first(headers, tool_end, len(headers), ["weight", "percent"])
     carbon_contrast = find_first(headers, tool_end, len(headers), ["carbon", "contrast"])
     carbon_percent = find_first(headers, tool_end, len(headers), ["carbon", "percent"])
 
@@ -237,6 +249,7 @@ def find_header_columns(raw: pd.DataFrame) -> Optional[dict[str, int]]:
         "tool_option": tool_option,
         "tool_component": tool_component,
         "tool_weight": tool_weight,
+        "weight_contrast_is_ref_minus_tool": updated_weight_contrast is not None,
     }
 
     optional = {
@@ -258,7 +271,7 @@ def is_comparison_sheet(raw: pd.DataFrame) -> bool:
     if cols is None:
         return False
     header_text = " ".join(norm_header(v) for v in raw.iloc[0].tolist())
-    return "option" in header_text and "component" in header_text and "weight" in header_text
+    return "option" in header_text and ("component" in header_text or "case" in header_text) and "weight" in header_text
 
 
 def classify_component(*texts: str) -> str:
@@ -346,22 +359,38 @@ def extract_rows(workbook: Path, sheet: str, raw: pd.DataFrame) -> pd.DataFrame:
 
         raw_weight_delta = to_num(get_cell(raw, i, cols.get("weight_contrast")))
         raw_weight_pct = pct_to_percent(get_cell(raw, i, cols.get("weight_percent")))
+        if cols.get("weight_contrast_is_ref_minus_tool"):
+            # Workbook updated contrasts are reference − calibrated tool;
+            # standardize all extracted data to tool − reference.
+            raw_weight_delta = -raw_weight_delta if np.isfinite(raw_weight_delta) else raw_weight_delta
+            raw_weight_pct = -raw_weight_pct if np.isfinite(raw_weight_pct) else raw_weight_pct
         raw_carbon_delta = to_num(get_cell(raw, i, cols.get("carbon_contrast")))
         raw_carbon_pct = pct_to_percent(get_cell(raw, i, cols.get("carbon_percent")))
+
+        # Warneford's post-calibration workbook has stale #VALUE!-derived
+        # material-carbon contrasts after the embedded-summary layout changed.
+        # They can be millions of tCO2e and must not contaminate generic
+        # validation charts; the dedicated Warneford visual script retrieves
+        # verified assembly totals from summary_* instead.
+        if "warneford" in workbook.name.lower() and np.isfinite(raw_carbon_delta) and abs(raw_carbon_delta) > 1e4:
+            raw_carbon_delta = np.nan
+            raw_carbon_pct = np.nan
 
         # For component rows, use a consistent sign convention: tool - reference.
         # Some workbooks used reference - tool in their contrast formulas, while
         # others used tool - reference. Computing from the detected columns avoids
         # sign/layout inconsistencies. If a pair is missing, fall back to the
         # workbook contrast cell.
-        if np.isfinite(ref_weight) and np.isfinite(tool_weight):
+        if cols.get("weight_contrast_is_ref_minus_tool") and np.isfinite(raw_weight_delta):
+            weight_delta = raw_weight_delta
+            if np.isfinite(ref_weight):
+                tool_weight = ref_weight + raw_weight_delta
+            weight_pct = raw_weight_pct if np.isfinite(raw_weight_pct) else (100 * raw_weight_delta / ref_weight if ref_weight else np.nan)
+        elif np.isfinite(ref_weight) and np.isfinite(tool_weight):
             weight_delta = tool_weight - ref_weight
+            weight_pct = 100 * (tool_weight - ref_weight) / ref_weight if ref_weight else np.nan
         else:
             weight_delta = raw_weight_delta
-
-        if np.isfinite(ref_weight) and ref_weight != 0 and np.isfinite(tool_weight):
-            weight_pct = 100 * (tool_weight - ref_weight) / ref_weight
-        else:
             weight_pct = raw_weight_pct
 
         if np.isfinite(ref_carbon) and np.isfinite(tool_carbon):
@@ -508,8 +537,9 @@ def parity_plot(
     ylabel: str,
     path: Path,
     label_col: Optional[str] = None,
+    color_col: Optional[str] = None,
 ) -> None:
-    cols = [ref_col, tool_col] + ([label_col] if label_col else [])
+    cols = [ref_col, tool_col] + ([label_col] if label_col else []) + ([color_col] if color_col else [])
     d = df[cols].dropna().copy()
     d = d[(d[ref_col] != 0) | (d[tool_col] != 0)]
     if d.empty:
@@ -517,7 +547,12 @@ def parity_plot(
         return
 
     plt.figure(figsize=(8, 7))
-    plt.scatter(d[ref_col], d[tool_col], alpha=0.75)
+    if color_col:
+        for category, group in d.groupby(color_col, dropna=False):
+            plt.scatter(group[ref_col], group[tool_col], alpha=0.75, label=str(category))
+        plt.legend(title=color_col.replace("_", " ").title(), fontsize=8, frameon=False)
+    else:
+        plt.scatter(d[ref_col], d[tool_col], alpha=0.75)
     mn = float(np.nanmin([d[ref_col].min(), d[tool_col].min(), 0]))
     mx = float(np.nanmax([d[ref_col].max(), d[tool_col].max()]))
     if not math.isfinite(mx) or mx <= 0:
@@ -660,7 +695,7 @@ def component_deviation_chart(
         savefig(path)
         return
 
-    elif value_kind == "carbon":
+    elif value_kind in {"carbon", "carbon_pct"}:
         delta_col = "delta_carbon_tco2e"
         xlabel = "Signed carbon deviation: tool - reference (tCO₂e)"
     else:
@@ -676,10 +711,13 @@ def component_deviation_chart(
 
     d["option_label"] = d["case_study"] + " — " + d["ref_option_group"].replace("", np.nan).fillna(d["tool_option_group"])
 
-    grouped = (
-        d.groupby(["option_label", "component_category"], as_index=False)[delta_col]
-        .sum()
-    )
+    if value_kind == "carbon_pct":
+        d = d[d["ref_carbon_tco2e"].abs() > 1e-12]
+        grouped = d.groupby(["option_label", "component_category"], as_index=False)[["ref_carbon_tco2e", "tool_carbon_tco2e"]].sum()
+        grouped[delta_col] = 100 * (grouped["tool_carbon_tco2e"] - grouped["ref_carbon_tco2e"]) / grouped["ref_carbon_tco2e"]
+        xlabel = "Signed carbon deviation: 100 × (tool − reference) / reference (%)"
+    else:
+        grouped = d.groupby(["option_label", "component_category"], as_index=False)[delta_col].sum()
     pivot = grouped.pivot_table(
         index="option_label",
         columns="component_category",
@@ -1124,6 +1162,12 @@ def main() -> None:
     missing = [p for p in workbooks if not p.exists()]
     if missing:
         raise FileNotFoundError("Missing workbook(s): " + ", ".join(str(p) for p in missing))
+    unsupported = [p for p in workbooks if p.name.lower().endswith("_long.xlsx")]
+    if unsupported:
+        raise ValueError(
+            "The *_Long.xlsx export is not a row-matched comparison workbook and is deliberately excluded. "
+            "Use Structural_Literature_Comparison.xlsx instead: " + ", ".join(str(p) for p in unsupported)
+        )
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -1172,6 +1216,11 @@ def main() -> None:
         out / "combined_01_weight_parity_all_filled_rows.png",
     )
     parity_plot(
+        useful[useful["has_weight_pair"]], "ref_weight_t", "tool_weight_t",
+        "Weight parity: colour = base material category", "Reference weight (t)", "Tool weight (t)",
+        out / "combined_01b_weight_parity_by_material_category.png", color_col="component_category",
+    )
+    parity_plot(
         option[option["has_weight_pair"]],
         "ref_weight_t",
         "tool_weight_t",
@@ -1182,6 +1231,11 @@ def main() -> None:
         label_col="ref_option_group",
     )
     parity_plot(
+        option[option["has_weight_pair"]], "ref_weight_t", "tool_weight_t",
+        "Weight parity: colour = typology/type", "Reference option total weight (t)", "Tool option total weight (t)",
+        out / "combined_02b_weight_parity_by_typology.png", color_col="ref_option_group",
+    )
+    parity_plot(
         option[option["has_carbon_pair"]],
         "ref_carbon_tco2e",
         "tool_carbon_tco2e",
@@ -1190,6 +1244,16 @@ def main() -> None:
         "Tool option total carbon (tCO₂e)",
         out / "combined_03_carbon_parity_option_totals.png",
         label_col="ref_option_group",
+    )
+    parity_plot(
+        useful[useful["has_carbon_pair"]], "ref_carbon_tco2e", "tool_carbon_tco2e",
+        "Carbon parity: colour = base material category", "Reference carbon (tCO₂e)", "Tool carbon (tCO₂e)",
+        out / "combined_03b_carbon_parity_by_material_category.png", color_col="component_category",
+    )
+    parity_plot(
+        option[option["has_carbon_pair"]], "ref_carbon_tco2e", "tool_carbon_tco2e",
+        "Carbon parity: colour = typology/type", "Reference option total carbon (tCO₂e)", "Tool option total carbon (tCO₂e)",
+        out / "combined_03c_carbon_parity_by_typology.png", color_col="ref_option_group",
     )
     parity_plot(
         option[option["has_kg_m2_pair"]],
@@ -1210,6 +1274,13 @@ def main() -> None:
         "weight",
         "Material/component weight percentage error by option — all case studies",
         out / "combined_07_component_weight_pct_error_by_option.png",
+        top_n=top_n,
+    )
+    component_deviation_chart(
+        useful,
+        "carbon_pct",
+        "Material/component carbon percentage error by option — all case studies",
+        out / "combined_08b_component_carbon_pct_error_by_option.png",
         top_n=top_n,
     )
     component_deviation_chart(

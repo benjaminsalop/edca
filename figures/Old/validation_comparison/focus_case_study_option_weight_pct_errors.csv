@@ -1,0 +1,12 @@
+focus_source,option_group,typology,source_typology,ref_weight_t,tool_weight_t,pct_weight_error,source_order
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,606.5229654773793,567.1253609419426,-6.495649262749319,0
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,681.2347589504449,697.4023623859708,2.3732792878089244,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,45.2312272088854,692.603167425126,1431.250001744521,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,1512.7979696259697,1700.0956266112355,12.380877073200596,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,166.7166478895396,103.9469950511997,-37.65050079457498,1
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,259.58799999999997,217.7151130168,-16.130517197713292,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,834.7388,520.3776,-37.659828439746654,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,334.974,219.736994283198,-34.40177617271848,2
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,1599.9000000000003,1184.5306359466626,-25.96220789132681,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,593.7,412.52676199999996,-30.515957217449905,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,697.8833333333333,613.4985366666665,-12.091533446373582,4

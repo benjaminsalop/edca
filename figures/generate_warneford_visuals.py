@@ -14,10 +14,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
 
 SPAN_RE = re.compile(r"^\d+(?:\.\d+)?x\d+(?:\.\d+)?$")
-MATERIALS = ["Concrete", "Rebar", "Screed", "Steel", "Wood", "Other"]
+CALIBRATION_FACTOR_RE = re.compile(r"Calibration Factors'!\$B\$(\d+)")
+MATERIALS = ["Concrete", "Rebar", "Screed", "Steel", "Wood", "Other", "Unmapped / reconciliation"]
+CARBON_MATERIALS = ["Concrete", "Rebar", "Screed", "Steel", "Wood", "Other"]
 REF_MATERIAL_COLS = {"Concrete": 11, "Rebar": 12, "Steel": 13, "Wood": 14, "Other": 15}
 TOOL_MATERIAL_COLS = {
     "Concrete": 31,
@@ -36,6 +39,7 @@ COLORS = {
     "Steel": "#4C72B0",
     "Wood": "#55A868",
     "Other": "#8172B2",
+    "Unmapped / reconciliation": "#BDBDBD",
 }
 
 
@@ -137,6 +141,51 @@ def detect_header_row(rows: list[list[Any]]) -> int | None:
     return None
 
 
+def _header_columns(header: list[Any]) -> dict[str, Any]:
+    """Locate both comparison blocks without assuming a fixed Excel column."""
+    text = [clean_text(value).replace("\n", " ").lower() for value in header]
+    options = [i for i, value in enumerate(text) if value == "option"]
+    if len(options) < 2:
+        raise ValueError("Expected reference and tool Option columns in comparison sheet")
+    ref_start, tool_start = options[:2]
+    kg = [i for i, value in enumerate(text) if "kgco2" in value]
+    ref_kg = next(i for i in kg if i < tool_start)
+    tool_kg = next(i for i in kg if i > tool_start)
+    tco = [i for i, value in enumerate(text) if "tco2" in value]
+    ref_tco = max(i for i in tco if i < tool_start)
+    tool_tco = max(i for i in tco if tool_start < i < tool_kg)
+
+    def material_block(start: int, end: int) -> dict[str, int]:
+        out = {}
+        for i in range(start, end):
+            label = text[i].strip().title()
+            if label in MATERIALS:
+                out[label] = i
+        return out
+
+    # The material-carbon columns sit after the tCO2 total and before intensity.
+    return {
+        "ref_option": ref_start,
+        "ref_component": ref_start + 1,
+        "ref_mass": next(i for i in range(ref_start + 1, tool_start) if "weight" in text[i]),
+        "ref_carbon_tco": ref_tco,
+        "ref_carbon": ref_kg,
+        "tool_option": tool_start,
+        "tool_component": tool_start + 1,
+        "tool_mass": next(i for i in range(tool_start + 1, tool_kg) if "weight" in text[i]),
+        "tool_carbon_tco": tool_tco,
+        "tool_carbon": tool_kg,
+        "ref_materials": material_block(ref_tco + 1, ref_kg),
+        "tool_materials": material_block(tool_tco + 1, tool_kg),
+        "updated_weight_contrast": next((i for i, value in enumerate(text) if "updated weight contrast" in value), None),
+    }
+
+
+def _valid_number(value: Any) -> float:
+    value = safe_float(value)
+    return value if np.isfinite(value) else np.nan
+
+
 def inspect_workbook(path: str | Path) -> dict[str, Any]:
     """Inspect workbook sheets, columns, units, row counts, and odd values."""
     path = Path(path)
@@ -192,12 +241,121 @@ def inspect_workbook(path: str | Path) -> dict[str, Any]:
     return summary
 
 
-def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, Any]]) -> dict[str, pd.DataFrame]:
+def _summary_fallback(summary: pd.DataFrame, assembly: str) -> float:
+    """Return the exact Warneford assembly total from its embedded summary.
+
+    The comparison-sheet material-carbon formulas reference a former summary
+    layout and cache ``#VALUE!``.  Matching by floor variant alone is unsafe:
+    it can select a timber-frame option for an RC reference.  These eight
+    published comparison labels instead map unambiguously to assembled rows.
+    """
+    if summary.empty or "assembly_family" not in summary or "total_embodied_carbon_per_m2" not in summary:
+        return np.nan
+    family_by_assembly = {
+        "rc flat slab": "Flat Slab + Concrete Columns",
+        "two-way rc slab": "Two Way Slab + Concrete Frame",
+        "rc waffle slab": "Waffle Slab + Concrete Columns",
+        "pt flat slab": "Pt Slab + Concrete Columns",
+        "composite steel frame": "Composite Deck + Steel Frame",
+        "steel with hollowcore": "Hollowcore + Steel Frame",
+        "steel with clt": "Clt Floor + Steel Frame",
+        "glulam with clt": "Clt Floor + Timber Frame",
+    }
+    family = family_by_assembly.get(assembly.lower())
+    if family is None:
+        return np.nan
+    candidates = summary[summary["assembly_family"].astype(str).eq(family)].copy()
+    if candidates.empty:
+        return np.nan
+    values = pd.to_numeric(candidates["total_embodied_carbon_per_m2"], errors="coerce").dropna()
+    return float(values.iloc[0]) if len(values) == 1 else np.nan
+
+
+def _summary_assembly_row(summary: pd.DataFrame, assembly: str) -> pd.Series | None:
+    """Return the uniquely matched assembled EDCA row for a Warneford option."""
+    if summary.empty or "assembly_family" not in summary:
+        return None
+    family_by_assembly = {
+        "rc flat slab": "Flat Slab + Concrete Columns",
+        "two-way rc slab": "Two Way Slab + Concrete Frame",
+        "rc waffle slab": "Waffle Slab + Concrete Columns",
+        "pt flat slab": "Pt Slab + Concrete Columns",
+        "composite steel frame": "Composite Deck + Steel Frame",
+        "steel with hollowcore": "Hollowcore + Steel Frame",
+        "steel with clt": "Clt Floor + Steel Frame",
+        "glulam with clt": "Clt Floor + Timber Frame",
+    }
+    family = family_by_assembly.get(assembly.lower())
+    if family is None:
+        return None
+    candidates = summary[summary["assembly_family"].astype(str).eq(family)]
+    return candidates.iloc[0] if len(candidates) == 1 else None
+
+
+def _summary_carbon_by_material(summary: pd.DataFrame, assembly: str) -> dict[str, float]:
+    """Read full tool material carbon from canonical assembled-summary fields."""
+    row = _summary_assembly_row(summary, assembly)
+    if row is None:
+        return {}
+    suffixes = {
+        "Concrete": "concrete",
+        "Rebar": "rebar",
+        "Screed": "screed",
+        "Steel": "structural_steel",
+        "Wood": "timber",
+        # Post-tensioning has no separate category in the comparison workbook.
+        "Other": "pt",
+    }
+    values: dict[str, float] = {}
+    for material, suffix in suffixes.items():
+        matching = [
+            name
+            for name in summary.columns
+            if name.endswith(f"_carbon_{suffix}_per_m2")
+        ]
+        values[material] = float(pd.to_numeric(row[matching], errors="coerce").sum()) if matching else 0.0
+    return values
+
+
+def _load_canonical_summaries(summary_root: str | Path | None) -> dict[str, pd.DataFrame]:
+    """Load external, canonical Warneford summaries keyed by the second grid dimension."""
+    if summary_root is None:
+        return {}
+    root = Path(summary_root)
+    if not root.exists():
+        return {}
+    summaries: dict[str, pd.DataFrame] = {}
+    for path in sorted(root.glob("warneford_*/summary_assemblies_ranked.csv")):
+        key = path.parent.name.removeprefix("warneford_").replace("_", ".")
+        try:
+            summaries[key] = pd.read_csv(path)
+        except (OSError, pd.errors.ParserError):
+            continue
+    return summaries
+
+
+def _calibration_factor(formula_value: Any, factors: dict[int, float]) -> float:
+    """Read the row's applied mass-calibration factor from its Excel formula."""
+    match = CALIBRATION_FACTOR_RE.search(str(formula_value or ""))
+    if match is None:
+        return 1.0
+    return factors.get(int(match.group(1)), 1.0)
+
+
+def _parse_span_sheet(
+    span: str,
+    rows: list[list[Any]],
+    formula_rows: list[list[Any]],
+    calibration_factors: dict[int, float],
+    notes: list[dict[str, Any]],
+    summary: pd.DataFrame | None = None,
+) -> dict[str, pd.DataFrame]:
+    columns = _header_columns(rows[0])
     assembly_indices = []
     for idx, row in enumerate(rows):
-        option = clean_text(cell(row, 1))
+        option = clean_text(row[columns["ref_option"]] if len(row) > columns["ref_option"] else None)
         if span in option and not option.lower().startswith("structural"):
-            if not np.isnan(safe_float(cell(row, 3))) or not np.isnan(safe_float(cell(row, 16))):
+            if not np.isnan(_valid_number(row[columns["ref_mass"]])) or not np.isnan(_valid_number(row[columns["ref_carbon"]])):
                 assembly_indices.append(idx)
 
     totals = []
@@ -208,15 +366,20 @@ def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, An
     for pos, start in enumerate(assembly_indices):
         end = assembly_indices[pos + 1] if pos + 1 < len(assembly_indices) else len(rows)
         row = rows[start]
-        raw_assembly = clean_text(cell(row, 1))
+        raw_assembly = clean_text(row[columns["ref_option"]])
         assembly = normalize_assembly(raw_assembly, span)
         family = structural_family(assembly)
-        ref_mass_t = safe_float(cell(row, 3))
-        tool_mass_t = safe_float(cell(row, 20))
-        ref_carbon_t = safe_float(cell(row, 10))
-        tool_carbon_t = safe_float(cell(row, 29))
-        ref_carbon = safe_float(cell(row, 16))
-        tool_carbon = safe_float(cell(row, 37))
+        ref_mass_t = _valid_number(row[columns["ref_mass"]])
+        raw_tool_mass_t = _valid_number(row[columns["tool_mass"]])
+        ref_carbon_t = _valid_number(row[columns["ref_carbon_tco"]])
+        tool_carbon_t = _valid_number(row[columns["tool_carbon_tco"]])
+        ref_carbon = _valid_number(row[columns["ref_carbon"]])
+        tool_carbon = _valid_number(row[columns["tool_carbon"]])
+        active_summary = summary if summary is not None else pd.DataFrame()
+        fallback_total = _summary_fallback(active_summary, assembly)
+        if np.isfinite(fallback_total):
+            tool_carbon = fallback_total
+            notes.append({"sheet": span, "assembly": assembly, "issue": "Used exact embedded summary_* assembly carbon; comparison-sheet material-carbon formulas are invalid."})
         area_m2 = np.nan
         if ref_carbon_t > 0 and ref_carbon > 0:
             area_m2 = 1000 * ref_carbon_t / ref_carbon
@@ -232,75 +395,100 @@ def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, An
         if np.isnan(area_m2):
             notes.append({"sheet": span, "assembly": assembly, "issue": "Could not infer area for kg/m2 mass conversion."})
 
-        carbon_delta = tool_carbon - ref_carbon if not (np.isnan(tool_carbon) or np.isnan(ref_carbon)) else np.nan
-        mass_delta_t = tool_mass_t - ref_mass_t if not (np.isnan(tool_mass_t) or np.isnan(ref_mass_t)) else np.nan
-        mass_delta_kg_m2 = mass_delta_t * 1000 / area_m2 if not (np.isnan(mass_delta_t) or np.isnan(area_m2) or area_m2 == 0) else np.nan
-        carbon_pct = 100 * carbon_delta / ref_carbon if ref_carbon and not np.isnan(carbon_delta) else np.nan
-        mass_pct = 100 * mass_delta_t / ref_mass_t if ref_mass_t and not np.isnan(mass_delta_t) else np.nan
-        my_option = clean_text(cell(row, 39))
-        totals.append(
-            {
-                "span": span,
-                "assembly": assembly,
-                "raw_reference_option": raw_assembly,
-                "tool_option": my_option,
-                "family": family,
-                "area_m2": area_m2,
-                "reference_mass_t": ref_mass_t,
-                "tool_mass_t": tool_mass_t,
-                "mass_deviation_t": mass_delta_t,
-                "mass_deviation_kg_m2": mass_delta_kg_m2,
-                "mass_deviation_pct": mass_pct,
-                "reference_carbon_kgCO2e_m2": ref_carbon,
-                "tool_carbon_kgCO2e_m2": tool_carbon,
-                "carbon_deviation_kgCO2e_m2": carbon_delta,
-                "carbon_deviation_pct": carbon_pct,
-            }
-        )
-
-        for material in MATERIALS:
-            ref_val = safe_float(cell(row, REF_MATERIAL_COLS.get(material, -1))) if material in REF_MATERIAL_COLS else 0.0
-            tool_val = safe_float(cell(row, TOOL_MATERIAL_COLS.get(material, -1))) if material in TOOL_MATERIAL_COLS else 0.0
-            ref_per_m2 = ref_val * 1000 / area_m2 if not (np.isnan(ref_val) or np.isnan(area_m2) or area_m2 == 0) else np.nan
-            tool_per_m2 = tool_val if not np.isnan(tool_val) else 0.0
-            if material == "Screed":
-                ref_per_m2 = 0.0
-            delta = tool_per_m2 - (0.0 if np.isnan(ref_per_m2) else ref_per_m2)
-            carbon_material_rows.append(
-                {
-                    "span": span,
-                    "assembly": assembly,
-                    "family": family,
-                    "material": material,
-                    "reference_carbon_kgCO2e_m2": ref_per_m2,
-                    "tool_carbon_kgCO2e_m2": tool_per_m2,
-                    "carbon_deviation_kgCO2e_m2": delta,
-                }
-            )
+        # The comparison workbook's tool material-carbon formulas currently
+        # reference shifted cells and cache #VALUE!.  Canonical assembled EDCA
+        # summaries contain the same option's full, component-resolved carbon.
+        # Reference material entries are tCO2eq totals, so normalize them to
+        # kgCO2e/m2 with the same inferred area used for mass comparisons.
+        tool_carbon_by_material = _summary_carbon_by_material(active_summary, assembly)
+        if tool_carbon_by_material and np.isfinite(area_m2) and area_m2 > 0:
+            for material in CARBON_MATERIALS:
+                ref_col = columns["ref_materials"].get(material)
+                reference_t = _valid_number(row[ref_col]) if ref_col is not None and ref_col < len(row) else np.nan
+                reference_kg_m2 = reference_t * 1000 / area_m2 if np.isfinite(reference_t) else np.nan
+                tool_kg_m2 = tool_carbon_by_material.get(material, 0.0)
+                delta = tool_kg_m2 - reference_kg_m2 if np.isfinite(reference_kg_m2) else np.nan
+                carbon_material_rows.append(
+                    {
+                        "span": span,
+                        "assembly": assembly,
+                        "family": family,
+                        "material": material,
+                        "reference_carbon_kgCO2e_m2": reference_kg_m2,
+                        "tool_carbon_kgCO2e_m2": tool_kg_m2,
+                        "carbon_deviation_kgCO2e_m2": delta,
+                        "carbon_deviation_pct": 100 * delta / reference_kg_m2 if reference_kg_m2 else np.nan,
+                    }
+                )
+            notes.append({"sheet": span, "assembly": assembly, "issue": "Used canonical Warneford assembled-summary material carbon because workbook tool material-carbon formulas are invalid."})
 
         material_mass_delta = defaultdict(float)
         material_mass_ref = defaultdict(float)
         material_mass_tool = defaultdict(float)
-        for comp_row in rows[start + 1 : end]:
-            ref_comp = clean_text(cell(comp_row, 2))
-            tool_comp = clean_text(cell(comp_row, 19))
+        calibrated_tool_mass_t = 0.0
+        applied_calibration = False
+        contrast_col = columns["updated_weight_contrast"]
+        option_formula_row = formula_rows[start] if start < len(formula_rows) else []
+        option_formula = (
+            option_formula_row[contrast_col]
+            if contrast_col is not None and contrast_col < len(option_formula_row)
+            else None
+        )
+        option_factor = _calibration_factor(option_formula, calibration_factors)
+        # Some assembly totals sum raw tool cells directly (and therefore
+        # include tool-only components); others sum the row-level contrasts
+        # (where a blank reference intentionally excludes the component).
+        # Follow the total formula rather than applying one blanket rule.
+        tool_mass_column_letter = get_column_letter(columns["tool_mass"] + 1)
+        direct_tool_rows = {
+            int(match)
+            for match in re.findall(
+                rf"IFERROR\({tool_mass_column_letter}(\d+)",
+                str(option_formula or ""),
+                flags=re.IGNORECASE,
+            )
+        }
+        for row_idx in range(start + 1, end):
+            comp_row = rows[row_idx]
+            ref_comp = clean_text(comp_row[columns["ref_component"]] if len(comp_row) > columns["ref_component"] else None)
+            tool_comp = clean_text(comp_row[columns["tool_component"]] if len(comp_row) > columns["tool_component"] else None)
             if not ref_comp and not tool_comp:
                 continue
             component = ref_comp or tool_comp
             if component.lower().startswith("assumed"):
                 continue
             material = component_material(component)
-            ref_w = safe_float(cell(comp_row, 3))
-            tool_w = safe_float(cell(comp_row, 20))
+            ref_w = _valid_number(comp_row[columns["ref_mass"]] if len(comp_row) > columns["ref_mass"] else None)
+            tool_w = _valid_number(comp_row[columns["tool_mass"]] if len(comp_row) > columns["tool_mass"] else None)
+            # Include a tool-only component only when the option-total formula
+            # explicitly sums that raw tool cell.  This distinguishes, for
+            # example, an included hollowcore-layer mass from an intentionally
+            # excluded reference-boundary screed layer.
             if np.isnan(ref_w):
+                if (row_idx + 1) not in direct_tool_rows:
+                    continue
                 ref_w = 0.0
             if np.isnan(tool_w):
                 tool_w = 0.0
-            delta_t = tool_w - ref_w
+            formula_row = formula_rows[row_idx] if row_idx < len(formula_rows) else []
+            formula_value = formula_row[contrast_col] if contrast_col is not None and contrast_col < len(formula_row) else None
+            # Tool-only components have a blank row-level contrast formula,
+            # but the assembly-total formula still applies the same factor.
+            # Fall back to that option-level factor so their calibrated mass
+            # reconciles with the workbook's updated total.
+            factor = (
+                _calibration_factor(formula_value, calibration_factors)
+                if CALIBRATION_FACTOR_RE.search(str(formula_value or ""))
+                else option_factor
+            )
+            applied_calibration = applied_calibration or not np.isclose(factor, 1.0)
+            calibrated_tool_w = tool_w * factor
+            calibrated_tool_mass_t += calibrated_tool_w
+            delta_t = calibrated_tool_w - ref_w
             delta_kg_m2 = delta_t * 1000 / area_m2 if not (np.isnan(area_m2) or area_m2 == 0) else np.nan
             material_mass_delta[material] += 0.0 if np.isnan(delta_kg_m2) else delta_kg_m2
             material_mass_ref[material] += ref_w * 1000 / area_m2 if not (np.isnan(area_m2) or area_m2 == 0) else 0.0
-            material_mass_tool[material] += tool_w * 1000 / area_m2 if not (np.isnan(area_m2) or area_m2 == 0) else 0.0
+            material_mass_tool[material] += calibrated_tool_w * 1000 / area_m2 if not (np.isnan(area_m2) or area_m2 == 0) else 0.0
             components.append(
                 {
                     "span": span,
@@ -308,13 +496,14 @@ def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, An
                     "component": component,
                     "material": material,
                     "reference_mass_t": ref_w,
-                    "tool_mass_t": tool_w,
+                    "tool_mass_t": calibrated_tool_w,
                     "mass_deviation_t": delta_t,
                     "mass_deviation_kg_m2": delta_kg_m2,
                     "reference_component": ref_comp,
                     "tool_component": tool_comp,
                 }
             )
+        material_row_start = len(mass_material_rows)
         for material in MATERIALS:
             mass_material_rows.append(
                 {
@@ -325,8 +514,41 @@ def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, An
                     "reference_mass_kg_m2": material_mass_ref[material],
                     "tool_mass_kg_m2": material_mass_tool[material],
                     "mass_deviation_kg_m2": material_mass_delta[material],
+                    "mass_deviation_pct": 100 * material_mass_delta[material] / material_mass_ref[material] if material_mass_ref[material] else np.nan,
                 }
             )
+
+        # The cached Updated Weight Contrast is the workbook's authoritative
+        # calibrated option total (reference minus tool).  Prefer it over a
+        # reconstructed total, which can differ where the workbook combines
+        # component rows with a non-standard formula.
+        updated_mass_contrast = _valid_number(
+            row[contrast_col] if contrast_col is not None and contrast_col < len(row) else None
+        )
+        if np.isfinite(updated_mass_contrast) and np.isfinite(ref_mass_t):
+            mass_delta_t = -updated_mass_contrast
+            tool_mass_t = ref_mass_t + mass_delta_t
+        else:
+            tool_mass_t = calibrated_tool_mass_t if applied_calibration else raw_tool_mass_t
+            mass_delta_t = tool_mass_t - ref_mass_t if not (np.isnan(tool_mass_t) or np.isnan(ref_mass_t)) else np.nan
+        if applied_calibration:
+            notes.append({"sheet": span, "assembly": assembly, "issue": "Applied the row-level Calibration Factors embedded in Updated Weight Contrast formulas."})
+        carbon_delta = tool_carbon - ref_carbon if not (np.isnan(tool_carbon) or np.isnan(ref_carbon)) else np.nan
+        mass_delta_kg_m2 = mass_delta_t * 1000 / area_m2 if not (np.isnan(mass_delta_t) or np.isnan(area_m2) or area_m2 == 0) else np.nan
+        component_delta_kg_m2 = sum(
+            item["mass_deviation_kg_m2"]
+            for item in mass_material_rows[material_row_start:]
+            if np.isfinite(item["mass_deviation_kg_m2"])
+        )
+        reconciliation_kg_m2 = mass_delta_kg_m2 - component_delta_kg_m2 if np.isfinite(mass_delta_kg_m2) else np.nan
+        if np.isfinite(reconciliation_kg_m2) and abs(reconciliation_kg_m2) > 1e-9:
+            reconciliation_row = mass_material_rows[material_row_start + MATERIALS.index("Unmapped / reconciliation")]
+            reconciliation_row["mass_deviation_kg_m2"] = reconciliation_kg_m2
+            notes.append({"sheet": span, "assembly": assembly, "issue": "Added an Unmapped / reconciliation segment so material deviations reconcile to the workbook's calibrated option total."})
+        carbon_pct = 100 * carbon_delta / ref_carbon if ref_carbon and not np.isnan(carbon_delta) else np.nan
+        mass_pct = 100 * mass_delta_t / ref_mass_t if ref_mass_t and not np.isnan(mass_delta_t) else np.nan
+        my_option = clean_text(row[columns["tool_option"]])
+        totals.append({"span": span, "assembly": assembly, "raw_reference_option": raw_assembly, "tool_option": my_option, "family": family, "area_m2": area_m2, "reference_mass_t": ref_mass_t, "tool_mass_t": tool_mass_t, "mass_deviation_t": mass_delta_t, "mass_deviation_kg_m2": mass_delta_kg_m2, "mass_deviation_pct": mass_pct, "reference_carbon_kgCO2e_m2": ref_carbon, "tool_carbon_kgCO2e_m2": tool_carbon, "carbon_deviation_kgCO2e_m2": carbon_delta, "carbon_deviation_pct": carbon_pct})
 
         if not my_option or my_option.lower() in {"n/a", "na"}:
             notes.append({"sheet": span, "assembly": assembly, "issue": "Tool option is blank or n/a on assembly total row."})
@@ -345,16 +567,40 @@ def _parse_span_sheet(span: str, rows: list[list[Any]], notes: list[dict[str, An
     }
 
 
-def load_and_clean_data(path: str | Path) -> dict[str, pd.DataFrame]:
+def load_and_clean_data(path: str | Path, tool_summary_root: str | Path | None = None) -> dict[str, pd.DataFrame]:
     """Read relevant sheets and return cleaned plotting tables."""
     path = Path(path)
     wb = load_workbook(path, data_only=True, read_only=True)
+    formula_wb = load_workbook(path, data_only=False, read_only=True)
     notes: list[dict[str, Any]] = []
     parsed = []
+    summaries = _load_canonical_summaries(tool_summary_root)
+    calibration_factors: dict[int, float] = {}
+    if "Calibration Factors" in wb.sheetnames:
+        factor_rows = sheet_to_rows(wb["Calibration Factors"])
+        for idx, factor_row in enumerate(factor_rows, start=1):
+            value = _valid_number(factor_row[1] if len(factor_row) > 1 else None)
+            if np.isfinite(value):
+                calibration_factors[idx] = value
+    for sheet in wb.sheetnames:
+        if sheet.startswith("summary_"):
+            values = sheet_to_rows(wb[sheet])
+            if values:
+                summaries.setdefault(sheet.removeprefix("summary_").replace("_", "."), pd.DataFrame(values[1:], columns=values[0]))
     for sheet in wb.sheetnames:
         if not SPAN_RE.fullmatch(sheet):
             continue
-        parsed.append(_parse_span_sheet(normalize_span(sheet), sheet_to_rows(wb[sheet]), notes))
+        key = sheet.split("x")[-1]
+        parsed.append(
+            _parse_span_sheet(
+                normalize_span(sheet),
+                sheet_to_rows(wb[sheet]),
+                sheet_to_rows(formula_wb[sheet]),
+                calibration_factors,
+                notes,
+                summaries.get(key),
+            )
+        )
 
     if not parsed:
         raise ValueError("No span sheets detected. Expected sheet names like 6.6x6.6.")
@@ -420,6 +666,8 @@ def load_and_clean_data(path: str | Path) -> dict[str, pd.DataFrame]:
         ranks.append(tmp[["span", "assembly", "family", "reference_rank", "tool_rank", "reference_carbon_kgCO2e_m2", "tool_carbon_kgCO2e_m2"]])
     rank_comparison = pd.concat(ranks, ignore_index=True)
 
+    if carbon_material.empty:
+        notes.append({"sheet": "all", "assembly": "", "issue": "Tool material-carbon breakdowns omitted: no valid canonical summary was found for the workbook cases."})
     confidence = _build_confidence_table(totals, carbon_material, notes)
 
     return {
@@ -447,11 +695,14 @@ def _build_confidence_table(totals: pd.DataFrame, carbon_material: pd.DataFrame,
         tool_option = clean_text(r.get("tool_option", ""))
         has_screed = bool((mats["material"].eq("Screed") & (mats["tool_carbon_kgCO2e_m2"].abs() > 0)).any())
         has_wood = bool((mats["material"].eq("Wood") & ((mats["reference_carbon_kgCO2e_m2"].abs() > 0) | (mats["tool_carbon_kgCO2e_m2"].abs() > 0))).any())
-        boundary_match = 1 if has_screed or tool_option.lower() in {"", "n/a", "na"} else 2
+        # Material-carbon formulas are unavailable in the current workbook,
+        # so do not award boundary/completeness confidence from fabricated
+        # category data.
+        boundary_match = 0 if mats.empty else (1 if has_screed or tool_option.lower() in {"", "n/a", "na"} else 2)
         if quantity_match >= 2 and carbon_match >= 2 and boundary_match >= 2:
             boundary_match = 3
-        biogenic = 1 if has_wood else 3
-        completeness = 3
+        biogenic = 0 if mats.empty else (1 if has_wood else 3)
+        completeness = 2 if mats.empty else 3
         key_values = [r.get("reference_mass_t"), r.get("tool_mass_t"), r.get("reference_carbon_kgCO2e_m2"), r.get("tool_carbon_kgCO2e_m2")]
         if any(pd.isna(v) for v in key_values):
             completeness = 1
@@ -581,6 +832,13 @@ def make_carbon_deviation_charts(data: dict[str, pd.DataFrame], outdir: str | Pa
         ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
         save_figure(fig, outdir, f"fig02{letters[i]}_carbon_deviation_{span_slug(span)}")
         plt.close(fig)
+        pct = g.pivot_table(index="assembly", columns="material", values="carbon_deviation_pct", aggfunc="mean").reindex(order)
+        if pct.notna().any().any():
+            fig, ax = plt.subplots(figsize=(9, 5.8), constrained_layout=True)
+            _diverging_stacked(ax, pct, "Signed carbon deviation (%)", f"Carbon deviation by material category (%), {span}")
+            ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
+            save_figure(fig, outdir, f"fig02{letters[i]}_carbon_deviation_pct_{span_slug(span)}")
+            plt.close(fig)
 
 
 def make_mass_deviation_charts(data: dict[str, pd.DataFrame], outdir: str | Path) -> None:
@@ -596,6 +854,44 @@ def make_mass_deviation_charts(data: dict[str, pd.DataFrame], outdir: str | Path
         ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
         save_figure(fig, outdir, f"fig03{letters[i]}_mass_deviation_{span_slug(span)}")
         plt.close(fig)
+        # Category-level percentage errors have different denominators, so
+        # stacking them produces a meaningless total.  Convert every category
+        # delta to a share of the option's *total* reference mass: the stack
+        # now sums exactly to that option's calibrated mass deviation (%).
+        totals = data["totals"]
+        option_reference_mass = totals[totals["span"] == span].copy()
+        option_reference_mass["reference_mass_kg_m2"] = (
+            1000.0
+            * option_reference_mass["reference_mass_t"]
+            / option_reference_mass["area_m2"]
+        )
+        reference_total = (
+            option_reference_mass.set_index("assembly")["reference_mass_kg_m2"]
+            .replace(0, np.nan)
+        )
+        pct_rows = g.copy()
+        pct_rows["mass_deviation_pct_of_total_reference"] = (
+            100.0
+            * pct_rows["mass_deviation_kg_m2"]
+            / pct_rows["assembly"].map(reference_total)
+        )
+        pct = pct_rows.pivot_table(
+            index="assembly",
+            columns="material",
+            values="mass_deviation_pct_of_total_reference",
+            aggfunc="sum",
+        ).reindex(order)
+        if pct.notna().any().any():
+            fig, ax = plt.subplots(figsize=(9, 5.8), constrained_layout=True)
+            _diverging_stacked(
+                ax,
+                pct,
+                "Contribution to total mass deviation (% of reference mass)",
+                f"Mass-deviation contributions by material category, {span}",
+            )
+            ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
+            save_figure(fig, outdir, f"fig03{letters[i]}_mass_deviation_pct_{span_slug(span)}")
+            plt.close(fig)
 
 
 def make_error_scatter(data: dict[str, pd.DataFrame], outdir: str | Path) -> None:
@@ -707,6 +1003,30 @@ def make_rank_comparison(data: dict[str, pd.DataFrame], outdir: str | Path) -> N
 def make_material_composition(data: dict[str, pd.DataFrame], outdir: str | Path) -> None:
     plt = _setup_matplotlib()
     df = data["carbon_deviation_by_material"].copy()
+    if df.empty:
+        fig, ax = plt.subplots(figsize=(10, 3.5), constrained_layout=True)
+        ax.axis("off")
+        ax.text(
+            0.5,
+            0.58,
+            "Tool material-carbon composition is not plotted.",
+            ha="center",
+            va="center",
+            fontsize=14,
+            weight="bold",
+        )
+        ax.text(
+            0.5,
+            0.35,
+            "The comparison workbook contains #VALUE! material-carbon formulas after its summary schema changed.\n"
+            "Total tool carbon and calibrated mass are still plotted from independently verifiable fields.",
+            ha="center",
+            va="center",
+            fontsize=10,
+        )
+        save_figure(fig, outdir, "fig07_material_composition_fingerprint_unavailable")
+        plt.close(fig)
+        return
     rows = []
     for source, col in [("Reference", "reference_carbon_kgCO2e_m2"), ("Tool", "tool_carbon_kgCO2e_m2")]:
         tmp = df[["span", "assembly", "material", col]].rename(columns={col: "carbon"})
@@ -724,7 +1044,7 @@ def make_material_composition(data: dict[str, pd.DataFrame], outdir: str | Path)
         share = pivot.divide(denom, axis=0).fillna(0) * 100
         left = np.zeros(len(share))
         y = np.arange(len(share))
-        for material in MATERIALS:
+        for material in CARBON_MATERIALS:
             vals = share[material].to_numpy() if material in share else np.zeros(len(share))
             ax.barh(y, vals, left=left, color=COLORS[material], label=material)
             left += vals
@@ -736,7 +1056,7 @@ def make_material_composition(data: dict[str, pd.DataFrame], outdir: str | Path)
     axes[0].set_yticklabels(case_order, fontsize=7)
     axes[0].invert_yaxis()
     handles, labels = axes[-1].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=len(MATERIALS), frameon=False)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.02), ncol=len(CARBON_MATERIALS), frameon=False)
     fig.suptitle("Material-category contribution to embodied carbon", y=1.02, fontsize=14)
     save_figure(fig, outdir, "fig07_material_composition_fingerprint")
     plt.close(fig)
@@ -857,6 +1177,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Generate Warneford comparison visualizations.")
     parser.add_argument("--input", required=True, help="Path to Warneford_Comparison.xlsx")
     parser.add_argument("--output", required=True, help="Output folder for figures and cleaned workbook")
+    parser.add_argument(
+        "--tool-summary-root",
+        help="Canonical EDCA summary root (default: outputs/summaries beside the repository inputs folder).",
+    )
     args = parser.parse_args()
 
     outdir = Path(args.output).expanduser()
@@ -867,7 +1191,13 @@ def main() -> None:
     for sheet in summary["sheet_names"]:
         print(f"- {sheet}")
 
-    data = load_and_clean_data(args.input)
+    default_summary_root = Path(args.input).resolve().parents[2] / "outputs" / "summaries"
+    tool_summary_root = Path(args.tool_summary_root) if args.tool_summary_root else default_summary_root
+    if not tool_summary_root.exists():
+        print(f"[warn] Canonical tool-summary root not found: {tool_summary_root}")
+    else:
+        print(f"Using canonical tool summaries: {tool_summary_root}")
+    data = load_and_clean_data(args.input, tool_summary_root=tool_summary_root)
     write_workbook_summary(summary, data, outdir)
     export_cleaned_workbook(data, outdir)
 

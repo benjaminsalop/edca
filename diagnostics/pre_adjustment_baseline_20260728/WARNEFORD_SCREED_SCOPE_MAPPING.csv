@@ -1,0 +1,3 @@
+structural_system,edca_source_line,reference_destination_line,structural_concrete_inclusion,screed_or_topping_inclusion,allocation_fraction,evidence,comparability_grade
+"Warneford hollowcore/PT, no reference screed line",EDCA slab + screed,reference slab,True,True,1.0,C42 blank; sibling AN40 formulas subtract T42,B
+"Warneford CLT, explicit reference screed",EDCA screed,reference screed,False,True,1.0,C53/C60=939 t/level,C provisional until build-up sourced

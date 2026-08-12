@@ -1,0 +1,94 @@
+================================================================================
+EDCA RUN DIAGNOSTIC SUMMARY
+================================================================================
+Project:        Warneford validation 9.0 m - all eligible variants
+Location:       1 Main St, Oxford
+Run date:       2026-07-28 01:00:55
+Output dir:     diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_9.0
+
+--------------------------------------------------------------------------------
+GRID CONFIGURATION
+--------------------------------------------------------------------------------
+One-way irregular:   Yes
+  Beam span (x):     9.0 m
+  Slab span (y):     6.6 m
+  Orientation:       LENGTHWISE
+Bay area:            59.40 m²
+
+--------------------------------------------------------------------------------
+BUILDING PARAMETERS
+--------------------------------------------------------------------------------
+Storeys:             3
+Floor-to-floor:      3.1 m
+Floor plate area:    5690 m²/floor
+Total GFA:           17070 m²
+Typology:            —
+Resolved code family:EC
+Code standard:       Eurocode
+Unit system:         metric
+Strict validation:   True
+Depth limit:         Disabled
+
+--------------------------------------------------------------------------------
+LOADS (per occupancy/load case)
+--------------------------------------------------------------------------------
+Load case                   SDL (kPa)    LL (kPa)  Factored (kPa)
+-----------------------------------------------------------------
+Assembly_EC                      1.00        5.00            8.85
+
+--------------------------------------------------------------------------------
+SPAN SWEEP
+--------------------------------------------------------------------------------
+Spans evaluated:     [9.0]  (1 value(s))
+  Note: ONE_WAY_IRREGULAR=true — beam/slab spans above override this list
+
+--------------------------------------------------------------------------------
+TOP 5 ASSEMBLIES BY EMBODIED CARBON (kgCO₂e/m² GFA)
+--------------------------------------------------------------------------------
+
+  #1  Precast Solid Plank Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns
+       Total carbon: 49.97 kgCO₂e/m²
+       Floor:        flood_omnia_reinf_1
+       Beam:         stora_enso_lvl_g_s_420x600_beam_1
+       Sec. beam:    hasslacher_gl28h_160x800_beam_1
+       Column:       steico_lvl_r_75x400_stud_column
+       Lateral:      nan
+       Carbon split (kgCO₂e/m²): Floor 35.5 | Beam 5.3 | Sec.beam 9.9 | Column -0.8 | Lateral 0.0
+
+  #2  Precast Solid Plank Floor, Timber Primary Beams, Timber Secondary Beams, Steel Columns
+       Total carbon: 51.10 kgCO₂e/m²
+       Floor:        flood_omnia_reinf_1
+       Beam:         stora_enso_lvl_g_s_420x600_beam_1
+       Sec. beam:    hasslacher_gl28h_160x800_beam_1
+       Column:       uk_hfchs_42p4x3p2
+       Lateral:      nan
+       Carbon split (kgCO₂e/m²): Floor 35.5 | Beam 5.3 | Sec.beam 9.9 | Column 0.3 | Lateral 0.0
+
+  #3  Precast Solid Plank Floor, Timber Primary Beams, Timber Secondary Beams, RC Columns
+       Total carbon: 53.36 kgCO₂e/m²
+       Floor:        flood_omnia_reinf_1
+       Beam:         stora_enso_lvl_g_s_420x600_beam_1
+       Sec. beam:    hasslacher_gl28h_160x800_beam_1
+       Column:       ec_gravity_column_350x350
+       Lateral:      nan
+       Carbon split (kgCO₂e/m²): Floor 35.5 | Beam 5.3 | Sec.beam 9.9 | Column 2.6 | Lateral 0.0
+
+  #4  Precast Beam & Block Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns
+       Total carbon: 55.12 kgCO₂e/m²
+       Floor:        milbank_bb_155_md_8
+       Beam:         stora_enso_lvl_g_s_480x600_beam_1
+       Sec. beam:    hasslacher_gl28h_160x800_beam_1
+       Column:       steico_lvl_r_75x400_stud_column
+       Lateral:      nan
+       Carbon split (kgCO₂e/m²): Floor 45.9 | Beam 6.1 | Sec.beam 3.9 | Column -0.8 | Lateral 0.0
+
+  #5  Composite Deck Floor, Timber Primary Beams, Timber Secondary Beams, Timber Columns
+       Total carbon: 56.07 kgCO₂e/m²
+       Floor:        S350_normal_weight_3
+       Beam:         stora_enso_lvl_g_s_480x600_beam_1
+       Sec. beam:    hasslacher_gl28h_160x800_beam_1
+       Column:       steico_lvl_r_75x400_stud_column
+       Lateral:      nan
+       Carbon split (kgCO₂e/m²): Floor 46.8 | Beam 6.1 | Sec.beam 3.9 | Column -0.8 | Lateral 0.0
+
+================================================================================

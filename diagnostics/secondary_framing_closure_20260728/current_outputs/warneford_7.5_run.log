@@ -1,0 +1,1979 @@
+[WARNING] [deprecated] RESULTS_SCOPE='PER_ROW' has no effect -- output is always one row per structural_class regardless of this setting (see ControlFile.results_scope docstring in edca_code/scripts/core/parse.py). This field will be removed in a future schema version.
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:242: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:242: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:242: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:242: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+[INFO] [parse] Starting EDCA run. Outputs -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5
+[INFO] [parse] Loaded control file: project=Warneford validation 7.5 m - all eligible variants, unit=metric, code_standard=Eurocode
+[INFO] [systems] load_systems_catalog: systems=42344 rows, families=N/A, variants=N/A (unit_filter=metric)
+[INFO] [span] Span override: evaluating single span 7.500 m (--no-sweep or equal bounds).
+[INFO] [span] Evaluating spans: [7.5]
+[INFO] [loads] Added partition load 1.000 to SDL for floor 2 (Laboratory_EC via occupancies.csv:sdl_partition)
+[INFO] [loads] psi key resolved for 'Laboratory_EC': office_EC (synonym:lab->office)
+[INFO] [diagnostic] occupancy filter requested=['Assembly_EC'] retained_cases=['Assembly_EC']
+[INFO] [catalog] Loaded floor rows: 23603
+[INFO] [catalog] Remaining floor rows: 23603 (loaded 23603)
+[INFO] [rank] wrote ranked_all (9256 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/floor/summary_ranked_all.csv
+[INFO] [components] floor: evaluated 9256 variants -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/floor/candidates_floor.csv
+[INFO] [catalog] Loaded beam rows: 14209
+[INFO] [catalog] Remaining beam rows: 14209 (loaded 14209)
+[WARNING] [steel_beam] Section '146' FAILS moment: util=1.034
+[WARNING] [steel_beam] Section '167' FAILS moment: util=1.083
+[WARNING] [steel_beam] Section '167' FAILS deflection: δ=21.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '168' FAILS moment: util=1.260
+[WARNING] [steel_beam] Section '168' FAILS deflection: δ=24.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '169' FAILS moment: util=1.479
+[WARNING] [steel_beam] Section '169' FAILS deflection: δ=29.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '175' FAILS moment: util=1.069
+[WARNING] [steel_beam] Section '175' FAILS deflection: δ=23.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '176' FAILS moment: util=1.195
+[WARNING] [steel_beam] Section '176' FAILS deflection: δ=26.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '177' FAILS moment: util=1.344
+[WARNING] [steel_beam] Section '177' FAILS deflection: δ=29.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '178' FAILS moment: util=1.536
+[WARNING] [steel_beam] Section '178' FAILS deflection: δ=34.19mm > lim=20.83mm
+[WARNING] [steel_beam] Section '179' FAILS moment: util=1.821
+[WARNING] [steel_beam] Section '179' FAILS deflection: δ=40.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '180' FAILS moment: util=2.226
+[WARNING] [steel_beam] Section '180' FAILS deflection: δ=50.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '209' FAILS deflection: δ=21.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '210' FAILS deflection: δ=24.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '211' FAILS moment: util=1.129
+[WARNING] [steel_beam] Section '211' FAILS deflection: δ=28.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '212' FAILS moment: util=1.261
+[WARNING] [steel_beam] Section '212' FAILS deflection: δ=32.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '213' FAILS moment: util=1.415
+[WARNING] [steel_beam] Section '213' FAILS deflection: δ=36.55mm > lim=20.83mm
+[WARNING] [steel_beam] Section '214' FAILS moment: util=1.597
+[WARNING] [steel_beam] Section '214' FAILS deflection: δ=40.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '215' FAILS moment: util=1.801
+[WARNING] [steel_beam] Section '215' FAILS deflection: δ=45.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '216' FAILS moment: util=2.080
+[WARNING] [steel_beam] Section '216' FAILS deflection: δ=53.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '217' FAILS moment: util=2.445
+[WARNING] [steel_beam] Section '217' FAILS deflection: δ=62.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '218' FAILS moment: util=2.961
+[WARNING] [steel_beam] Section '218' FAILS deflection: δ=76.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '232' FAILS deflection: δ=21.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '233' FAILS deflection: δ=23.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '234' FAILS deflection: δ=26.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '235' FAILS moment: util=1.016
+[WARNING] [steel_beam] Section '235' FAILS deflection: δ=29.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '236' FAILS moment: util=1.137
+[WARNING] [steel_beam] Section '236' FAILS deflection: δ=32.94mm > lim=20.83mm
+[WARNING] [steel_beam] Section '237' FAILS moment: util=1.261
+[WARNING] [steel_beam] Section '237' FAILS deflection: δ=36.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '238' FAILS moment: util=1.368
+[WARNING] [steel_beam] Section '238' FAILS deflection: δ=39.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '239' FAILS moment: util=1.537
+[WARNING] [steel_beam] Section '239' FAILS deflection: δ=44.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '240' FAILS moment: util=1.727
+[WARNING] [steel_beam] Section '240' FAILS deflection: δ=51.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '241' FAILS moment: util=1.922
+[WARNING] [steel_beam] Section '241' FAILS deflection: δ=54.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '242' FAILS moment: util=2.283
+[WARNING] [steel_beam] Section '242' FAILS deflection: δ=65.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '243' FAILS moment: util=2.641
+[WARNING] [steel_beam] Section '243' FAILS deflection: δ=76.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '244' FAILS moment: util=3.356
+[WARNING] [steel_beam] Section '244' FAILS deflection: δ=96.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '245' FAILS moment: util=3.976
+[WARNING] [steel_beam] Section '245' FAILS deflection: δ=115.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '246' FAILS moment: util=4.894
+[WARNING] [steel_beam] Section '246' FAILS deflection: δ=144.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '247' FAILS moment: util=5.648
+[WARNING] [steel_beam] Section '247' FAILS deflection: δ=168.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '249' FAILS deflection: δ=24.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '250' FAILS deflection: δ=28.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '251' FAILS moment: util=1.011
+[WARNING] [steel_beam] Section '251' FAILS deflection: δ=33.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '252' FAILS moment: util=1.155
+[WARNING] [steel_beam] Section '252' FAILS deflection: δ=39.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '253' FAILS moment: util=1.324
+[WARNING] [steel_beam] Section '253' FAILS deflection: δ=45.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '254' FAILS moment: util=1.481
+[WARNING] [steel_beam] Section '254' FAILS deflection: δ=51.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '255' FAILS moment: util=1.630
+[WARNING] [steel_beam] Section '255' FAILS deflection: δ=57.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '256' FAILS moment: util=1.793
+[WARNING] [steel_beam] Section '256' FAILS deflection: δ=62.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '257' FAILS moment: util=2.103
+[WARNING] [steel_beam] Section '257' FAILS deflection: δ=75.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '258' FAILS moment: util=2.535
+[WARNING] [steel_beam] Section '258' FAILS deflection: δ=92.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '259' FAILS moment: util=2.686
+[WARNING] [steel_beam] Section '259' FAILS deflection: δ=90.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '260' FAILS moment: util=3.141
+[WARNING] [steel_beam] Section '260' FAILS deflection: δ=107.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '261' FAILS moment: util=3.781
+[WARNING] [steel_beam] Section '261' FAILS deflection: δ=131.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '262' FAILS moment: util=4.549
+[WARNING] [steel_beam] Section '262' FAILS deflection: δ=158.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '263' FAILS moment: util=5.262
+[WARNING] [steel_beam] Section '263' FAILS deflection: δ=184.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '264' FAILS moment: util=6.145
+[WARNING] [steel_beam] Section '264' FAILS shear: util=1.003
+[WARNING] [steel_beam] Section '264' FAILS deflection: δ=217.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '265' FAILS moment: util=7.813
+[WARNING] [steel_beam] Section '265' FAILS shear: util=1.226
+[WARNING] [steel_beam] Section '265' FAILS deflection: δ=280.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '266' FAILS moment: util=1.405
+[WARNING] [steel_beam] Section '266' FAILS deflection: δ=55.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '267' FAILS moment: util=1.648
+[WARNING] [steel_beam] Section '267' FAILS deflection: δ=66.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '268' FAILS moment: util=2.010
+[WARNING] [steel_beam] Section '268' FAILS deflection: δ=83.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '269' FAILS moment: util=2.474
+[WARNING] [steel_beam] Section '269' FAILS deflection: δ=105.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '270' FAILS moment: util=2.834
+[WARNING] [steel_beam] Section '270' FAILS deflection: δ=123.72mm > lim=20.83mm
+[WARNING] [steel_beam] Section '271' FAILS moment: util=3.237
+[WARNING] [steel_beam] Section '271' FAILS shear: util=1.013
+[WARNING] [steel_beam] Section '271' FAILS deflection: δ=143.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '272' FAILS moment: util=3.613
+[WARNING] [steel_beam] Section '272' FAILS shear: util=1.003
+[WARNING] [steel_beam] Section '272' FAILS deflection: δ=158.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '273' FAILS moment: util=4.251
+[WARNING] [steel_beam] Section '273' FAILS shear: util=1.190
+[WARNING] [steel_beam] Section '273' FAILS deflection: δ=190.37mm > lim=20.83mm
+[WARNING] [steel_beam] Section '274' FAILS moment: util=4.822
+[WARNING] [steel_beam] Section '274' FAILS shear: util=1.116
+[WARNING] [steel_beam] Section '274' FAILS deflection: δ=206.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '275' FAILS moment: util=5.772
+[WARNING] [steel_beam] Section '275' FAILS shear: util=1.230
+[WARNING] [steel_beam] Section '275' FAILS deflection: δ=251.10mm > lim=20.83mm
+[WARNING] [steel_beam] Section '276' FAILS moment: util=7.219
+[WARNING] [steel_beam] Section '276' FAILS shear: util=1.161
+[WARNING] [steel_beam] Section '276' FAILS deflection: δ=315.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '277' FAILS moment: util=8.608
+[WARNING] [steel_beam] Section '277' FAILS shear: util=1.254
+[WARNING] [steel_beam] Section '277' FAILS deflection: δ=382.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '278' FAILS moment: util=11.099
+[WARNING] [steel_beam] Section '278' FAILS shear: util=1.721
+[WARNING] [steel_beam] Section '278' FAILS deflection: δ=500.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '279' FAILS moment: util=5.197
+[WARNING] [steel_beam] Section '279' FAILS shear: util=1.130
+[WARNING] [steel_beam] Section '279' FAILS deflection: δ=288.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '280' FAILS moment: util=6.547
+[WARNING] [steel_beam] Section '280' FAILS shear: util=1.436
+[WARNING] [steel_beam] Section '280' FAILS deflection: δ=375.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '281' FAILS moment: util=9.096
+[WARNING] [steel_beam] Section '281' FAILS shear: util=1.675
+[WARNING] [steel_beam] Section '281' FAILS deflection: δ=539.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '282' FAILS moment: util=8.386
+[WARNING] [steel_beam] Section '282' FAILS shear: util=1.408
+[WARNING] [steel_beam] Section '282' FAILS deflection: δ=472.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '283' FAILS moment: util=11.835
+[WARNING] [steel_beam] Section '283' FAILS shear: util=1.664
+[WARNING] [steel_beam] Section '283' FAILS deflection: δ=696.94mm > lim=20.83mm
+[WARNING] [steel_beam] Section '284' FAILS moment: util=15.776
+[WARNING] [steel_beam] Section '284' FAILS shear: util=2.294
+[WARNING] [steel_beam] Section '284' FAILS deflection: δ=947.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '285' FAILS moment: util=17.137
+[WARNING] [steel_beam] Section '285' FAILS shear: util=2.325
+[WARNING] [steel_beam] Section '285' FAILS deflection: δ=1043.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '286' FAILS moment: util=8.476
+[WARNING] [steel_beam] Section '286' FAILS shear: util=1.655
+[WARNING] [steel_beam] Section '286' FAILS deflection: δ=582.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '287' FAILS moment: util=10.190
+[WARNING] [steel_beam] Section '287' FAILS shear: util=1.920
+[WARNING] [steel_beam] Section '287' FAILS deflection: δ=722.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '288' FAILS moment: util=15.628
+[WARNING] [steel_beam] Section '288' FAILS shear: util=1.973
+[WARNING] [steel_beam] Section '288' FAILS deflection: δ=1328.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3587' FAILS moment: util=1.013
+[WARNING] [steel_beam] Section '3595' FAILS moment: util=1.075
+[WARNING] [steel_beam] Section '3595' FAILS deflection: δ=21.15mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3598' FAILS moment: util=1.090
+[WARNING] [steel_beam] Section '3598' FAILS deflection: δ=21.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3599' FAILS moment: util=1.224
+[WARNING] [steel_beam] Section '3599' FAILS deflection: δ=24.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3600' FAILS moment: util=1.433
+[WARNING] [steel_beam] Section '3600' FAILS deflection: δ=28.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3602' FAILS moment: util=1.055
+[WARNING] [steel_beam] Section '3602' FAILS deflection: δ=22.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3603' FAILS moment: util=1.171
+[WARNING] [steel_beam] Section '3603' FAILS deflection: δ=25.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3604' FAILS moment: util=1.315
+[WARNING] [steel_beam] Section '3604' FAILS deflection: δ=28.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3605' FAILS moment: util=1.502
+[WARNING] [steel_beam] Section '3605' FAILS deflection: δ=33.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3606' FAILS moment: util=1.531
+[WARNING] [steel_beam] Section '3606' FAILS deflection: δ=33.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3607' FAILS moment: util=1.773
+[WARNING] [steel_beam] Section '3607' FAILS deflection: δ=39.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3608' FAILS moment: util=2.173
+[WARNING] [steel_beam] Section '3608' FAILS deflection: δ=48.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3609' FAILS moment: util=1.306
+[WARNING] [steel_beam] Section '3609' FAILS deflection: δ=32.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3610' FAILS moment: util=1.562
+[WARNING] [steel_beam] Section '3610' FAILS deflection: δ=38.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3611' FAILS moment: util=1.759
+[WARNING] [steel_beam] Section '3611' FAILS deflection: δ=44.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3612' FAILS moment: util=2.032
+[WARNING] [steel_beam] Section '3612' FAILS deflection: δ=51.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3613' FAILS moment: util=2.387
+[WARNING] [steel_beam] Section '3613' FAILS deflection: δ=60.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3614' FAILS moment: util=2.894
+[WARNING] [steel_beam] Section '3614' FAILS deflection: δ=74.37mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3615' FAILS moment: util=1.864
+[WARNING] [steel_beam] Section '3615' FAILS deflection: δ=53.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3616' FAILS moment: util=2.187
+[WARNING] [steel_beam] Section '3616' FAILS deflection: δ=63.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3617' FAILS moment: util=2.525
+[WARNING] [steel_beam] Section '3617' FAILS deflection: δ=74.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3618' FAILS moment: util=2.216
+[WARNING] [steel_beam] Section '3618' FAILS deflection: δ=63.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3619' FAILS moment: util=2.563
+[WARNING] [steel_beam] Section '3619' FAILS deflection: δ=74.72mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3620' FAILS moment: util=2.917
+[WARNING] [steel_beam] Section '3620' FAILS deflection: δ=85.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3621' FAILS moment: util=3.267
+[WARNING] [steel_beam] Section '3621' FAILS deflection: δ=93.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3622' FAILS moment: util=3.896
+[WARNING] [steel_beam] Section '3622' FAILS deflection: δ=113.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3623' FAILS moment: util=4.589
+[WARNING] [steel_beam] Section '3623' FAILS deflection: δ=135.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3624' FAILS moment: util=2.781
+[WARNING] [steel_beam] Section '3624' FAILS deflection: δ=95.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3625' FAILS moment: util=3.256
+[WARNING] [steel_beam] Section '3625' FAILS deflection: δ=113.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3626' FAILS moment: util=3.997
+[WARNING] [steel_beam] Section '3626' FAILS deflection: δ=142.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3627' FAILS moment: util=4.448
+[WARNING] [steel_beam] Section '3627' FAILS deflection: δ=153.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3628' FAILS moment: util=5.129
+[WARNING] [steel_beam] Section '3628' FAILS deflection: δ=179.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3629' FAILS moment: util=6.056
+[WARNING] [steel_beam] Section '3629' FAILS shear: util=1.030
+[WARNING] [steel_beam] Section '3629' FAILS deflection: δ=214.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3630' FAILS moment: util=5.002
+[WARNING] [steel_beam] Section '3630' FAILS shear: util=1.128
+[WARNING] [steel_beam] Section '3630' FAILS deflection: δ=217.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3631' FAILS moment: util=6.083
+[WARNING] [steel_beam] Section '3631' FAILS shear: util=1.288
+[WARNING] [steel_beam] Section '3631' FAILS deflection: δ=268.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3632' FAILS moment: util=6.704
+[WARNING] [steel_beam] Section '3632' FAILS shear: util=1.359
+[WARNING] [steel_beam] Section '3632' FAILS deflection: δ=296.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3633' FAILS moment: util=9.168
+[WARNING] [steel_beam] Section '3633' FAILS shear: util=1.746
+[WARNING] [steel_beam] Section '3633' FAILS deflection: δ=463.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3634' FAILS moment: util=12.740
+[WARNING] [steel_beam] Section '3634' FAILS shear: util=2.172
+[WARNING] [steel_beam] Section '3634' FAILS deflection: δ=751.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3635' FAILS moment: util=18.601
+[WARNING] [steel_beam] Section '3635' FAILS shear: util=2.931
+[WARNING] [steel_beam] Section '3635' FAILS deflection: δ=1317.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3636' FAILS moment: util=249.001
+[WARNING] [steel_beam] Section '3636' FAILS shear: util=11.612
+[WARNING] [steel_beam] Section '3636' FAILS deflection: δ=56104.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3637' FAILS moment: util=227.301
+[WARNING] [steel_beam] Section '3637' FAILS shear: util=10.323
+[WARNING] [steel_beam] Section '3637' FAILS deflection: δ=51211.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3638' FAILS moment: util=210.206
+[WARNING] [steel_beam] Section '3638' FAILS shear: util=9.291
+[WARNING] [steel_beam] Section '3638' FAILS deflection: δ=47357.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3639' FAILS moment: util=180.620
+[WARNING] [steel_beam] Section '3639' FAILS shear: util=7.434
+[WARNING] [steel_beam] Section '3639' FAILS deflection: δ=40685.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3640' FAILS moment: util=158.024
+[WARNING] [steel_beam] Section '3640' FAILS shear: util=5.901
+[WARNING] [steel_beam] Section '3640' FAILS deflection: δ=35589.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3641' FAILS moment: util=153.332
+[WARNING] [steel_beam] Section '3641' FAILS shear: util=9.291
+[WARNING] [steel_beam] Section '3641' FAILS deflection: δ=27634.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3642' FAILS moment: util=138.418
+[WARNING] [steel_beam] Section '3642' FAILS shear: util=8.260
+[WARNING] [steel_beam] Section '3642' FAILS deflection: δ=24944.15mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3643' FAILS moment: util=127.176
+[WARNING] [steel_beam] Section '3643' FAILS shear: util=7.434
+[WARNING] [steel_beam] Section '3643' FAILS deflection: δ=22916.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3644' FAILS moment: util=107.902
+[WARNING] [steel_beam] Section '3644' FAILS shear: util=5.949
+[WARNING] [steel_beam] Section '3644' FAILS deflection: δ=19439.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3645' FAILS moment: util=92.057
+[WARNING] [steel_beam] Section '3645' FAILS shear: util=4.722
+[WARNING] [steel_beam] Section '3645' FAILS deflection: δ=16580.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3646' FAILS moment: util=80.278
+[WARNING] [steel_beam] Section '3646' FAILS shear: util=3.720
+[WARNING] [steel_beam] Section '3646' FAILS deflection: δ=14454.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3647' FAILS moment: util=102.911
+[WARNING] [steel_beam] Section '3647' FAILS shear: util=7.744
+[WARNING] [steel_beam] Section '3647' FAILS deflection: δ=15453.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3648' FAILS moment: util=93.120
+[WARNING] [steel_beam] Section '3648' FAILS shear: util=6.884
+[WARNING] [steel_beam] Section '3648' FAILS deflection: δ=13981.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3649' FAILS moment: util=85.497
+[WARNING] [steel_beam] Section '3649' FAILS shear: util=6.197
+[WARNING] [steel_beam] Section '3649' FAILS deflection: δ=12835.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3650' FAILS moment: util=71.460
+[WARNING] [steel_beam] Section '3650' FAILS shear: util=4.959
+[WARNING] [steel_beam] Section '3650' FAILS deflection: δ=10725.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3651' FAILS moment: util=60.211
+[WARNING] [steel_beam] Section '3651' FAILS shear: util=3.937
+[WARNING] [steel_beam] Section '3651' FAILS deflection: δ=9034.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3652' FAILS moment: util=51.516
+[WARNING] [steel_beam] Section '3652' FAILS shear: util=3.101
+[WARNING] [steel_beam] Section '3652' FAILS deflection: δ=7726.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3653' FAILS moment: util=74.501
+[WARNING] [steel_beam] Section '3653' FAILS shear: util=6.639
+[WARNING] [steel_beam] Section '3653' FAILS deflection: δ=9587.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3654' FAILS moment: util=67.155
+[WARNING] [steel_beam] Section '3654' FAILS shear: util=5.902
+[WARNING] [steel_beam] Section '3654' FAILS deflection: δ=8640.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3655' FAILS moment: util=61.369
+[WARNING] [steel_beam] Section '3655' FAILS shear: util=5.313
+[WARNING] [steel_beam] Section '3655' FAILS deflection: δ=7895.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3656' FAILS moment: util=50.824
+[WARNING] [steel_beam] Section '3656' FAILS shear: util=4.251
+[WARNING] [steel_beam] Section '3656' FAILS deflection: δ=6536.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3657' FAILS moment: util=42.439
+[WARNING] [steel_beam] Section '3657' FAILS shear: util=3.375
+[WARNING] [steel_beam] Section '3657' FAILS deflection: δ=5456.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3658' FAILS moment: util=35.770
+[WARNING] [steel_beam] Section '3658' FAILS shear: util=2.659
+[WARNING] [steel_beam] Section '3658' FAILS deflection: δ=4596.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3659' FAILS moment: util=31.163
+[WARNING] [steel_beam] Section '3659' FAILS shear: util=2.129
+[WARNING] [steel_beam] Section '3659' FAILS deflection: δ=4002.68mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3660' FAILS moment: util=56.085
+[WARNING] [steel_beam] Section '3660' FAILS shear: util=5.810
+[WARNING] [steel_beam] Section '3660' FAILS deflection: δ=6314.27mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3661' FAILS moment: util=50.485
+[WARNING] [steel_beam] Section '3661' FAILS shear: util=5.165
+[WARNING] [steel_beam] Section '3661' FAILS deflection: δ=5682.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3662' FAILS moment: util=46.037
+[WARNING] [steel_beam] Section '3662' FAILS shear: util=4.649
+[WARNING] [steel_beam] Section '3662' FAILS deflection: δ=5181.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3663' FAILS moment: util=38.097
+[WARNING] [steel_beam] Section '3663' FAILS shear: util=3.721
+[WARNING] [steel_beam] Section '3663' FAILS deflection: δ=4286.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3664' FAILS moment: util=31.519
+[WARNING] [steel_beam] Section '3664' FAILS shear: util=2.954
+[WARNING] [steel_beam] Section '3664' FAILS deflection: δ=3544.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3665' FAILS moment: util=26.343
+[WARNING] [steel_beam] Section '3665' FAILS shear: util=2.328
+[WARNING] [steel_beam] Section '3665' FAILS deflection: δ=2960.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3666' FAILS moment: util=22.631
+[WARNING] [steel_beam] Section '3666' FAILS shear: util=1.863
+[WARNING] [steel_beam] Section '3666' FAILS deflection: δ=2542.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3667' FAILS moment: util=39.429
+[WARNING] [steel_beam] Section '3667' FAILS shear: util=4.592
+[WARNING] [steel_beam] Section '3667' FAILS deflection: δ=3944.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3668' FAILS moment: util=35.908
+[WARNING] [steel_beam] Section '3668' FAILS shear: util=4.134
+[WARNING] [steel_beam] Section '3668' FAILS deflection: δ=3591.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3669' FAILS moment: util=29.551
+[WARNING] [steel_beam] Section '3669' FAILS shear: util=3.308
+[WARNING] [steel_beam] Section '3669' FAILS deflection: δ=2954.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3670' FAILS moment: util=24.371
+[WARNING] [steel_beam] Section '3670' FAILS shear: util=2.627
+[WARNING] [steel_beam] Section '3670' FAILS deflection: δ=2435.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3671' FAILS moment: util=20.207
+[WARNING] [steel_beam] Section '3671' FAILS shear: util=2.070
+[WARNING] [steel_beam] Section '3671' FAILS deflection: δ=2017.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3672' FAILS moment: util=17.187
+[WARNING] [steel_beam] Section '3672' FAILS shear: util=1.657
+[WARNING] [steel_beam] Section '3672' FAILS deflection: δ=1715.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3673' FAILS moment: util=31.628
+[WARNING] [steel_beam] Section '3673' FAILS shear: util=4.134
+[WARNING] [steel_beam] Section '3673' FAILS deflection: δ=2847.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3674' FAILS moment: util=28.785
+[WARNING] [steel_beam] Section '3674' FAILS shear: util=3.721
+[WARNING] [steel_beam] Section '3674' FAILS deflection: δ=2590.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3675' FAILS moment: util=23.594
+[WARNING] [steel_beam] Section '3675' FAILS shear: util=2.978
+[WARNING] [steel_beam] Section '3675' FAILS deflection: δ=2122.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3676' FAILS moment: util=19.376
+[WARNING] [steel_beam] Section '3676' FAILS shear: util=2.365
+[WARNING] [steel_beam] Section '3676' FAILS deflection: δ=1742.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3677' FAILS moment: util=15.975
+[WARNING] [steel_beam] Section '3677' FAILS shear: util=1.864
+[WARNING] [steel_beam] Section '3677' FAILS deflection: δ=1435.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3678' FAILS moment: util=13.534
+[WARNING] [steel_beam] Section '3678' FAILS shear: util=1.492
+[WARNING] [steel_beam] Section '3678' FAILS deflection: δ=1214.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3679' FAILS moment: util=19.656
+[WARNING] [steel_beam] Section '3679' FAILS shear: util=3.102
+[WARNING] [steel_beam] Section '3679' FAILS deflection: δ=1473.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3680' FAILS moment: util=16.060
+[WARNING] [steel_beam] Section '3680' FAILS shear: util=2.483
+[WARNING] [steel_beam] Section '3680' FAILS deflection: δ=1203.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3681' FAILS moment: util=13.072
+[WARNING] [steel_beam] Section '3681' FAILS shear: util=1.972
+[WARNING] [steel_beam] Section '3681' FAILS deflection: δ=978.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3682' FAILS moment: util=10.754
+[WARNING] [steel_beam] Section '3682' FAILS shear: util=1.555
+[WARNING] [steel_beam] Section '3682' FAILS deflection: δ=804.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3683' FAILS moment: util=8.981
+[WARNING] [steel_beam] Section '3683' FAILS shear: util=1.245
+[WARNING] [steel_beam] Section '3683' FAILS deflection: δ=671.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3684' FAILS moment: util=7.601
+[WARNING] [steel_beam] Section '3684' FAILS deflection: δ=567.37mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3685' FAILS moment: util=11.617
+[WARNING] [steel_beam] Section '3685' FAILS shear: util=2.130
+[WARNING] [steel_beam] Section '3685' FAILS deflection: δ=745.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3686' FAILS moment: util=9.456
+[WARNING] [steel_beam] Section '3686' FAILS shear: util=1.692
+[WARNING] [steel_beam] Section '3686' FAILS deflection: δ=606.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3687' FAILS moment: util=7.703
+[WARNING] [steel_beam] Section '3687' FAILS shear: util=1.334
+[WARNING] [steel_beam] Section '3687' FAILS deflection: δ=493.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3688' FAILS moment: util=6.395
+[WARNING] [steel_beam] Section '3688' FAILS shear: util=1.068
+[WARNING] [steel_beam] Section '3688' FAILS deflection: δ=409.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3689' FAILS moment: util=5.377
+[WARNING] [steel_beam] Section '3689' FAILS deflection: δ=343.58mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3690' FAILS moment: util=4.898
+[WARNING] [steel_beam] Section '3690' FAILS deflection: δ=312.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3691' FAILS moment: util=4.510
+[WARNING] [steel_beam] Section '3691' FAILS deflection: δ=287.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3692' FAILS moment: util=12.343
+[WARNING] [steel_beam] Section '3692' FAILS shear: util=2.483
+[WARNING] [steel_beam] Section '3692' FAILS deflection: δ=739.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3693' FAILS moment: util=10.056
+[WARNING] [steel_beam] Section '3693' FAILS shear: util=1.988
+[WARNING] [steel_beam] Section '3693' FAILS deflection: δ=602.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3694' FAILS moment: util=8.178
+[WARNING] [steel_beam] Section '3694' FAILS shear: util=1.579
+[WARNING] [steel_beam] Section '3694' FAILS deflection: δ=489.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3695' FAILS moment: util=6.633
+[WARNING] [steel_beam] Section '3695' FAILS shear: util=1.245
+[WARNING] [steel_beam] Section '3695' FAILS deflection: δ=396.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3696' FAILS moment: util=5.504
+[WARNING] [steel_beam] Section '3696' FAILS deflection: δ=328.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3697' FAILS moment: util=4.610
+[WARNING] [steel_beam] Section '3697' FAILS deflection: δ=274.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3698' FAILS moment: util=4.186
+[WARNING] [steel_beam] Section '3698' FAILS deflection: δ=249.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3699' FAILS moment: util=3.844
+[WARNING] [steel_beam] Section '3699' FAILS deflection: δ=228.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3700' FAILS moment: util=8.815
+[WARNING] [steel_beam] Section '3700' FAILS shear: util=1.864
+[WARNING] [steel_beam] Section '3700' FAILS deflection: δ=494.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3701' FAILS moment: util=7.139
+[WARNING] [steel_beam] Section '3701' FAILS shear: util=1.481
+[WARNING] [steel_beam] Section '3701' FAILS deflection: δ=400.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3702' FAILS moment: util=5.782
+[WARNING] [steel_beam] Section '3702' FAILS shear: util=1.168
+[WARNING] [steel_beam] Section '3702' FAILS deflection: δ=323.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3703' FAILS moment: util=4.787
+[WARNING] [steel_beam] Section '3703' FAILS deflection: δ=267.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3704' FAILS moment: util=3.994
+[WARNING] [steel_beam] Section '3704' FAILS deflection: δ=223.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3705' FAILS moment: util=3.622
+[WARNING] [steel_beam] Section '3705' FAILS deflection: δ=202.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3706' FAILS moment: util=3.322
+[WARNING] [steel_beam] Section '3706' FAILS deflection: δ=185.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3707' FAILS moment: util=5.593
+[WARNING] [steel_beam] Section '3707' FAILS shear: util=1.317
+[WARNING] [steel_beam] Section '3707' FAILS deflection: δ=278.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3708' FAILS moment: util=4.510
+[WARNING] [steel_beam] Section '3708' FAILS shear: util=1.039
+[WARNING] [steel_beam] Section '3708' FAILS deflection: δ=224.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3709' FAILS moment: util=3.718
+[WARNING] [steel_beam] Section '3709' FAILS deflection: δ=184.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3710' FAILS moment: util=3.091
+[WARNING] [steel_beam] Section '3710' FAILS deflection: δ=153.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3711' FAILS moment: util=2.795
+[WARNING] [steel_beam] Section '3711' FAILS deflection: δ=138.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3712' FAILS moment: util=2.550
+[WARNING] [steel_beam] Section '3712' FAILS deflection: δ=126.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3713' FAILS moment: util=5.550
+[WARNING] [steel_beam] Section '3713' FAILS shear: util=1.493
+[WARNING] [steel_beam] Section '3713' FAILS deflection: δ=249.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3714' FAILS moment: util=4.494
+[WARNING] [steel_beam] Section '3714' FAILS shear: util=1.186
+[WARNING] [steel_beam] Section '3714' FAILS deflection: δ=201.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3715' FAILS moment: util=3.613
+[WARNING] [steel_beam] Section '3715' FAILS deflection: δ=161.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3716' FAILS moment: util=2.972
+[WARNING] [steel_beam] Section '3716' FAILS deflection: δ=132.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3717' FAILS moment: util=2.460
+[WARNING] [steel_beam] Section '3717' FAILS deflection: δ=109.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3718' FAILS moment: util=2.218
+[WARNING] [steel_beam] Section '3718' FAILS deflection: δ=98.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3719' FAILS moment: util=2.021
+[WARNING] [steel_beam] Section '3719' FAILS deflection: δ=89.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3720' FAILS moment: util=1.886
+[WARNING] [steel_beam] Section '3720' FAILS deflection: δ=83.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3721' FAILS moment: util=2.964
+[WARNING] [steel_beam] Section '3721' FAILS deflection: δ=120.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3722' FAILS moment: util=2.431
+[WARNING] [steel_beam] Section '3722' FAILS deflection: δ=98.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3723' FAILS moment: util=2.007
+[WARNING] [steel_beam] Section '3723' FAILS deflection: δ=81.19mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3724' FAILS moment: util=1.805
+[WARNING] [steel_beam] Section '3724' FAILS deflection: δ=72.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3725' FAILS moment: util=1.640
+[WARNING] [steel_beam] Section '3725' FAILS deflection: δ=66.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3726' FAILS moment: util=1.530
+[WARNING] [steel_beam] Section '3726' FAILS deflection: δ=61.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3727' FAILS moment: util=3.519
+[WARNING] [steel_beam] Section '3727' FAILS shear: util=1.196
+[WARNING] [steel_beam] Section '3727' FAILS deflection: δ=126.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3728' FAILS moment: util=2.833
+[WARNING] [steel_beam] Section '3728' FAILS deflection: δ=101.39mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3729' FAILS moment: util=2.275
+[WARNING] [steel_beam] Section '3729' FAILS deflection: δ=81.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3730' FAILS moment: util=1.859
+[WARNING] [steel_beam] Section '3730' FAILS deflection: δ=66.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3731' FAILS moment: util=1.526
+[WARNING] [steel_beam] Section '3731' FAILS deflection: δ=54.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3732' FAILS moment: util=1.371
+[WARNING] [steel_beam] Section '3732' FAILS deflection: δ=48.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3733' FAILS moment: util=1.245
+[WARNING] [steel_beam] Section '3733' FAILS deflection: δ=44.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3734' FAILS moment: util=1.156
+[WARNING] [steel_beam] Section '3734' FAILS deflection: δ=40.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3735' FAILS moment: util=1.713
+[WARNING] [steel_beam] Section '3735' FAILS deflection: δ=58.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3736' FAILS moment: util=1.405
+[WARNING] [steel_beam] Section '3736' FAILS deflection: δ=47.97mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3737' FAILS moment: util=1.263
+[WARNING] [steel_beam] Section '3737' FAILS deflection: δ=43.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3738' FAILS moment: util=1.147
+[WARNING] [steel_beam] Section '3738' FAILS deflection: δ=39.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3739' FAILS moment: util=1.065
+[WARNING] [steel_beam] Section '3739' FAILS deflection: δ=36.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3740' FAILS moment: util=1.950
+[WARNING] [steel_beam] Section '3740' FAILS deflection: δ=58.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3741' FAILS moment: util=1.566
+[WARNING] [steel_beam] Section '3741' FAILS deflection: δ=46.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3742' FAILS moment: util=1.269
+[WARNING] [steel_beam] Section '3742' FAILS deflection: δ=37.58mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3743' FAILS moment: util=1.047
+[WARNING] [steel_beam] Section '3743' FAILS deflection: δ=30.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3744' FAILS deflection: δ=27.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3745' FAILS deflection: δ=24.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3746' FAILS deflection: δ=22.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3747' FAILS moment: util=1.140
+[WARNING] [steel_beam] Section '3747' FAILS deflection: δ=28.97mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3748' FAILS deflection: δ=23.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3759' FAILS moment: util=215.686
+[WARNING] [steel_beam] Section '3759' FAILS shear: util=9.290
+[WARNING] [steel_beam] Section '3759' FAILS deflection: δ=38878.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3760' FAILS moment: util=196.956
+[WARNING] [steel_beam] Section '3760' FAILS shear: util=8.258
+[WARNING] [steel_beam] Section '3760' FAILS deflection: δ=35499.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3761' FAILS moment: util=182.064
+[WARNING] [steel_beam] Section '3761' FAILS shear: util=7.433
+[WARNING] [steel_beam] Section '3761' FAILS deflection: δ=32813.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3762' FAILS moment: util=156.417
+[WARNING] [steel_beam] Section '3762' FAILS shear: util=5.947
+[WARNING] [steel_beam] Section '3762' FAILS deflection: δ=28186.89mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3763' FAILS moment: util=136.038
+[WARNING] [steel_beam] Section '3763' FAILS shear: util=4.721
+[WARNING] [steel_beam] Section '3763' FAILS deflection: δ=24510.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3764' FAILS moment: util=135.999
+[WARNING] [steel_beam] Section '3764' FAILS shear: util=7.743
+[WARNING] [steel_beam] Section '3764' FAILS deflection: δ=20425.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3765' FAILS moment: util=123.160
+[WARNING] [steel_beam] Section '3765' FAILS shear: util=6.883
+[WARNING] [steel_beam] Section '3765' FAILS deflection: δ=18495.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3766' FAILS moment: util=113.352
+[WARNING] [steel_beam] Section '3766' FAILS shear: util=6.195
+[WARNING] [steel_beam] Section '3766' FAILS deflection: δ=17021.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3767' FAILS moment: util=95.401
+[WARNING] [steel_beam] Section '3767' FAILS shear: util=4.957
+[WARNING] [steel_beam] Section '3767' FAILS deflection: δ=14322.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3768' FAILS moment: util=81.508
+[WARNING] [steel_beam] Section '3768' FAILS shear: util=3.935
+[WARNING] [steel_beam] Section '3768' FAILS deflection: δ=12233.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3769' FAILS moment: util=70.833
+[WARNING] [steel_beam] Section '3769' FAILS shear: util=3.100
+[WARNING] [steel_beam] Section '3769' FAILS deflection: δ=10628.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3770' FAILS moment: util=86.903
+[WARNING] [steel_beam] Section '3770' FAILS shear: util=5.808
+[WARNING] [steel_beam] Section '3770' FAILS deflection: δ=9787.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3771' FAILS moment: util=78.221
+[WARNING] [steel_beam] Section '3771' FAILS shear: util=5.163
+[WARNING] [steel_beam] Section '3771' FAILS deflection: δ=8808.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3772' FAILS moment: util=71.770
+[WARNING] [steel_beam] Section '3772' FAILS shear: util=4.647
+[WARNING] [steel_beam] Section '3772' FAILS deflection: δ=8081.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3773' FAILS moment: util=59.961
+[WARNING] [steel_beam] Section '3773' FAILS shear: util=3.719
+[WARNING] [steel_beam] Section '3773' FAILS deflection: δ=6749.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3774' FAILS moment: util=50.337
+[WARNING] [steel_beam] Section '3774' FAILS shear: util=2.952
+[WARNING] [steel_beam] Section '3774' FAILS deflection: δ=5664.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3775' FAILS moment: util=42.906
+[WARNING] [steel_beam] Section '3775' FAILS shear: util=2.326
+[WARNING] [steel_beam] Section '3775' FAILS deflection: δ=4826.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3776' FAILS moment: util=63.598
+[WARNING] [steel_beam] Section '3776' FAILS shear: util=5.164
+[WARNING] [steel_beam] Section '3776' FAILS deflection: δ=6365.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3777' FAILS moment: util=57.526
+[WARNING] [steel_beam] Section '3777' FAILS shear: util=4.591
+[WARNING] [steel_beam] Section '3777' FAILS deflection: δ=5757.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3778' FAILS moment: util=52.514
+[WARNING] [steel_beam] Section '3778' FAILS shear: util=4.132
+[WARNING] [steel_beam] Section '3778' FAILS deflection: δ=5254.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3779' FAILS moment: util=43.483
+[WARNING] [steel_beam] Section '3779' FAILS shear: util=3.307
+[WARNING] [steel_beam] Section '3779' FAILS deflection: δ=4349.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3780' FAILS moment: util=36.250
+[WARNING] [steel_beam] Section '3780' FAILS shear: util=2.625
+[WARNING] [steel_beam] Section '3780' FAILS deflection: δ=3624.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3781' FAILS moment: util=30.481
+[WARNING] [steel_beam] Section '3781' FAILS shear: util=2.068
+[WARNING] [steel_beam] Section '3781' FAILS deflection: δ=3046.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3782' FAILS moment: util=26.433
+[WARNING] [steel_beam] Section '3782' FAILS shear: util=1.656
+[WARNING] [steel_beam] Section '3782' FAILS deflection: δ=2640.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3783' FAILS moment: util=54.140
+[WARNING] [steel_beam] Section '3783' FAILS shear: util=4.648
+[WARNING] [steel_beam] Section '3783' FAILS deflection: δ=4876.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3784' FAILS moment: util=48.750
+[WARNING] [steel_beam] Section '3784' FAILS shear: util=4.132
+[WARNING] [steel_beam] Section '3784' FAILS deflection: δ=4390.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3785' FAILS moment: util=44.463
+[WARNING] [steel_beam] Section '3785' FAILS shear: util=3.719
+[WARNING] [steel_beam] Section '3785' FAILS deflection: δ=4003.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3786' FAILS moment: util=36.751
+[WARNING] [steel_beam] Section '3786' FAILS shear: util=2.976
+[WARNING] [steel_beam] Section '3786' FAILS deflection: δ=3308.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3787' FAILS moment: util=30.531
+[WARNING] [steel_beam] Section '3787' FAILS shear: util=2.363
+[WARNING] [steel_beam] Section '3787' FAILS deflection: δ=2747.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3788' FAILS moment: util=25.522
+[WARNING] [steel_beam] Section '3788' FAILS shear: util=1.862
+[WARNING] [steel_beam] Section '3788' FAILS deflection: δ=2295.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3789' FAILS moment: util=22.021
+[WARNING] [steel_beam] Section '3789' FAILS shear: util=1.490
+[WARNING] [steel_beam] Section '3789' FAILS deflection: δ=1979.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3790' FAILS moment: util=48.899
+[WARNING] [steel_beam] Section '3790' FAILS shear: util=4.648
+[WARNING] [steel_beam] Section '3790' FAILS deflection: δ=4404.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3791' FAILS moment: util=43.961
+[WARNING] [steel_beam] Section '3791' FAILS shear: util=4.132
+[WARNING] [steel_beam] Section '3791' FAILS deflection: δ=3958.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3792' FAILS moment: util=40.032
+[WARNING] [steel_beam] Section '3792' FAILS shear: util=3.720
+[WARNING] [steel_beam] Section '3792' FAILS deflection: δ=3604.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3793' FAILS moment: util=33.034
+[WARNING] [steel_beam] Section '3793' FAILS shear: util=2.977
+[WARNING] [steel_beam] Section '3793' FAILS deflection: δ=2973.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3794' FAILS moment: util=27.339
+[WARNING] [steel_beam] Section '3794' FAILS shear: util=2.364
+[WARNING] [steel_beam] Section '3794' FAILS deflection: δ=2459.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3795' FAILS moment: util=22.815
+[WARNING] [steel_beam] Section '3795' FAILS shear: util=1.862
+[WARNING] [steel_beam] Section '3795' FAILS deflection: δ=2051.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3796' FAILS moment: util=19.555
+[WARNING] [steel_beam] Section '3796' FAILS shear: util=1.491
+[WARNING] [steel_beam] Section '3796' FAILS deflection: δ=1757.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3797' FAILS moment: util=33.163
+[WARNING] [steel_beam] Section '3797' FAILS shear: util=3.444
+[WARNING] [steel_beam] Section '3797' FAILS deflection: δ=2488.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3798' FAILS moment: util=30.165
+[WARNING] [steel_beam] Section '3798' FAILS shear: util=3.100
+[WARNING] [steel_beam] Section '3798' FAILS deflection: δ=2262.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3799' FAILS moment: util=24.821
+[WARNING] [steel_beam] Section '3799' FAILS shear: util=2.481
+[WARNING] [steel_beam] Section '3799' FAILS deflection: δ=1861.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3800' FAILS moment: util=20.431
+[WARNING] [steel_beam] Section '3800' FAILS shear: util=1.970
+[WARNING] [steel_beam] Section '3800' FAILS deflection: δ=1531.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3801' FAILS moment: util=16.915
+[WARNING] [steel_beam] Section '3801' FAILS shear: util=1.553
+[WARNING] [steel_beam] Section '3801' FAILS deflection: δ=1266.94mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3802' FAILS moment: util=14.396
+[WARNING] [steel_beam] Section '3802' FAILS shear: util=1.243
+[WARNING] [steel_beam] Section '3802' FAILS deflection: δ=1077.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3803' FAILS moment: util=28.158
+[WARNING] [steel_beam] Section '3803' FAILS shear: util=3.445
+[WARNING] [steel_beam] Section '3803' FAILS deflection: δ=2112.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3804' FAILS moment: util=25.587
+[WARNING] [steel_beam] Section '3804' FAILS shear: util=3.101
+[WARNING] [steel_beam] Section '3804' FAILS deflection: δ=1919.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3805' FAILS moment: util=21.000
+[WARNING] [steel_beam] Section '3805' FAILS shear: util=2.482
+[WARNING] [steel_beam] Section '3805' FAILS deflection: δ=1574.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3806' FAILS moment: util=17.226
+[WARNING] [steel_beam] Section '3806' FAILS shear: util=1.971
+[WARNING] [steel_beam] Section '3806' FAILS deflection: δ=1290.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3807' FAILS moment: util=14.133
+[WARNING] [steel_beam] Section '3807' FAILS shear: util=1.553
+[WARNING] [steel_beam] Section '3807' FAILS deflection: δ=1058.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3808' FAILS moment: util=11.984
+[WARNING] [steel_beam] Section '3808' FAILS shear: util=1.244
+[WARNING] [steel_beam] Section '3808' FAILS deflection: δ=896.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3809' FAILS moment: util=16.086
+[WARNING] [steel_beam] Section '3809' FAILS shear: util=2.482
+[WARNING] [steel_beam] Section '3809' FAILS deflection: δ=964.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3810' FAILS moment: util=13.174
+[WARNING] [steel_beam] Section '3810' FAILS shear: util=1.987
+[WARNING] [steel_beam] Section '3810' FAILS deflection: δ=789.55mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3811' FAILS moment: util=10.672
+[WARNING] [steel_beam] Section '3811' FAILS shear: util=1.578
+[WARNING] [steel_beam] Section '3811' FAILS deflection: δ=639.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3812' FAILS moment: util=8.724
+[WARNING] [steel_beam] Section '3812' FAILS shear: util=1.244
+[WARNING] [steel_beam] Section '3812' FAILS deflection: δ=521.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3813' FAILS moment: util=7.278
+[WARNING] [steel_beam] Section '3813' FAILS deflection: δ=434.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3814' FAILS moment: util=6.149
+[WARNING] [steel_beam] Section '3814' FAILS deflection: δ=367.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3815' FAILS moment: util=16.542
+[WARNING] [steel_beam] Section '3815' FAILS shear: util=2.327
+[WARNING] [steel_beam] Section '3815' FAILS deflection: δ=930.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3816' FAILS moment: util=13.513
+[WARNING] [steel_beam] Section '3816' FAILS shear: util=1.862
+[WARNING] [steel_beam] Section '3816' FAILS deflection: δ=759.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3817' FAILS moment: util=11.046
+[WARNING] [steel_beam] Section '3817' FAILS shear: util=1.479
+[WARNING] [steel_beam] Section '3817' FAILS deflection: δ=620.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3818' FAILS moment: util=8.972
+[WARNING] [steel_beam] Section '3818' FAILS shear: util=1.166
+[WARNING] [steel_beam] Section '3818' FAILS deflection: δ=503.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3819' FAILS moment: util=7.520
+[WARNING] [steel_beam] Section '3819' FAILS deflection: δ=421.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3820' FAILS moment: util=6.370
+[WARNING] [steel_beam] Section '3820' FAILS deflection: δ=356.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3821' FAILS moment: util=10.450
+[WARNING] [steel_beam] Section '3821' FAILS shear: util=1.863
+[WARNING] [steel_beam] Section '3821' FAILS deflection: δ=469.78mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3822' FAILS moment: util=8.479
+[WARNING] [steel_beam] Section '3822' FAILS shear: util=1.491
+[WARNING] [steel_beam] Section '3822' FAILS deflection: δ=380.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3823' FAILS moment: util=6.887
+[WARNING] [steel_beam] Section '3823' FAILS shear: util=1.185
+[WARNING] [steel_beam] Section '3823' FAILS deflection: δ=309.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3824' FAILS moment: util=5.574
+[WARNING] [steel_beam] Section '3824' FAILS deflection: δ=249.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3825' FAILS moment: util=4.616
+[WARNING] [steel_beam] Section '3825' FAILS deflection: δ=206.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3826' FAILS moment: util=3.864
+[WARNING] [steel_beam] Section '3826' FAILS deflection: δ=172.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3827' FAILS moment: util=3.507
+[WARNING] [steel_beam] Section '3827' FAILS deflection: δ=156.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3828' FAILS moment: util=3.218
+[WARNING] [steel_beam] Section '3828' FAILS deflection: δ=143.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3829' FAILS moment: util=7.654
+[WARNING] [steel_beam] Section '3829' FAILS shear: util=1.491
+[WARNING] [steel_beam] Section '3829' FAILS deflection: δ=343.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3830' FAILS moment: util=6.208
+[WARNING] [steel_beam] Section '3830' FAILS shear: util=1.185
+[WARNING] [steel_beam] Section '3830' FAILS deflection: δ=278.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3831' FAILS moment: util=5.024
+[WARNING] [steel_beam] Section '3831' FAILS deflection: δ=225.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3832' FAILS moment: util=4.155
+[WARNING] [steel_beam] Section '3832' FAILS deflection: δ=185.93mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3833' FAILS moment: util=3.467
+[WARNING] [steel_beam] Section '3833' FAILS deflection: δ=154.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3834' FAILS moment: util=3.140
+[WARNING] [steel_beam] Section '3834' FAILS deflection: δ=140.09mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3835' FAILS moment: util=2.875
+[WARNING] [steel_beam] Section '3835' FAILS deflection: δ=128.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3836' FAILS moment: util=6.708
+[WARNING] [steel_beam] Section '3836' FAILS shear: util=1.492
+[WARNING] [steel_beam] Section '3836' FAILS deflection: δ=301.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3837' FAILS moment: util=5.438
+[WARNING] [steel_beam] Section '3837' FAILS shear: util=1.185
+[WARNING] [steel_beam] Section '3837' FAILS deflection: δ=243.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3838' FAILS moment: util=4.383
+[WARNING] [steel_beam] Section '3838' FAILS deflection: δ=196.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3839' FAILS moment: util=3.615
+[WARNING] [steel_beam] Section '3839' FAILS deflection: δ=161.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3840' FAILS moment: util=3.008
+[WARNING] [steel_beam] Section '3840' FAILS deflection: δ=134.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3841' FAILS moment: util=2.717
+[WARNING] [steel_beam] Section '3841' FAILS deflection: δ=121.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3842' FAILS moment: util=2.481
+[WARNING] [steel_beam] Section '3842' FAILS deflection: δ=110.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3843' FAILS moment: util=5.969
+[WARNING] [steel_beam] Section '3843' FAILS shear: util=1.194
+[WARNING] [steel_beam] Section '3843' FAILS deflection: δ=214.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3844' FAILS moment: util=4.820
+[WARNING] [steel_beam] Section '3844' FAILS deflection: δ=172.93mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3845' FAILS moment: util=3.895
+[WARNING] [steel_beam] Section '3845' FAILS deflection: δ=139.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3846' FAILS moment: util=3.210
+[WARNING] [steel_beam] Section '3846' FAILS deflection: δ=114.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3847' FAILS moment: util=2.668
+[WARNING] [steel_beam] Section '3847' FAILS deflection: δ=95.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3848' FAILS moment: util=2.414
+[WARNING] [steel_beam] Section '3848' FAILS deflection: δ=86.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3849' FAILS moment: util=2.202
+[WARNING] [steel_beam] Section '3849' FAILS deflection: δ=78.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3850' FAILS moment: util=4.848
+[WARNING] [steel_beam] Section '3850' FAILS shear: util=1.194
+[WARNING] [steel_beam] Section '3850' FAILS deflection: δ=173.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3851' FAILS moment: util=3.912
+[WARNING] [steel_beam] Section '3851' FAILS deflection: δ=140.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3852' FAILS moment: util=3.144
+[WARNING] [steel_beam] Section '3852' FAILS deflection: δ=112.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3853' FAILS moment: util=2.583
+[WARNING] [steel_beam] Section '3853' FAILS deflection: δ=92.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3854' FAILS moment: util=2.137
+[WARNING] [steel_beam] Section '3854' FAILS deflection: δ=76.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3855' FAILS moment: util=1.925
+[WARNING] [steel_beam] Section '3855' FAILS deflection: δ=68.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3856' FAILS moment: util=1.751
+[WARNING] [steel_beam] Section '3856' FAILS deflection: δ=62.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3857' FAILS moment: util=1.634
+[WARNING] [steel_beam] Section '3857' FAILS deflection: δ=58.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3858' FAILS moment: util=4.437
+[WARNING] [steel_beam] Section '3858' FAILS deflection: δ=132.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3859' FAILS moment: util=3.583
+[WARNING] [steel_beam] Section '3859' FAILS deflection: δ=107.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3860' FAILS moment: util=2.885
+[WARNING] [steel_beam] Section '3860' FAILS deflection: δ=86.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3861' FAILS moment: util=2.370
+[WARNING] [steel_beam] Section '3861' FAILS deflection: δ=70.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3862' FAILS moment: util=1.962
+[WARNING] [steel_beam] Section '3862' FAILS deflection: δ=58.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3863' FAILS moment: util=1.768
+[WARNING] [steel_beam] Section '3863' FAILS deflection: δ=52.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3864' FAILS moment: util=1.609
+[WARNING] [steel_beam] Section '3864' FAILS deflection: δ=47.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3865' FAILS moment: util=1.498
+[WARNING] [steel_beam] Section '3865' FAILS deflection: δ=44.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3866' FAILS moment: util=3.139
+[WARNING] [steel_beam] Section '3866' FAILS deflection: δ=93.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3867' FAILS moment: util=2.525
+[WARNING] [steel_beam] Section '3867' FAILS deflection: δ=75.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3868' FAILS moment: util=2.026
+[WARNING] [steel_beam] Section '3868' FAILS deflection: δ=60.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3869' FAILS moment: util=1.655
+[WARNING] [steel_beam] Section '3869' FAILS deflection: δ=49.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3870' FAILS moment: util=1.368
+[WARNING] [steel_beam] Section '3870' FAILS deflection: δ=40.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3871' FAILS moment: util=1.223
+[WARNING] [steel_beam] Section '3871' FAILS deflection: δ=36.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3872' FAILS moment: util=1.106
+[WARNING] [steel_beam] Section '3872' FAILS deflection: δ=32.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3873' FAILS moment: util=1.029
+[WARNING] [steel_beam] Section '3873' FAILS deflection: δ=30.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3874' FAILS moment: util=2.897
+[WARNING] [steel_beam] Section '3874' FAILS deflection: δ=74.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3875' FAILS moment: util=2.330
+[WARNING] [steel_beam] Section '3875' FAILS deflection: δ=59.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3876' FAILS moment: util=1.870
+[WARNING] [steel_beam] Section '3876' FAILS deflection: δ=47.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3877' FAILS moment: util=1.521
+[WARNING] [steel_beam] Section '3877' FAILS deflection: δ=38.72mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3878' FAILS moment: util=1.259
+[WARNING] [steel_beam] Section '3878' FAILS deflection: δ=31.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3879' FAILS moment: util=1.128
+[WARNING] [steel_beam] Section '3879' FAILS deflection: δ=28.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3880' FAILS moment: util=1.021
+[WARNING] [steel_beam] Section '3880' FAILS deflection: δ=25.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3881' FAILS deflection: δ=23.97mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3882' FAILS moment: util=1.769
+[WARNING] [steel_beam] Section '3882' FAILS deflection: δ=45.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3883' FAILS moment: util=1.412
+[WARNING] [steel_beam] Section '3883' FAILS deflection: δ=35.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3884' FAILS moment: util=1.150
+[WARNING] [steel_beam] Section '3884' FAILS deflection: δ=29.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3885' FAILS deflection: δ=23.97mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3886' FAILS deflection: δ=21.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3889' FAILS moment: util=1.644
+[WARNING] [steel_beam] Section '3889' FAILS deflection: δ=36.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3890' FAILS moment: util=1.318
+[WARNING] [steel_beam] Section '3890' FAILS deflection: δ=29.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3891' FAILS moment: util=1.072
+[WARNING] [steel_beam] Section '3891' FAILS deflection: δ=23.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3896' FAILS moment: util=1.043
+[WARNING] [steel_beam] Section '3896' FAILS deflection: δ=23.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3920' FAILS moment: util=317.158
+[WARNING] [steel_beam] Section '3920' FAILS shear: util=10.954
+[WARNING] [steel_beam] Section '3920' FAILS deflection: δ=67422.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3921' FAILS moment: util=287.442
+[WARNING] [steel_beam] Section '3921' FAILS shear: util=9.738
+[WARNING] [steel_beam] Section '3921' FAILS deflection: δ=61101.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3922' FAILS moment: util=264.151
+[WARNING] [steel_beam] Section '3922' FAILS shear: util=8.764
+[WARNING] [steel_beam] Section '3922' FAILS deflection: δ=56147.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3923' FAILS moment: util=222.157
+[WARNING] [steel_beam] Section '3923' FAILS shear: util=7.012
+[WARNING] [steel_beam] Section '3923' FAILS deflection: δ=47214.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3924' FAILS moment: util=239.833
+[WARNING] [steel_beam] Section '3924' FAILS shear: util=9.617
+[WARNING] [steel_beam] Section '3924' FAILS deflection: δ=44753.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3925' FAILS moment: util=216.896
+[WARNING] [steel_beam] Section '3925' FAILS shear: util=8.549
+[WARNING] [steel_beam] Section '3925' FAILS deflection: δ=40470.15mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3926' FAILS moment: util=198.720
+[WARNING] [steel_beam] Section '3926' FAILS shear: util=7.694
+[WARNING] [steel_beam] Section '3926' FAILS deflection: δ=37076.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3927' FAILS moment: util=166.049
+[WARNING] [steel_beam] Section '3927' FAILS shear: util=6.157
+[WARNING] [steel_beam] Section '3927' FAILS deflection: δ=30975.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3928' FAILS moment: util=139.687
+[WARNING] [steel_beam] Section '3928' FAILS shear: util=4.887
+[WARNING] [steel_beam] Section '3928' FAILS deflection: δ=26052.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3929' FAILS moment: util=150.381
+[WARNING] [steel_beam] Section '3929' FAILS shear: util=7.704
+[WARNING] [steel_beam] Section '3929' FAILS deflection: δ=22473.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3930' FAILS moment: util=134.836
+[WARNING] [steel_beam] Section '3930' FAILS shear: util=6.849
+[WARNING] [steel_beam] Section '3930' FAILS deflection: δ=20148.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3931' FAILS moment: util=123.168
+[WARNING] [steel_beam] Section '3931' FAILS shear: util=6.164
+[WARNING] [steel_beam] Section '3931' FAILS deflection: δ=18403.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3932' FAILS moment: util=102.259
+[WARNING] [steel_beam] Section '3932' FAILS shear: util=4.933
+[WARNING] [steel_beam] Section '3932' FAILS deflection: δ=15275.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3933' FAILS moment: util=84.594
+[WARNING] [steel_beam] Section '3933' FAILS shear: util=3.916
+[WARNING] [steel_beam] Section '3933' FAILS deflection: δ=12633.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3934' FAILS moment: util=70.836
+[WARNING] [steel_beam] Section '3934' FAILS shear: util=3.085
+[WARNING] [steel_beam] Section '3934' FAILS deflection: δ=10575.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3935' FAILS moment: util=92.017
+[WARNING] [steel_beam] Section '3935' FAILS shear: util=6.106
+[WARNING] [steel_beam] Section '3935' FAILS deflection: δ=10893.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3936' FAILS moment: util=82.776
+[WARNING] [steel_beam] Section '3936' FAILS shear: util=5.428
+[WARNING] [steel_beam] Section '3936' FAILS deflection: δ=9798.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3937' FAILS moment: util=75.223
+[WARNING] [steel_beam] Section '3937' FAILS shear: util=4.886
+[WARNING] [steel_beam] Section '3937' FAILS deflection: δ=8903.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3938' FAILS moment: util=61.861
+[WARNING] [steel_beam] Section '3938' FAILS shear: util=3.910
+[WARNING] [steel_beam] Section '3938' FAILS deflection: δ=7320.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3939' FAILS moment: util=50.832
+[WARNING] [steel_beam] Section '3939' FAILS shear: util=3.104
+[WARNING] [steel_beam] Section '3939' FAILS deflection: δ=6012.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3940' FAILS moment: util=41.992
+[WARNING] [steel_beam] Section '3940' FAILS shear: util=2.446
+[WARNING] [steel_beam] Section '3940' FAILS deflection: δ=4965.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3941' FAILS moment: util=66.577
+[WARNING] [steel_beam] Section '3941' FAILS shear: util=5.228
+[WARNING] [steel_beam] Section '3941' FAILS deflection: δ=6746.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3942' FAILS moment: util=59.724
+[WARNING] [steel_beam] Section '3942' FAILS shear: util=4.647
+[WARNING] [steel_beam] Section '3942' FAILS deflection: δ=6050.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3943' FAILS moment: util=54.152
+[WARNING] [steel_beam] Section '3943' FAILS shear: util=4.183
+[WARNING] [steel_beam] Section '3943' FAILS deflection: δ=5485.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3944' FAILS moment: util=44.474
+[WARNING] [steel_beam] Section '3944' FAILS shear: util=3.348
+[WARNING] [steel_beam] Section '3944' FAILS deflection: δ=4503.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3945' FAILS moment: util=36.337
+[WARNING] [steel_beam] Section '3945' FAILS shear: util=2.658
+[WARNING] [steel_beam] Section '3945' FAILS deflection: δ=3678.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3946' FAILS moment: util=29.847
+[WARNING] [steel_beam] Section '3946' FAILS shear: util=2.094
+[WARNING] [steel_beam] Section '3946' FAILS deflection: δ=3019.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3947' FAILS moment: util=25.046
+[WARNING] [steel_beam] Section '3947' FAILS shear: util=1.676
+[WARNING] [steel_beam] Section '3947' FAILS deflection: δ=2532.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3948' FAILS moment: util=35.496
+[WARNING] [steel_beam] Section '3948' FAILS shear: util=3.616
+[WARNING] [steel_beam] Section '3948' FAILS deflection: δ=2795.97mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3949' FAILS moment: util=32.149
+[WARNING] [steel_beam] Section '3949' FAILS shear: util=3.255
+[WARNING] [steel_beam] Section '3949' FAILS deflection: δ=2531.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3950' FAILS moment: util=26.193
+[WARNING] [steel_beam] Section '3950' FAILS shear: util=2.605
+[WARNING] [steel_beam] Section '3950' FAILS deflection: δ=2061.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3951' FAILS moment: util=21.293
+[WARNING] [steel_beam] Section '3951' FAILS shear: util=2.069
+[WARNING] [steel_beam] Section '3951' FAILS deflection: δ=1675.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3952' FAILS moment: util=17.310
+[WARNING] [steel_beam] Section '3952' FAILS shear: util=1.630
+[WARNING] [steel_beam] Section '3952' FAILS deflection: δ=1360.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3953' FAILS moment: util=14.399
+[WARNING] [steel_beam] Section '3953' FAILS shear: util=1.305
+[WARNING] [steel_beam] Section '3953' FAILS deflection: δ=1131.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3954' FAILS moment: util=23.478
+[WARNING] [steel_beam] Section '3954' FAILS shear: util=2.960
+[WARNING] [steel_beam] Section '3954' FAILS deflection: δ=1512.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3955' FAILS moment: util=21.252
+[WARNING] [steel_beam] Section '3955' FAILS shear: util=2.664
+[WARNING] [steel_beam] Section '3955' FAILS deflection: δ=1368.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3956' FAILS moment: util=17.259
+[WARNING] [steel_beam] Section '3956' FAILS shear: util=2.133
+[WARNING] [steel_beam] Section '3956' FAILS deflection: δ=1111.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3957' FAILS moment: util=14.002
+[WARNING] [steel_beam] Section '3957' FAILS shear: util=1.694
+[WARNING] [steel_beam] Section '3957' FAILS deflection: δ=900.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3958' FAILS moment: util=11.292
+[WARNING] [steel_beam] Section '3958' FAILS shear: util=1.335
+[WARNING] [steel_beam] Section '3958' FAILS deflection: δ=725.78mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3959' FAILS moment: util=11.790
+[WARNING] [steel_beam] Section '3959' FAILS shear: util=1.771
+[WARNING] [steel_beam] Section '3959' FAILS deflection: δ=629.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3960' FAILS moment: util=9.511
+[WARNING] [steel_beam] Section '3960' FAILS shear: util=1.407
+[WARNING] [steel_beam] Section '3960' FAILS deflection: δ=507.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3961' FAILS moment: util=7.627
+[WARNING] [steel_beam] Section '3961' FAILS shear: util=1.109
+[WARNING] [steel_beam] Section '3961' FAILS deflection: δ=406.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3962' FAILS moment: util=6.267
+[WARNING] [steel_beam] Section '3962' FAILS deflection: δ=333.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3963' FAILS moment: util=5.182
+[WARNING] [steel_beam] Section '3963' FAILS deflection: δ=275.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3964' FAILS moment: util=8.814
+[WARNING] [steel_beam] Section '3964' FAILS shear: util=1.540
+[WARNING] [steel_beam] Section '3964' FAILS deflection: δ=408.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3965' FAILS moment: util=7.106
+[WARNING] [steel_beam] Section '3965' FAILS shear: util=1.223
+[WARNING] [steel_beam] Section '3965' FAILS deflection: δ=329.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3966' FAILS moment: util=5.697
+[WARNING] [steel_beam] Section '3966' FAILS deflection: δ=263.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3967' FAILS moment: util=4.659
+[WARNING] [steel_beam] Section '3967' FAILS deflection: δ=215.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3968' FAILS moment: util=3.838
+[WARNING] [steel_beam] Section '3968' FAILS deflection: δ=177.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3969' FAILS moment: util=3.448
+[WARNING] [steel_beam] Section '3969' FAILS deflection: δ=158.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3970' FAILS moment: util=3.119
+[WARNING] [steel_beam] Section '3970' FAILS deflection: δ=143.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3971' FAILS moment: util=6.855
+[WARNING] [steel_beam] Section '3971' FAILS shear: util=1.362
+[WARNING] [steel_beam] Section '3971' FAILS deflection: δ=280.89mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3972' FAILS moment: util=5.514
+[WARNING] [steel_beam] Section '3972' FAILS shear: util=1.082
+[WARNING] [steel_beam] Section '3972' FAILS deflection: δ=225.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3973' FAILS moment: util=4.408
+[WARNING] [steel_beam] Section '3973' FAILS deflection: δ=180.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3974' FAILS moment: util=3.599
+[WARNING] [steel_beam] Section '3974' FAILS deflection: δ=146.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3975' FAILS moment: util=2.958
+[WARNING] [steel_beam] Section '3975' FAILS deflection: δ=120.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3976' FAILS moment: util=2.649
+[WARNING] [steel_beam] Section '3976' FAILS deflection: δ=107.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3977' FAILS moment: util=2.396
+[WARNING] [steel_beam] Section '3977' FAILS deflection: δ=97.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3978' FAILS moment: util=5.472
+[WARNING] [steel_beam] Section '3978' FAILS shear: util=1.221
+[WARNING] [steel_beam] Section '3978' FAILS deflection: δ=200.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3979' FAILS moment: util=4.392
+[WARNING] [steel_beam] Section '3979' FAILS deflection: δ=161.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3980' FAILS moment: util=3.516
+[WARNING] [steel_beam] Section '3980' FAILS deflection: δ=128.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3981' FAILS moment: util=2.869
+[WARNING] [steel_beam] Section '3981' FAILS deflection: δ=104.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3982' FAILS moment: util=2.350
+[WARNING] [steel_beam] Section '3982' FAILS deflection: δ=85.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3983' FAILS moment: util=2.101
+[WARNING] [steel_beam] Section '3983' FAILS deflection: δ=76.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3984' FAILS moment: util=1.895
+[WARNING] [steel_beam] Section '3984' FAILS deflection: δ=68.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3985' FAILS moment: util=4.377
+[WARNING] [steel_beam] Section '3985' FAILS shear: util=1.094
+[WARNING] [steel_beam] Section '3985' FAILS deflection: δ=143.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3986' FAILS moment: util=3.513
+[WARNING] [steel_beam] Section '3986' FAILS deflection: δ=115.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3987' FAILS moment: util=2.805
+[WARNING] [steel_beam] Section '3987' FAILS deflection: δ=91.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3988' FAILS moment: util=2.283
+[WARNING] [steel_beam] Section '3988' FAILS deflection: δ=74.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3989' FAILS moment: util=1.865
+[WARNING] [steel_beam] Section '3989' FAILS deflection: δ=60.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3990' FAILS moment: util=1.666
+[WARNING] [steel_beam] Section '3990' FAILS deflection: δ=54.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3991' FAILS moment: util=1.499
+[WARNING] [steel_beam] Section '3991' FAILS deflection: δ=48.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3992' FAILS moment: util=1.396
+[WARNING] [steel_beam] Section '3992' FAILS deflection: δ=45.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3993' FAILS moment: util=3.091
+[WARNING] [steel_beam] Section '3993' FAILS deflection: δ=85.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3994' FAILS moment: util=2.478
+[WARNING] [steel_beam] Section '3994' FAILS deflection: δ=68.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3995' FAILS moment: util=1.976
+[WARNING] [steel_beam] Section '3995' FAILS deflection: δ=54.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3996' FAILS moment: util=1.606
+[WARNING] [steel_beam] Section '3996' FAILS deflection: δ=44.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3997' FAILS moment: util=1.312
+[WARNING] [steel_beam] Section '3997' FAILS deflection: δ=35.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3998' FAILS moment: util=1.170
+[WARNING] [steel_beam] Section '3998' FAILS deflection: δ=31.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3999' FAILS moment: util=1.049
+[WARNING] [steel_beam] Section '3999' FAILS deflection: δ=28.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4000' FAILS deflection: δ=26.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4001' FAILS moment: util=2.051
+[WARNING] [steel_beam] Section '4001' FAILS deflection: δ=51.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4002' FAILS moment: util=1.635
+[WARNING] [steel_beam] Section '4002' FAILS deflection: δ=40.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4003' FAILS moment: util=1.321
+[WARNING] [steel_beam] Section '4003' FAILS deflection: δ=33.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4004' FAILS moment: util=1.082
+[WARNING] [steel_beam] Section '4004' FAILS deflection: δ=26.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4005' FAILS deflection: δ=23.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4006' FAILS deflection: δ=21.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4008' FAILS moment: util=1.012
+[WARNING] [steel_beam] Section '4008' FAILS deflection: δ=22.09mm > lim=20.83mm
+[WARNING] [steel_beam] Section '180' FAILS moment: util=1.115
+[WARNING] [steel_beam] Section '180' FAILS deflection: δ=25.10mm > lim=20.83mm
+[WARNING] [steel_beam] Section '215' FAILS deflection: δ=22.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '216' FAILS moment: util=1.042
+[WARNING] [steel_beam] Section '216' FAILS deflection: δ=26.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '217' FAILS moment: util=1.225
+[WARNING] [steel_beam] Section '217' FAILS deflection: δ=31.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '218' FAILS moment: util=1.483
+[WARNING] [steel_beam] Section '218' FAILS deflection: δ=38.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '239' FAILS deflection: δ=22.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '240' FAILS deflection: δ=25.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '241' FAILS deflection: δ=27.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '242' FAILS moment: util=1.144
+[WARNING] [steel_beam] Section '242' FAILS deflection: δ=32.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '243' FAILS moment: util=1.323
+[WARNING] [steel_beam] Section '243' FAILS deflection: δ=38.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '244' FAILS moment: util=1.681
+[WARNING] [steel_beam] Section '244' FAILS deflection: δ=48.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '245' FAILS moment: util=1.991
+[WARNING] [steel_beam] Section '245' FAILS deflection: δ=57.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '246' FAILS moment: util=2.450
+[WARNING] [steel_beam] Section '246' FAILS deflection: δ=72.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '247' FAILS moment: util=2.827
+[WARNING] [steel_beam] Section '247' FAILS deflection: δ=84.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '253' FAILS deflection: δ=22.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '254' FAILS deflection: δ=25.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '255' FAILS deflection: δ=28.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '256' FAILS deflection: δ=31.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '257' FAILS moment: util=1.055
+[WARNING] [steel_beam] Section '257' FAILS deflection: δ=37.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '258' FAILS moment: util=1.271
+[WARNING] [steel_beam] Section '258' FAILS deflection: δ=46.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '259' FAILS moment: util=1.346
+[WARNING] [steel_beam] Section '259' FAILS deflection: δ=45.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '260' FAILS moment: util=1.574
+[WARNING] [steel_beam] Section '260' FAILS deflection: δ=53.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '261' FAILS moment: util=1.894
+[WARNING] [steel_beam] Section '261' FAILS deflection: δ=65.72mm > lim=20.83mm
+[WARNING] [steel_beam] Section '262' FAILS moment: util=2.278
+[WARNING] [steel_beam] Section '262' FAILS deflection: δ=79.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '263' FAILS moment: util=2.634
+[WARNING] [steel_beam] Section '263' FAILS deflection: δ=92.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '264' FAILS moment: util=3.076
+[WARNING] [steel_beam] Section '264' FAILS deflection: δ=108.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '265' FAILS moment: util=3.910
+[WARNING] [steel_beam] Section '265' FAILS deflection: δ=140.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '266' FAILS deflection: δ=27.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '267' FAILS deflection: δ=33.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '268' FAILS moment: util=1.009
+[WARNING] [steel_beam] Section '268' FAILS deflection: δ=41.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '269' FAILS moment: util=1.241
+[WARNING] [steel_beam] Section '269' FAILS deflection: δ=52.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '270' FAILS moment: util=1.421
+[WARNING] [steel_beam] Section '270' FAILS deflection: δ=61.86mm > lim=20.83mm
+[WARNING] [steel_beam] Section '271' FAILS moment: util=1.622
+[WARNING] [steel_beam] Section '271' FAILS deflection: δ=71.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '272' FAILS moment: util=1.810
+[WARNING] [steel_beam] Section '272' FAILS deflection: δ=79.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '273' FAILS moment: util=2.129
+[WARNING] [steel_beam] Section '273' FAILS deflection: δ=95.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '274' FAILS moment: util=2.415
+[WARNING] [steel_beam] Section '274' FAILS deflection: δ=103.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '275' FAILS moment: util=2.890
+[WARNING] [steel_beam] Section '275' FAILS deflection: δ=125.55mm > lim=20.83mm
+[WARNING] [steel_beam] Section '276' FAILS moment: util=3.614
+[WARNING] [steel_beam] Section '276' FAILS deflection: δ=157.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '277' FAILS moment: util=4.308
+[WARNING] [steel_beam] Section '277' FAILS deflection: δ=191.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '278' FAILS moment: util=5.554
+[WARNING] [steel_beam] Section '278' FAILS deflection: δ=250.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '279' FAILS moment: util=2.604
+[WARNING] [steel_beam] Section '279' FAILS deflection: δ=144.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '280' FAILS moment: util=3.278
+[WARNING] [steel_beam] Section '280' FAILS deflection: δ=187.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '281' FAILS moment: util=4.553
+[WARNING] [steel_beam] Section '281' FAILS deflection: δ=269.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '282' FAILS moment: util=4.198
+[WARNING] [steel_beam] Section '282' FAILS deflection: δ=236.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '283' FAILS moment: util=5.923
+[WARNING] [steel_beam] Section '283' FAILS deflection: δ=348.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '284' FAILS moment: util=7.894
+[WARNING] [steel_beam] Section '284' FAILS shear: util=1.148
+[WARNING] [steel_beam] Section '284' FAILS deflection: δ=473.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '285' FAILS moment: util=8.574
+[WARNING] [steel_beam] Section '285' FAILS shear: util=1.163
+[WARNING] [steel_beam] Section '285' FAILS deflection: δ=521.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '286' FAILS moment: util=4.244
+[WARNING] [steel_beam] Section '286' FAILS deflection: δ=291.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '287' FAILS moment: util=5.101
+[WARNING] [steel_beam] Section '287' FAILS deflection: δ=361.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '288' FAILS moment: util=7.822
+[WARNING] [steel_beam] Section '288' FAILS deflection: δ=664.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3608' FAILS moment: util=1.093
+[WARNING] [steel_beam] Section '3608' FAILS deflection: δ=24.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3611' FAILS deflection: δ=22.15mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3612' FAILS moment: util=1.023
+[WARNING] [steel_beam] Section '3612' FAILS deflection: δ=25.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3613' FAILS moment: util=1.201
+[WARNING] [steel_beam] Section '3613' FAILS deflection: δ=30.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3614' FAILS moment: util=1.455
+[WARNING] [steel_beam] Section '3614' FAILS deflection: δ=37.18mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3615' FAILS deflection: δ=26.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3616' FAILS moment: util=1.102
+[WARNING] [steel_beam] Section '3616' FAILS deflection: δ=31.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3617' FAILS moment: util=1.271
+[WARNING] [steel_beam] Section '3617' FAILS deflection: δ=37.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3618' FAILS moment: util=1.117
+[WARNING] [steel_beam] Section '3618' FAILS deflection: δ=31.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3619' FAILS moment: util=1.291
+[WARNING] [steel_beam] Section '3619' FAILS deflection: δ=37.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3620' FAILS moment: util=1.468
+[WARNING] [steel_beam] Section '3620' FAILS deflection: δ=42.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3621' FAILS moment: util=1.642
+[WARNING] [steel_beam] Section '3621' FAILS deflection: δ=46.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3622' FAILS moment: util=1.957
+[WARNING] [steel_beam] Section '3622' FAILS deflection: δ=56.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3623' FAILS moment: util=2.304
+[WARNING] [steel_beam] Section '3623' FAILS deflection: δ=67.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3624' FAILS moment: util=1.400
+[WARNING] [steel_beam] Section '3624' FAILS deflection: δ=47.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3625' FAILS moment: util=1.638
+[WARNING] [steel_beam] Section '3625' FAILS deflection: δ=56.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3626' FAILS moment: util=2.009
+[WARNING] [steel_beam] Section '3626' FAILS deflection: δ=71.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3627' FAILS moment: util=2.235
+[WARNING] [steel_beam] Section '3627' FAILS deflection: δ=76.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3628' FAILS moment: util=2.575
+[WARNING] [steel_beam] Section '3628' FAILS deflection: δ=89.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3629' FAILS moment: util=3.039
+[WARNING] [steel_beam] Section '3629' FAILS deflection: δ=107.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3630' FAILS moment: util=2.514
+[WARNING] [steel_beam] Section '3630' FAILS deflection: δ=108.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3631' FAILS moment: util=3.054
+[WARNING] [steel_beam] Section '3631' FAILS deflection: δ=134.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3632' FAILS moment: util=3.365
+[WARNING] [steel_beam] Section '3632' FAILS deflection: δ=148.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3633' FAILS moment: util=4.599
+[WARNING] [steel_beam] Section '3633' FAILS deflection: δ=231.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3634' FAILS moment: util=6.387
+[WARNING] [steel_beam] Section '3634' FAILS shear: util=1.089
+[WARNING] [steel_beam] Section '3634' FAILS deflection: δ=375.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3635' FAILS moment: util=9.321
+[WARNING] [steel_beam] Section '3635' FAILS shear: util=1.468
+[WARNING] [steel_beam] Section '3635' FAILS deflection: δ=658.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3636' FAILS moment: util=124.576
+[WARNING] [steel_beam] Section '3636' FAILS shear: util=5.810
+[WARNING] [steel_beam] Section '3636' FAILS deflection: δ=28052.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3637' FAILS moment: util=113.727
+[WARNING] [steel_beam] Section '3637' FAILS shear: util=5.165
+[WARNING] [steel_beam] Section '3637' FAILS deflection: δ=25605.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3638' FAILS moment: util=105.180
+[WARNING] [steel_beam] Section '3638' FAILS shear: util=4.649
+[WARNING] [steel_beam] Section '3638' FAILS deflection: δ=23678.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3639' FAILS moment: util=90.390
+[WARNING] [steel_beam] Section '3639' FAILS shear: util=3.720
+[WARNING] [steel_beam] Section '3639' FAILS deflection: δ=20342.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3640' FAILS moment: util=79.096
+[WARNING] [steel_beam] Section '3640' FAILS shear: util=2.954
+[WARNING] [steel_beam] Section '3640' FAILS deflection: δ=17794.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3641' FAILS moment: util=76.726
+[WARNING] [steel_beam] Section '3641' FAILS shear: util=4.649
+[WARNING] [steel_beam] Section '3641' FAILS deflection: δ=13817.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3642' FAILS moment: util=69.269
+[WARNING] [steel_beam] Section '3642' FAILS shear: util=4.133
+[WARNING] [steel_beam] Section '3642' FAILS deflection: δ=12472.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3643' FAILS moment: util=63.648
+[WARNING] [steel_beam] Section '3643' FAILS shear: util=3.721
+[WARNING] [steel_beam] Section '3643' FAILS deflection: δ=11458.09mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3644' FAILS moment: util=54.013
+[WARNING] [steel_beam] Section '3644' FAILS shear: util=2.978
+[WARNING] [steel_beam] Section '3644' FAILS deflection: δ=9719.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3645' FAILS moment: util=46.092
+[WARNING] [steel_beam] Section '3645' FAILS shear: util=2.364
+[WARNING] [steel_beam] Section '3645' FAILS deflection: δ=8290.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3646' FAILS moment: util=40.206
+[WARNING] [steel_beam] Section '3646' FAILS shear: util=1.863
+[WARNING] [steel_beam] Section '3646' FAILS deflection: δ=7227.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3647' FAILS moment: util=51.504
+[WARNING] [steel_beam] Section '3647' FAILS shear: util=3.876
+[WARNING] [steel_beam] Section '3647' FAILS deflection: δ=7726.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3648' FAILS moment: util=46.609
+[WARNING] [steel_beam] Section '3648' FAILS shear: util=3.446
+[WARNING] [steel_beam] Section '3648' FAILS deflection: δ=6990.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3649' FAILS moment: util=42.798
+[WARNING] [steel_beam] Section '3649' FAILS shear: util=3.102
+[WARNING] [steel_beam] Section '3649' FAILS deflection: δ=6417.78mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3650' FAILS moment: util=35.781
+[WARNING] [steel_beam] Section '3650' FAILS shear: util=2.483
+[WARNING] [steel_beam] Section '3650' FAILS deflection: δ=5362.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3651' FAILS moment: util=30.157
+[WARNING] [steel_beam] Section '3651' FAILS shear: util=1.972
+[WARNING] [steel_beam] Section '3651' FAILS deflection: δ=4517.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3652' FAILS moment: util=25.812
+[WARNING] [steel_beam] Section '3652' FAILS shear: util=1.554
+[WARNING] [steel_beam] Section '3652' FAILS deflection: δ=3863.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3653' FAILS moment: util=37.292
+[WARNING] [steel_beam] Section '3653' FAILS shear: util=3.323
+[WARNING] [steel_beam] Section '3653' FAILS deflection: δ=4793.69mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3654' FAILS moment: util=33.619
+[WARNING] [steel_beam] Section '3654' FAILS shear: util=2.955
+[WARNING] [steel_beam] Section '3654' FAILS deflection: δ=4320.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3655' FAILS moment: util=30.727
+[WARNING] [steel_beam] Section '3655' FAILS shear: util=2.660
+[WARNING] [steel_beam] Section '3655' FAILS deflection: δ=3947.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3656' FAILS moment: util=25.455
+[WARNING] [steel_beam] Section '3656' FAILS shear: util=2.129
+[WARNING] [steel_beam] Section '3656' FAILS deflection: δ=3268.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3657' FAILS moment: util=21.263
+[WARNING] [steel_beam] Section '3657' FAILS shear: util=1.691
+[WARNING] [steel_beam] Section '3657' FAILS deflection: δ=2728.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3658' FAILS moment: util=17.930
+[WARNING] [steel_beam] Section '3658' FAILS shear: util=1.333
+[WARNING] [steel_beam] Section '3658' FAILS deflection: δ=2298.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3659' FAILS moment: util=15.628
+[WARNING] [steel_beam] Section '3659' FAILS shear: util=1.067
+[WARNING] [steel_beam] Section '3659' FAILS deflection: δ=2001.34mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3660' FAILS moment: util=28.079
+[WARNING] [steel_beam] Section '3660' FAILS shear: util=2.909
+[WARNING] [steel_beam] Section '3660' FAILS deflection: δ=3157.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3661' FAILS moment: util=25.279
+[WARNING] [steel_beam] Section '3661' FAILS shear: util=2.586
+[WARNING] [steel_beam] Section '3661' FAILS deflection: δ=2841.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3662' FAILS moment: util=23.055
+[WARNING] [steel_beam] Section '3662' FAILS shear: util=2.328
+[WARNING] [steel_beam] Section '3662' FAILS deflection: δ=2590.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3663' FAILS moment: util=19.086
+[WARNING] [steel_beam] Section '3663' FAILS shear: util=1.864
+[WARNING] [steel_beam] Section '3663' FAILS deflection: δ=2143.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3664' FAILS moment: util=15.797
+[WARNING] [steel_beam] Section '3664' FAILS shear: util=1.481
+[WARNING] [steel_beam] Section '3664' FAILS deflection: δ=1772.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3665' FAILS moment: util=13.210
+[WARNING] [steel_beam] Section '3665' FAILS shear: util=1.167
+[WARNING] [steel_beam] Section '3665' FAILS deflection: δ=1480.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3666' FAILS moment: util=11.355
+[WARNING] [steel_beam] Section '3666' FAILS deflection: δ=1271.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3667' FAILS moment: util=19.746
+[WARNING] [steel_beam] Section '3667' FAILS shear: util=2.300
+[WARNING] [steel_beam] Section '3667' FAILS deflection: δ=1972.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3668' FAILS moment: util=17.986
+[WARNING] [steel_beam] Section '3668' FAILS shear: util=2.071
+[WARNING] [steel_beam] Section '3668' FAILS deflection: δ=1795.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3669' FAILS moment: util=14.808
+[WARNING] [steel_beam] Section '3669' FAILS shear: util=1.658
+[WARNING] [steel_beam] Section '3669' FAILS deflection: δ=1477.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3670' FAILS moment: util=12.219
+[WARNING] [steel_beam] Section '3670' FAILS shear: util=1.317
+[WARNING] [steel_beam] Section '3670' FAILS deflection: δ=1217.68mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3671' FAILS moment: util=10.137
+[WARNING] [steel_beam] Section '3671' FAILS shear: util=1.039
+[WARNING] [steel_beam] Section '3671' FAILS deflection: δ=1008.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3672' FAILS moment: util=8.628
+[WARNING] [steel_beam] Section '3672' FAILS deflection: δ=857.58mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3673' FAILS moment: util=15.843
+[WARNING] [steel_beam] Section '3673' FAILS shear: util=2.071
+[WARNING] [steel_beam] Section '3673' FAILS deflection: δ=1423.58mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3674' FAILS moment: util=14.421
+[WARNING] [steel_beam] Section '3674' FAILS shear: util=1.864
+[WARNING] [steel_beam] Section '3674' FAILS deflection: δ=1295.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3675' FAILS moment: util=11.826
+[WARNING] [steel_beam] Section '3675' FAILS shear: util=1.493
+[WARNING] [steel_beam] Section '3675' FAILS deflection: δ=1061.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3676' FAILS moment: util=9.718
+[WARNING] [steel_beam] Section '3676' FAILS shear: util=1.186
+[WARNING] [steel_beam] Section '3676' FAILS deflection: δ=871.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3677' FAILS moment: util=8.018
+[WARNING] [steel_beam] Section '3677' FAILS deflection: δ=717.59mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3678' FAILS moment: util=6.798
+[WARNING] [steel_beam] Section '3678' FAILS deflection: δ=607.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3679' FAILS moment: util=9.852
+[WARNING] [steel_beam] Section '3679' FAILS shear: util=1.555
+[WARNING] [steel_beam] Section '3679' FAILS deflection: δ=736.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3680' FAILS moment: util=8.054
+[WARNING] [steel_beam] Section '3680' FAILS shear: util=1.245
+[WARNING] [steel_beam] Section '3680' FAILS deflection: δ=601.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3681' FAILS moment: util=6.560
+[WARNING] [steel_beam] Section '3681' FAILS deflection: δ=489.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3682' FAILS moment: util=5.402
+[WARNING] [steel_beam] Section '3682' FAILS deflection: δ=402.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3683' FAILS moment: util=4.516
+[WARNING] [steel_beam] Section '3683' FAILS deflection: δ=335.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3684' FAILS moment: util=3.827
+[WARNING] [steel_beam] Section '3684' FAILS deflection: δ=283.68mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3685' FAILS moment: util=5.829
+[WARNING] [steel_beam] Section '3685' FAILS shear: util=1.069
+[WARNING] [steel_beam] Section '3685' FAILS deflection: δ=372.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3686' FAILS moment: util=4.748
+[WARNING] [steel_beam] Section '3686' FAILS deflection: δ=303.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3687' FAILS moment: util=3.872
+[WARNING] [steel_beam] Section '3687' FAILS deflection: δ=246.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3688' FAILS moment: util=3.219
+[WARNING] [steel_beam] Section '3688' FAILS deflection: δ=204.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3689' FAILS moment: util=2.711
+[WARNING] [steel_beam] Section '3689' FAILS deflection: δ=171.79mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3690' FAILS moment: util=2.471
+[WARNING] [steel_beam] Section '3690' FAILS deflection: δ=156.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3691' FAILS moment: util=2.278
+[WARNING] [steel_beam] Section '3691' FAILS deflection: δ=143.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3692' FAILS moment: util=6.190
+[WARNING] [steel_beam] Section '3692' FAILS shear: util=1.245
+[WARNING] [steel_beam] Section '3692' FAILS deflection: δ=369.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3693' FAILS moment: util=5.047
+[WARNING] [steel_beam] Section '3693' FAILS deflection: δ=301.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3694' FAILS moment: util=4.108
+[WARNING] [steel_beam] Section '3694' FAILS deflection: δ=244.68mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3695' FAILS moment: util=3.336
+[WARNING] [steel_beam] Section '3695' FAILS deflection: δ=198.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3696' FAILS moment: util=2.772
+[WARNING] [steel_beam] Section '3696' FAILS deflection: δ=164.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3697' FAILS moment: util=2.325
+[WARNING] [steel_beam] Section '3697' FAILS deflection: δ=137.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3698' FAILS moment: util=2.114
+[WARNING] [steel_beam] Section '3698' FAILS deflection: δ=124.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3699' FAILS moment: util=1.943
+[WARNING] [steel_beam] Section '3699' FAILS deflection: δ=114.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3700' FAILS moment: util=4.425
+[WARNING] [steel_beam] Section '3700' FAILS deflection: δ=247.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3701' FAILS moment: util=3.588
+[WARNING] [steel_beam] Section '3701' FAILS deflection: δ=200.19mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3702' FAILS moment: util=2.909
+[WARNING] [steel_beam] Section '3702' FAILS deflection: δ=161.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3703' FAILS moment: util=2.412
+[WARNING] [steel_beam] Section '3703' FAILS deflection: δ=133.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3704' FAILS moment: util=2.016
+[WARNING] [steel_beam] Section '3704' FAILS deflection: δ=111.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3705' FAILS moment: util=1.830
+[WARNING] [steel_beam] Section '3705' FAILS deflection: δ=101.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3706' FAILS moment: util=1.680
+[WARNING] [steel_beam] Section '3706' FAILS deflection: δ=92.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3707' FAILS moment: util=2.812
+[WARNING] [steel_beam] Section '3707' FAILS deflection: δ=139.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3708' FAILS moment: util=2.271
+[WARNING] [steel_beam] Section '3708' FAILS deflection: δ=112.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3709' FAILS moment: util=1.875
+[WARNING] [steel_beam] Section '3709' FAILS deflection: δ=92.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3710' FAILS moment: util=1.562
+[WARNING] [steel_beam] Section '3710' FAILS deflection: δ=76.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3711' FAILS moment: util=1.414
+[WARNING] [steel_beam] Section '3711' FAILS deflection: δ=69.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3712' FAILS moment: util=1.292
+[WARNING] [steel_beam] Section '3712' FAILS deflection: δ=63.04mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3713' FAILS moment: util=2.789
+[WARNING] [steel_beam] Section '3713' FAILS deflection: δ=124.50mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3714' FAILS moment: util=2.261
+[WARNING] [steel_beam] Section '3714' FAILS deflection: δ=100.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3715' FAILS moment: util=1.821
+[WARNING] [steel_beam] Section '3715' FAILS deflection: δ=80.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3716' FAILS moment: util=1.501
+[WARNING] [steel_beam] Section '3716' FAILS deflection: δ=66.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3717' FAILS moment: util=1.245
+[WARNING] [steel_beam] Section '3717' FAILS deflection: δ=54.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3718' FAILS moment: util=1.124
+[WARNING] [steel_beam] Section '3718' FAILS deflection: δ=49.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3719' FAILS moment: util=1.026
+[WARNING] [steel_beam] Section '3719' FAILS deflection: δ=44.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3720' FAILS deflection: δ=41.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3721' FAILS moment: util=1.495
+[WARNING] [steel_beam] Section '3721' FAILS deflection: δ=60.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3722' FAILS moment: util=1.228
+[WARNING] [steel_beam] Section '3722' FAILS deflection: δ=49.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3723' FAILS moment: util=1.017
+[WARNING] [steel_beam] Section '3723' FAILS deflection: δ=40.60mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3724' FAILS deflection: δ=36.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3725' FAILS deflection: δ=33.06mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3726' FAILS deflection: δ=30.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3727' FAILS moment: util=1.771
+[WARNING] [steel_beam] Section '3727' FAILS deflection: δ=63.06mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3728' FAILS moment: util=1.428
+[WARNING] [steel_beam] Section '3728' FAILS deflection: δ=50.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3729' FAILS moment: util=1.149
+[WARNING] [steel_beam] Section '3729' FAILS deflection: δ=40.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3730' FAILS deflection: δ=33.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3731' FAILS deflection: δ=27.10mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3732' FAILS deflection: δ=24.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3733' FAILS deflection: δ=22.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3735' FAILS deflection: δ=29.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3736' FAILS deflection: δ=23.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3737' FAILS deflection: δ=21.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3740' FAILS deflection: δ=29.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3741' FAILS deflection: δ=23.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3759' FAILS moment: util=107.909
+[WARNING] [steel_beam] Section '3759' FAILS shear: util=4.648
+[WARNING] [steel_beam] Section '3759' FAILS deflection: δ=19439.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3760' FAILS moment: util=98.544
+[WARNING] [steel_beam] Section '3760' FAILS shear: util=4.132
+[WARNING] [steel_beam] Section '3760' FAILS deflection: δ=17749.93mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3761' FAILS moment: util=91.099
+[WARNING] [steel_beam] Section '3761' FAILS shear: util=3.719
+[WARNING] [steel_beam] Section '3761' FAILS deflection: δ=16406.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3762' FAILS moment: util=78.278
+[WARNING] [steel_beam] Section '3762' FAILS shear: util=2.976
+[WARNING] [steel_beam] Section '3762' FAILS deflection: δ=14093.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3763' FAILS moment: util=68.091
+[WARNING] [steel_beam] Section '3763' FAILS shear: util=2.363
+[WARNING] [steel_beam] Section '3763' FAILS deflection: δ=12255.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3764' FAILS moment: util=68.052
+[WARNING] [steel_beam] Section '3764' FAILS shear: util=3.874
+[WARNING] [steel_beam] Section '3764' FAILS deflection: δ=10212.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3765' FAILS moment: util=61.633
+[WARNING] [steel_beam] Section '3765' FAILS shear: util=3.445
+[WARNING] [steel_beam] Section '3765' FAILS deflection: δ=9247.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3766' FAILS moment: util=56.730
+[WARNING] [steel_beam] Section '3766' FAILS shear: util=3.101
+[WARNING] [steel_beam] Section '3766' FAILS deflection: δ=8510.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3767' FAILS moment: util=47.755
+[WARNING] [steel_beam] Section '3767' FAILS shear: util=2.481
+[WARNING] [steel_beam] Section '3767' FAILS deflection: δ=7161.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3768' FAILS moment: util=40.811
+[WARNING] [steel_beam] Section '3768' FAILS shear: util=1.970
+[WARNING] [steel_beam] Section '3768' FAILS deflection: δ=6116.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3769' FAILS moment: util=35.476
+[WARNING] [steel_beam] Section '3769' FAILS shear: util=1.553
+[WARNING] [steel_beam] Section '3769' FAILS deflection: δ=5314.27mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3770' FAILS moment: util=43.492
+[WARNING] [steel_beam] Section '3770' FAILS shear: util=2.907
+[WARNING] [steel_beam] Section '3770' FAILS deflection: δ=4893.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3771' FAILS moment: util=39.152
+[WARNING] [steel_beam] Section '3771' FAILS shear: util=2.584
+[WARNING] [steel_beam] Section '3771' FAILS deflection: δ=4404.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3772' FAILS moment: util=35.927
+[WARNING] [steel_beam] Section '3772' FAILS shear: util=2.326
+[WARNING] [steel_beam] Section '3772' FAILS deflection: δ=4040.55mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3773' FAILS moment: util=30.023
+[WARNING] [steel_beam] Section '3773' FAILS shear: util=1.862
+[WARNING] [steel_beam] Section '3773' FAILS deflection: δ=3374.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3774' FAILS moment: util=25.212
+[WARNING] [steel_beam] Section '3774' FAILS shear: util=1.479
+[WARNING] [steel_beam] Section '3774' FAILS deflection: δ=2832.28mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3775' FAILS moment: util=21.498
+[WARNING] [steel_beam] Section '3775' FAILS shear: util=1.165
+[WARNING] [steel_beam] Section '3775' FAILS deflection: δ=2413.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3776' FAILS moment: util=31.834
+[WARNING] [steel_beam] Section '3776' FAILS shear: util=2.585
+[WARNING] [steel_beam] Section '3776' FAILS deflection: δ=3182.80mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3777' FAILS moment: util=28.799
+[WARNING] [steel_beam] Section '3777' FAILS shear: util=2.298
+[WARNING] [steel_beam] Section '3777' FAILS deflection: δ=2878.56mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3778' FAILS moment: util=26.293
+[WARNING] [steel_beam] Section '3778' FAILS shear: util=2.069
+[WARNING] [steel_beam] Section '3778' FAILS deflection: δ=2627.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3779' FAILS moment: util=21.778
+[WARNING] [steel_beam] Section '3779' FAILS shear: util=1.656
+[WARNING] [steel_beam] Section '3779' FAILS deflection: δ=2174.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3780' FAILS moment: util=18.162
+[WARNING] [steel_beam] Section '3780' FAILS shear: util=1.315
+[WARNING] [steel_beam] Section '3780' FAILS deflection: δ=1812.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3781' FAILS moment: util=15.279
+[WARNING] [steel_beam] Section '3781' FAILS shear: util=1.037
+[WARNING] [steel_beam] Section '3781' FAILS deflection: δ=1523.29mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3782' FAILS moment: util=13.256
+[WARNING] [steel_beam] Section '3782' FAILS deflection: δ=1320.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3783' FAILS moment: util=27.102
+[WARNING] [steel_beam] Section '3783' FAILS shear: util=2.327
+[WARNING] [steel_beam] Section '3783' FAILS deflection: δ=2438.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3784' FAILS moment: util=24.407
+[WARNING] [steel_beam] Section '3784' FAILS shear: util=2.069
+[WARNING] [steel_beam] Section '3784' FAILS deflection: δ=2195.24mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3785' FAILS moment: util=22.264
+[WARNING] [steel_beam] Section '3785' FAILS shear: util=1.862
+[WARNING] [steel_beam] Section '3785' FAILS deflection: δ=2001.91mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3786' FAILS moment: util=18.409
+[WARNING] [steel_beam] Section '3786' FAILS shear: util=1.491
+[WARNING] [steel_beam] Section '3786' FAILS deflection: δ=1654.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3787' FAILS moment: util=15.300
+[WARNING] [steel_beam] Section '3787' FAILS shear: util=1.184
+[WARNING] [steel_beam] Section '3787' FAILS deflection: δ=1373.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3788' FAILS moment: util=12.796
+[WARNING] [steel_beam] Section '3788' FAILS deflection: δ=1147.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3789' FAILS moment: util=11.047
+[WARNING] [steel_beam] Section '3789' FAILS deflection: δ=989.71mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3790' FAILS moment: util=24.481
+[WARNING] [steel_beam] Section '3790' FAILS shear: util=2.327
+[WARNING] [steel_beam] Section '3790' FAILS deflection: δ=2202.10mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3791' FAILS moment: util=22.012
+[WARNING] [steel_beam] Section '3791' FAILS shear: util=2.069
+[WARNING] [steel_beam] Section '3791' FAILS deflection: δ=1979.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3792' FAILS moment: util=20.048
+[WARNING] [steel_beam] Section '3792' FAILS shear: util=1.863
+[WARNING] [steel_beam] Section '3792' FAILS deflection: δ=1802.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3793' FAILS moment: util=16.549
+[WARNING] [steel_beam] Section '3793' FAILS shear: util=1.491
+[WARNING] [steel_beam] Section '3793' FAILS deflection: δ=1486.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3794' FAILS moment: util=13.702
+[WARNING] [steel_beam] Section '3794' FAILS shear: util=1.185
+[WARNING] [steel_beam] Section '3794' FAILS deflection: δ=1229.79mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3795' FAILS moment: util=11.441
+[WARNING] [steel_beam] Section '3795' FAILS deflection: δ=1025.72mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3796' FAILS moment: util=9.812
+[WARNING] [steel_beam] Section '3796' FAILS deflection: δ=878.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3797' FAILS moment: util=16.609
+[WARNING] [steel_beam] Section '3797' FAILS shear: util=1.725
+[WARNING] [steel_beam] Section '3797' FAILS deflection: δ=1244.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3798' FAILS moment: util=15.110
+[WARNING] [steel_beam] Section '3798' FAILS shear: util=1.553
+[WARNING] [steel_beam] Section '3798' FAILS deflection: δ=1131.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3799' FAILS moment: util=12.438
+[WARNING] [steel_beam] Section '3799' FAILS shear: util=1.243
+[WARNING] [steel_beam] Section '3799' FAILS deflection: δ=930.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3800' FAILS moment: util=10.243
+[WARNING] [steel_beam] Section '3800' FAILS deflection: δ=765.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3801' FAILS moment: util=8.486
+[WARNING] [steel_beam] Section '3801' FAILS deflection: δ=633.47mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3802' FAILS moment: util=7.227
+[WARNING] [steel_beam] Section '3802' FAILS deflection: δ=538.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3803' FAILS moment: util=14.105
+[WARNING] [steel_beam] Section '3803' FAILS shear: util=1.726
+[WARNING] [steel_beam] Section '3803' FAILS deflection: δ=1056.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3804' FAILS moment: util=12.819
+[WARNING] [steel_beam] Section '3804' FAILS shear: util=1.554
+[WARNING] [steel_beam] Section '3804' FAILS deflection: δ=959.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3805' FAILS moment: util=10.526
+[WARNING] [steel_beam] Section '3805' FAILS shear: util=1.244
+[WARNING] [steel_beam] Section '3805' FAILS deflection: δ=787.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3806' FAILS moment: util=8.639
+[WARNING] [steel_beam] Section '3806' FAILS deflection: δ=645.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3807' FAILS moment: util=7.093
+[WARNING] [steel_beam] Section '3807' FAILS deflection: δ=529.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3808' FAILS moment: util=6.020
+[WARNING] [steel_beam] Section '3808' FAILS deflection: δ=448.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3809' FAILS moment: util=8.063
+[WARNING] [steel_beam] Section '3809' FAILS shear: util=1.244
+[WARNING] [steel_beam] Section '3809' FAILS deflection: δ=482.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3810' FAILS moment: util=6.607
+[WARNING] [steel_beam] Section '3810' FAILS deflection: δ=394.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3811' FAILS moment: util=5.357
+[WARNING] [steel_beam] Section '3811' FAILS deflection: δ=319.58mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3812' FAILS moment: util=4.383
+[WARNING] [steel_beam] Section '3812' FAILS deflection: δ=260.99mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3813' FAILS moment: util=3.660
+[WARNING] [steel_beam] Section '3813' FAILS deflection: δ=217.49mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3814' FAILS moment: util=3.096
+[WARNING] [steel_beam] Section '3814' FAILS deflection: δ=183.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3815' FAILS moment: util=8.291
+[WARNING] [steel_beam] Section '3815' FAILS shear: util=1.166
+[WARNING] [steel_beam] Section '3815' FAILS deflection: δ=465.07mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3816' FAILS moment: util=6.776
+[WARNING] [steel_beam] Section '3816' FAILS deflection: δ=379.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3817' FAILS moment: util=5.544
+[WARNING] [steel_beam] Section '3817' FAILS deflection: δ=310.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3818' FAILS moment: util=4.507
+[WARNING] [steel_beam] Section '3818' FAILS deflection: δ=251.67mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3819' FAILS moment: util=3.781
+[WARNING] [steel_beam] Section '3819' FAILS deflection: δ=210.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3820' FAILS moment: util=3.207
+[WARNING] [steel_beam] Section '3820' FAILS deflection: δ=178.31mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3821' FAILS moment: util=5.241
+[WARNING] [steel_beam] Section '3821' FAILS deflection: δ=234.89mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3822' FAILS moment: util=4.256
+[WARNING] [steel_beam] Section '3822' FAILS deflection: δ=190.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3823' FAILS moment: util=3.459
+[WARNING] [steel_beam] Section '3823' FAILS deflection: δ=154.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3824' FAILS moment: util=2.804
+[WARNING] [steel_beam] Section '3824' FAILS deflection: δ=124.94mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3825' FAILS moment: util=2.325
+[WARNING] [steel_beam] Section '3825' FAILS deflection: δ=103.32mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3826' FAILS moment: util=1.949
+[WARNING] [steel_beam] Section '3826' FAILS deflection: δ=86.36mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3827' FAILS moment: util=1.771
+[WARNING] [steel_beam] Section '3827' FAILS deflection: δ=78.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3828' FAILS moment: util=1.626
+[WARNING] [steel_beam] Section '3828' FAILS deflection: δ=71.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3829' FAILS moment: util=3.842
+[WARNING] [steel_beam] Section '3829' FAILS deflection: δ=171.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3830' FAILS moment: util=3.120
+[WARNING] [steel_beam] Section '3830' FAILS deflection: δ=139.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3831' FAILS moment: util=2.528
+[WARNING] [steel_beam] Section '3831' FAILS deflection: δ=112.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3832' FAILS moment: util=2.094
+[WARNING] [steel_beam] Section '3832' FAILS deflection: δ=92.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3833' FAILS moment: util=1.750
+[WARNING] [steel_beam] Section '3833' FAILS deflection: δ=77.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3834' FAILS moment: util=1.586
+[WARNING] [steel_beam] Section '3834' FAILS deflection: δ=70.05mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3835' FAILS moment: util=1.454
+[WARNING] [steel_beam] Section '3835' FAILS deflection: δ=64.06mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3836' FAILS moment: util=3.369
+[WARNING] [steel_beam] Section '3836' FAILS deflection: δ=150.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3837' FAILS moment: util=2.734
+[WARNING] [steel_beam] Section '3837' FAILS deflection: δ=121.92mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3838' FAILS moment: util=2.207
+[WARNING] [steel_beam] Section '3838' FAILS deflection: δ=98.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3839' FAILS moment: util=1.823
+[WARNING] [steel_beam] Section '3839' FAILS deflection: δ=80.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3840' FAILS moment: util=1.520
+[WARNING] [steel_beam] Section '3840' FAILS deflection: δ=67.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3841' FAILS moment: util=1.374
+[WARNING] [steel_beam] Section '3841' FAILS deflection: δ=60.54mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3842' FAILS moment: util=1.257
+[WARNING] [steel_beam] Section '3842' FAILS deflection: δ=55.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3843' FAILS moment: util=2.997
+[WARNING] [steel_beam] Section '3843' FAILS deflection: δ=107.17mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3844' FAILS moment: util=2.423
+[WARNING] [steel_beam] Section '3844' FAILS deflection: δ=86.46mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3845' FAILS moment: util=1.961
+[WARNING] [steel_beam] Section '3845' FAILS deflection: δ=69.77mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3846' FAILS moment: util=1.619
+[WARNING] [steel_beam] Section '3846' FAILS deflection: δ=57.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3847' FAILS moment: util=1.348
+[WARNING] [steel_beam] Section '3847' FAILS deflection: δ=47.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3848' FAILS moment: util=1.221
+[WARNING] [steel_beam] Section '3848' FAILS deflection: δ=43.03mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3849' FAILS moment: util=1.115
+[WARNING] [steel_beam] Section '3849' FAILS deflection: δ=39.20mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3850' FAILS moment: util=2.436
+[WARNING] [steel_beam] Section '3850' FAILS deflection: δ=87.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3851' FAILS moment: util=1.969
+[WARNING] [steel_beam] Section '3851' FAILS deflection: δ=70.12mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3852' FAILS moment: util=1.585
+[WARNING] [steel_beam] Section '3852' FAILS deflection: δ=56.26mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3853' FAILS moment: util=1.304
+[WARNING] [steel_beam] Section '3853' FAILS deflection: δ=46.13mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3854' FAILS moment: util=1.082
+[WARNING] [steel_beam] Section '3854' FAILS deflection: δ=38.09mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3855' FAILS deflection: δ=34.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3856' FAILS deflection: δ=31.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3857' FAILS deflection: δ=29.00mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3858' FAILS moment: util=2.230
+[WARNING] [steel_beam] Section '3858' FAILS deflection: δ=66.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3859' FAILS moment: util=1.803
+[WARNING] [steel_beam] Section '3859' FAILS deflection: δ=53.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3860' FAILS moment: util=1.454
+[WARNING] [steel_beam] Section '3860' FAILS deflection: δ=43.02mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3861' FAILS moment: util=1.196
+[WARNING] [steel_beam] Section '3861' FAILS deflection: δ=35.27mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3862' FAILS deflection: δ=29.14mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3863' FAILS deflection: δ=26.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3864' FAILS deflection: δ=23.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3865' FAILS deflection: δ=22.16mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3866' FAILS moment: util=1.580
+[WARNING] [steel_beam] Section '3866' FAILS deflection: δ=46.88mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3867' FAILS moment: util=1.272
+[WARNING] [steel_beam] Section '3867' FAILS deflection: δ=37.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3868' FAILS moment: util=1.023
+[WARNING] [steel_beam] Section '3868' FAILS deflection: δ=30.15mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3869' FAILS deflection: δ=24.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3874' FAILS moment: util=1.457
+[WARNING] [steel_beam] Section '3874' FAILS deflection: δ=37.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3875' FAILS moment: util=1.174
+[WARNING] [steel_beam] Section '3875' FAILS deflection: δ=29.78mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3876' FAILS deflection: δ=23.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3882' FAILS deflection: δ=22.57mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3920' FAILS moment: util=158.661
+[WARNING] [steel_beam] Section '3920' FAILS shear: util=5.480
+[WARNING] [steel_beam] Section '3920' FAILS deflection: δ=33711.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3921' FAILS moment: util=143.804
+[WARNING] [steel_beam] Section '3921' FAILS shear: util=4.872
+[WARNING] [steel_beam] Section '3921' FAILS deflection: δ=30550.79mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3922' FAILS moment: util=132.160
+[WARNING] [steel_beam] Section '3922' FAILS shear: util=4.385
+[WARNING] [steel_beam] Section '3922' FAILS deflection: δ=28073.70mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3923' FAILS moment: util=111.165
+[WARNING] [steel_beam] Section '3923' FAILS shear: util=3.509
+[WARNING] [steel_beam] Section '3923' FAILS deflection: δ=23607.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3924' FAILS moment: util=119.988
+[WARNING] [steel_beam] Section '3924' FAILS shear: util=4.811
+[WARNING] [steel_beam] Section '3924' FAILS deflection: δ=22376.52mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3925' FAILS moment: util=108.520
+[WARNING] [steel_beam] Section '3925' FAILS shear: util=4.277
+[WARNING] [steel_beam] Section '3925' FAILS deflection: δ=20235.08mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3926' FAILS moment: util=99.433
+[WARNING] [steel_beam] Section '3926' FAILS shear: util=3.850
+[WARNING] [steel_beam] Section '3926' FAILS deflection: δ=18538.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3927' FAILS moment: util=83.099
+[WARNING] [steel_beam] Section '3927' FAILS shear: util=3.081
+[WARNING] [steel_beam] Section '3927' FAILS deflection: δ=15487.78mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3928' FAILS moment: util=69.920
+[WARNING] [steel_beam] Section '3928' FAILS shear: util=2.446
+[WARNING] [steel_beam] Section '3928' FAILS deflection: δ=13026.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3929' FAILS moment: util=75.247
+[WARNING] [steel_beam] Section '3929' FAILS shear: util=3.855
+[WARNING] [steel_beam] Section '3929' FAILS deflection: δ=11236.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3930' FAILS moment: util=67.475
+[WARNING] [steel_beam] Section '3930' FAILS shear: util=3.427
+[WARNING] [steel_beam] Section '3930' FAILS deflection: δ=10074.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3931' FAILS moment: util=61.641
+[WARNING] [steel_beam] Section '3931' FAILS shear: util=3.085
+[WARNING] [steel_beam] Section '3931' FAILS deflection: δ=9201.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3932' FAILS moment: util=51.188
+[WARNING] [steel_beam] Section '3932' FAILS shear: util=2.469
+[WARNING] [steel_beam] Section '3932' FAILS deflection: δ=7637.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3933' FAILS moment: util=42.356
+[WARNING] [steel_beam] Section '3933' FAILS shear: util=1.961
+[WARNING] [steel_beam] Section '3933' FAILS deflection: δ=6316.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3934' FAILS moment: util=35.479
+[WARNING] [steel_beam] Section '3934' FAILS shear: util=1.545
+[WARNING] [steel_beam] Section '3934' FAILS deflection: δ=5287.83mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3935' FAILS moment: util=46.053
+[WARNING] [steel_beam] Section '3935' FAILS shear: util=3.056
+[WARNING] [steel_beam] Section '3935' FAILS deflection: δ=5446.95mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3936' FAILS moment: util=41.433
+[WARNING] [steel_beam] Section '3936' FAILS shear: util=2.717
+[WARNING] [steel_beam] Section '3936' FAILS deflection: δ=4899.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3937' FAILS moment: util=37.657
+[WARNING] [steel_beam] Section '3937' FAILS shear: util=2.446
+[WARNING] [steel_beam] Section '3937' FAILS deflection: δ=4451.84mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3938' FAILS moment: util=30.976
+[WARNING] [steel_beam] Section '3938' FAILS shear: util=1.958
+[WARNING] [steel_beam] Section '3938' FAILS deflection: δ=3660.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3939' FAILS moment: util=25.462
+[WARNING] [steel_beam] Section '3939' FAILS shear: util=1.555
+[WARNING] [steel_beam] Section '3939' FAILS deflection: δ=3006.44mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3940' FAILS moment: util=21.043
+[WARNING] [steel_beam] Section '3940' FAILS shear: util=1.226
+[WARNING] [steel_beam] Section '3940' FAILS deflection: δ=2482.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3941' FAILS moment: util=33.326
+[WARNING] [steel_beam] Section '3941' FAILS shear: util=2.617
+[WARNING] [steel_beam] Section '3941' FAILS deflection: δ=3373.01mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3942' FAILS moment: util=29.900
+[WARNING] [steel_beam] Section '3942' FAILS shear: util=2.327
+[WARNING] [steel_beam] Section '3942' FAILS deflection: δ=3025.41mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3943' FAILS moment: util=27.114
+[WARNING] [steel_beam] Section '3943' FAILS shear: util=2.095
+[WARNING] [steel_beam] Section '3943' FAILS deflection: δ=2742.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3944' FAILS moment: util=22.276
+[WARNING] [steel_beam] Section '3944' FAILS shear: util=1.677
+[WARNING] [steel_beam] Section '3944' FAILS deflection: δ=2251.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3945' FAILS moment: util=18.208
+[WARNING] [steel_beam] Section '3945' FAILS shear: util=1.332
+[WARNING] [steel_beam] Section '3945' FAILS deflection: δ=1839.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3946' FAILS moment: util=14.963
+[WARNING] [steel_beam] Section '3946' FAILS shear: util=1.050
+[WARNING] [steel_beam] Section '3946' FAILS deflection: δ=1509.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3947' FAILS moment: util=12.564
+[WARNING] [steel_beam] Section '3947' FAILS deflection: δ=1266.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3948' FAILS moment: util=17.777
+[WARNING] [steel_beam] Section '3948' FAILS shear: util=1.811
+[WARNING] [steel_beam] Section '3948' FAILS deflection: δ=1397.98mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3949' FAILS moment: util=16.104
+[WARNING] [steel_beam] Section '3949' FAILS shear: util=1.630
+[WARNING] [steel_beam] Section '3949' FAILS deflection: δ=1265.94mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3950' FAILS moment: util=13.126
+[WARNING] [steel_beam] Section '3950' FAILS shear: util=1.306
+[WARNING] [steel_beam] Section '3950' FAILS deflection: δ=1030.96mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3951' FAILS moment: util=10.677
+[WARNING] [steel_beam] Section '3951' FAILS shear: util=1.037
+[WARNING] [steel_beam] Section '3951' FAILS deflection: δ=837.65mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3952' FAILS moment: util=8.685
+[WARNING] [steel_beam] Section '3952' FAILS deflection: δ=680.48mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3953' FAILS moment: util=7.231
+[WARNING] [steel_beam] Section '3953' FAILS deflection: δ=565.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3954' FAILS moment: util=11.763
+[WARNING] [steel_beam] Section '3954' FAILS shear: util=1.483
+[WARNING] [steel_beam] Section '3954' FAILS deflection: δ=756.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3955' FAILS moment: util=10.650
+[WARNING] [steel_beam] Section '3955' FAILS shear: util=1.335
+[WARNING] [steel_beam] Section '3955' FAILS deflection: δ=684.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3956' FAILS moment: util=8.654
+[WARNING] [steel_beam] Section '3956' FAILS shear: util=1.069
+[WARNING] [steel_beam] Section '3956' FAILS deflection: δ=555.53mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3957' FAILS moment: util=7.025
+[WARNING] [steel_beam] Section '3957' FAILS deflection: δ=450.37mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3958' FAILS moment: util=5.671
+[WARNING] [steel_beam] Section '3958' FAILS deflection: δ=362.89mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3959' FAILS moment: util=5.915
+[WARNING] [steel_beam] Section '3959' FAILS deflection: δ=314.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3960' FAILS moment: util=4.776
+[WARNING] [steel_beam] Section '3960' FAILS deflection: δ=253.76mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3961' FAILS moment: util=3.833
+[WARNING] [steel_beam] Section '3961' FAILS deflection: δ=203.25mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3962' FAILS moment: util=3.154
+[WARNING] [steel_beam] Section '3962' FAILS deflection: δ=166.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3963' FAILS moment: util=2.612
+[WARNING] [steel_beam] Section '3963' FAILS deflection: δ=137.73mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3964' FAILS moment: util=4.424
+[WARNING] [steel_beam] Section '3964' FAILS deflection: δ=204.38mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3965' FAILS moment: util=3.570
+[WARNING] [steel_beam] Section '3965' FAILS deflection: δ=164.61mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3966' FAILS moment: util=2.866
+[WARNING] [steel_beam] Section '3966' FAILS deflection: δ=131.81mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3967' FAILS moment: util=2.347
+[WARNING] [steel_beam] Section '3967' FAILS deflection: δ=107.63mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3968' FAILS moment: util=1.937
+[WARNING] [steel_beam] Section '3968' FAILS deflection: δ=88.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3969' FAILS moment: util=1.742
+[WARNING] [steel_beam] Section '3969' FAILS deflection: δ=79.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3970' FAILS moment: util=1.577
+[WARNING] [steel_beam] Section '3970' FAILS deflection: δ=71.75mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3971' FAILS moment: util=3.442
+[WARNING] [steel_beam] Section '3971' FAILS deflection: δ=140.45mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3972' FAILS moment: util=2.772
+[WARNING] [steel_beam] Section '3972' FAILS deflection: δ=112.85mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3973' FAILS moment: util=2.219
+[WARNING] [steel_beam] Section '3973' FAILS deflection: δ=90.09mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3974' FAILS moment: util=1.815
+[WARNING] [steel_beam] Section '3974' FAILS deflection: δ=73.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3975' FAILS moment: util=1.495
+[WARNING] [steel_beam] Section '3975' FAILS deflection: δ=60.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3976' FAILS moment: util=1.340
+[WARNING] [steel_beam] Section '3976' FAILS deflection: δ=53.87mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3977' FAILS moment: util=1.214
+[WARNING] [steel_beam] Section '3977' FAILS deflection: δ=48.66mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3978' FAILS moment: util=2.750
+[WARNING] [steel_beam] Section '3978' FAILS deflection: δ=100.42mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3979' FAILS moment: util=2.210
+[WARNING] [steel_beam] Section '3979' FAILS deflection: δ=80.51mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3980' FAILS moment: util=1.771
+[WARNING] [steel_beam] Section '3980' FAILS deflection: δ=64.33mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3981' FAILS moment: util=1.448
+[WARNING] [steel_beam] Section '3981' FAILS deflection: δ=52.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3982' FAILS moment: util=1.189
+[WARNING] [steel_beam] Section '3982' FAILS deflection: δ=42.82mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3983' FAILS moment: util=1.064
+[WARNING] [steel_beam] Section '3983' FAILS deflection: δ=38.22mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3984' FAILS deflection: δ=34.43mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3985' FAILS moment: util=2.201
+[WARNING] [steel_beam] Section '3985' FAILS deflection: δ=71.90mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3986' FAILS moment: util=1.768
+[WARNING] [steel_beam] Section '3986' FAILS deflection: δ=57.62mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3987' FAILS moment: util=1.415
+[WARNING] [steel_beam] Section '3987' FAILS deflection: δ=45.93mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3988' FAILS moment: util=1.154
+[WARNING] [steel_beam] Section '3988' FAILS deflection: δ=37.30mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3989' FAILS deflection: δ=30.40mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3990' FAILS deflection: δ=27.11mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3991' FAILS deflection: δ=24.35mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3992' FAILS deflection: δ=22.64mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3993' FAILS moment: util=1.555
+[WARNING] [steel_beam] Section '3993' FAILS deflection: δ=42.74mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3994' FAILS moment: util=1.249
+[WARNING] [steel_beam] Section '3994' FAILS deflection: δ=34.21mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3995' FAILS deflection: δ=27.23mm > lim=20.83mm
+[WARNING] [steel_beam] Section '3996' FAILS deflection: δ=22.06mm > lim=20.83mm
+[WARNING] [steel_beam] Section '4001' FAILS moment: util=1.035
+[WARNING] [steel_beam] Section '4001' FAILS deflection: δ=25.77mm > lim=20.83mm
+[INFO] [rank] wrote ranked_all (5365 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/beam/summary_ranked_all.csv
+[INFO] [components] beam: evaluated 5365 variants -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/beam/candidates_beam.csv
+[INFO] [catalog] Loaded column rows: 3634
+[INFO] [catalog] Remaining column rows: 3634 (loaded 3634)
+[INFO] [rank] wrote ranked_all (3373 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/column/summary_ranked_all.csv
+[INFO] [components] column: evaluated 3373 variants -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/column/candidates_column.csv
+[INFO] [catalog] Loaded lateral rows: 1296
+[INFO] [catalog] Remaining lateral rows: 1296 (loaded 1296)
+[INFO] [rank] wrote ranked_all (648 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/lateral/summary_ranked_all.csv
+[INFO] [components] lateral: evaluated 648 variants -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/components/lateral/candidates_lateral.csv
+[INFO] [timing] code-check runtime: 11.37s
+[INFO] [progress] case.start control=setup/control_files/control_file_warneford_7.5.yaml occupancy=Assembly_EC spans=[7.5] catalog_rows=42344
+[INFO] [debug] Assembly_EC required_loads_case = {'max_sdl': 1.0, 'max_ll': 5.0, 'max_total': 6.0, 'max_factored_sdl': 1.35, 'max_factored_ll': 7.5, 'max_factored_total': 8.85}
+[INFO] [systems] Assembly_EC: catalog reduced to 16918 rows after load pre-filter
+[INFO] [progress] span_sweep.start case=Assembly_EC span_m=7.50 prefiltered_rows=16918
+[INFO] [progress] span_sweep.filter_complete case=Assembly_EC span_m=7.50 rows=13580 elapsed_s=0.04
+[INFO] [progress] span_sweep.candidates_complete case=Assembly_EC span_m=7.50 rows=13580 elapsed_s=24.00
+[INFO] [systems] Assembly_EC: wrote 13580 candidate rows -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/candidates_Assembly_EC_span_7.50m.csv
+[INFO] [progress] span_sweep.complete case=Assembly_EC span_m=7.50 elapsed_s=24.34
+[INFO] [debug] Assembly_EC: wrote span_sweep_audit.csv (3 rows)
+[INFO] [progress] case.span_sweep_complete occupancy=Assembly_EC candidates=13580 elapsed_s=24.43
+[INFO] [progress] case.component_ranking_start occupancy=Assembly_EC candidates=13580
+[INFO] [rank] wrote ranked_all (13580 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/systems_Assembly_EC/summary_ranked_all.csv
+[INFO] [rank] wrote lowest_overall (1 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/systems_Assembly_EC/summary_lowest_overall.csv
+[INFO] [rank] wrote lowest_per_brand (13580 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/systems_Assembly_EC/summary_lowest_per_brand.csv
+[INFO] [rank] wrote lowest_per_type (1602 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/systems_Assembly_EC/summary_lowest_per_type.csv
+[INFO] [rank] wrote lowest_per_material (2 rows) -> diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/systems_Assembly_EC/summary_lowest_per_material.csv
+[INFO] [progress] case.component_ranking_complete occupancy=Assembly_EC elapsed_s=0.83
+[INFO] [run] Case Assembly_EC: collapsed summary_ranked_all.csv 13580 -> 13580 rows
+[INFO] [progress] case.complete occupancy=Assembly_EC elapsed_s=25.86
+[INFO] [run] Case Assembly_EC: done (candidates=13580)
+[INFO] [takeoff] Wrote materials per-floor CSV: diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/materials_per_floor_expanded.csv (rows=40)
+[INFO] [reporting] Skipped (--no-plots/--summary-only).
+[INFO] [summary] Wrote diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/summary_ranked_all.csv (wide) and diagnostics/secondary_framing_closure_20260728/current_outputs/warneford_7.5/summary_ranked_all_long.csv (long).
+/Users/benjaminsalop/Desktop/Oxford/Research/edca/edca_code/scripts/run_edca.py:5208: DtypeWarning: Columns (0: material_timber_id, 1: material_timber_id_family, 2: vibration_limit) have mixed types. Specify dtype option on import or set low_memory=False.
+  df = pd.read_csv(p)
+/Users/benjaminsalop/Desktop/Oxford/Research/edca/edca_code/scripts/run_edca.py:5208: DtypeWarning: Columns (0: material_timber_id, 1: material_timber_id_family, 2: supports_floor_types, 3: supports_column_types) have mixed types. Specify dtype option on import or set low_memory=False.
+  df = pd.read_csv(p)
+[INFO] [progress] assembly.start floors=9256 beams=5076 columns=2370 laterals=648
+[INFO] [progress] assembly.complete candidates=70 elapsed_s=6.84
+[INFO] [assembly] candidate assemblies generated: 70
+[INFO] [assembly] eligible assemblies: 70
+[INFO] [assembly] Wrote summary_assemblies_ranked.csv (70 rows)
+[INFO] [assembly] Wrote summary_assemblies_ranked_mass.csv (70 rows)
+[INFO] [validation] Wrote validation_line_items.csv (724 rows)
+[INFO] [diagnostic] Wrote run_diagnostic.txt
+[INFO] [figures] Skipped all chart/figure generation (--no-plots/--summary-only).
+[INFO] [timing] --- run diagnostics summary ---
+  candidate assemblies generated: 70
+  eligible assemblies: 70
+  code-check runtime: 11.37s
+  total runtime: 48.99s
+[INFO] [run_edca] Done.

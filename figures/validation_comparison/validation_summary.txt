@@ -1,34 +1,36 @@
 EDCA validation comparison summary
 ==================================
-Total extracted rows: 210
-Component rows detected: 178
-Component rows used for material deviation charts after AO/AP + hidden-row filter: 111
-Option-total rows: 31
+Total extracted rows: 278
+Component rows detected: 247
+Component rows used for material deviation charts after AO/AP + hidden-row filter: 194
+Option-total rows: 27
 
 Detected sheets:
-  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x6.6 | ref weight col C, tool weight col T
-  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x7.5 | ref weight col C, tool weight col T
-  - Warneford_Comparison_Regenerated_rowmatched_formulae.xlsx::6.6x9.0 | ref weight col C, tool weight col T
-  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Zeitz_Parking_Comparison | ref weight col D, tool weight col U
-  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Hawkins_DLCA_Comparison | ref weight col D, tool weight col U
-  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::Kumar_BoM_Comparison | ref weight col D, tool weight col U
-  - Structural_BoM_Validation_Comparison_Format_Final.xlsx::MKA_CISC_Comparison | ref weight col D, tool weight col U
-  - UCSB_Comparison_populated.xlsx::Sheet1 | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::hawkins | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::kumar | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::mka | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::zeitz | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::SEAOC | ref weight col D, tool weight col U
+  - Structural_Literature_Comparison.xlsx::Hafez | ref weight col D, tool weight col U
+  - UCSB_Comparison.xlsx::Sheet1 | ref weight col D, tool weight col U
+  - Warneford_Comparison.xlsx::6.6x6.6 | ref weight col C, tool weight col U
+  - Warneford_Comparison.xlsx::6.6x7.5 | ref weight col C, tool weight col T
+  - Warneford_Comparison.xlsx::6.6x9.0 | ref weight col C, tool weight col T
 
 Weight option-total error (%):
-  median: 8.60
-  mean:   -126.86
-  min:    -1421.92
-  max:    71.31
+  median: -0.25
+  mean:   -2.61
+  min:    -29.67
+  max:    27.72
 
 Carbon option-total error (%):
-  median: -0.09
-  mean:   -23.25
-  min:    -230.72
-  max:    83.73
+  median: 0.00
+  mean:   2.69
+  min:    -8.74
+  max:    63.62
 
 Filtered component-row weight error used in charts (%):
-  median: -8.14
-  mean:   19.73
-  min:    -49.73
-  max:    2491.99
+  median: -0.00
+  mean:   -1.36
+  min:    -48.53
+  max:    49.96

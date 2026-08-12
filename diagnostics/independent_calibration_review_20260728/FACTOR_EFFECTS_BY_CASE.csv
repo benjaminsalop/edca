@@ -1,0 +1,67 @@
+status,candidate_name,case,design,component,baseline_signed_error_pct,adjusted_signed_error_pct,in_band_before,in_band_after,note
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Zeitz,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Hawkins,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Kumar,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,MKA A,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,MKA B,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,MKA C,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,MKA D,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,UCSB,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Warneford 6.6,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Warneford 7.5,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor,Warneford 9.0,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Zeitz,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Hawkins,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Kumar,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,MKA A,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,MKA B,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,MKA C,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,MKA D,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,UCSB,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Warneford 6.6,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Warneford 7.5,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,secondary_beam_scope_factor_timber,Warneford 9.0,TBD,secondary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Zeitz,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Hawkins,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Kumar,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,MKA A,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,MKA B,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,MKA C,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,MKA D,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,UCSB,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Warneford 6.6,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Warneford 7.5,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,column_practical_minimum,Warneford 9.0,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Zeitz,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Hawkins,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Kumar,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,MKA A,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,MKA B,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,MKA C,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,MKA D,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,UCSB,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Warneford 6.6,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Warneford 7.5,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,glulam_column_allowance,Warneford 9.0,TBD,column,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Zeitz,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Hawkins,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Kumar,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,MKA A,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,MKA B,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,MKA C,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,MKA D,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,UCSB,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Warneford 6.6,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Warneford 7.5,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,screed_extent_assumption,Warneford 9.0,TBD,screed,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Zeitz,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Hawkins,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Kumar,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,MKA A,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,MKA B,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,MKA C,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,MKA D,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,UCSB,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Warneford 6.6,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Warneford 7.5,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed
+blocked_pending_codex_baseline,primary_beam_span_catalog_repair,Warneford 9.0,TBD,primary_beam,TBD,TBD,TBD,TBD,No frozen analytical baseline exists; per-case effects cannot be computed

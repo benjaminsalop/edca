@@ -1,0 +1,213 @@
+# Typology-level empirical mass-calibration layer -- versioned specification.
+#
+# Source of truth: Calibration_Simplified_Corrected.xlsx (`Calibration Factors`,
+# `Row Results`, `Materials with Adjustment`, `Calibration Summary` sheets).
+# This is the "Simplified, corrected" scenario audited in
+# outputs/generalized_calibration_audit_20260802/GENERALIZED_CALIBRATION_AUDIT.md
+# (merge #4 -- composite topping rebar + generic composite-floor rebar -- rejected;
+# the two groups are kept separate here).
+#
+# Mass only. Carbon is never read, fitted, or adjusted by this layer.
+# Signed error convention used during fitting: error = 1 - adjusted_mass/reference_mass
+# (positive = EDCA undersized). This file stores ONLY multiplicative factors; the
+# error convention is documentation context, not something this file computes.
+#
+# Every factor is applied exactly once: adjusted_mass = analytical_mass * factor.
+# Any calibration group not listed here, or any component the selector cannot
+# classify, uses factor 1.0 (pass-through) by construction -- see
+# edca_code/scripts/core/mass_calibration.py::DEFAULT_FACTOR.
+#
+# Selectors are typology/component only. No factor, group, or selector rule in
+# this file or its consuming code may reference an author, project, paper,
+# workbook, or control-file name.
+
+calibration_version: typology_mass_simplified_corrected_v1
+
+# Author scope this file was fitted against (documentation only -- not read by
+# the runtime selector, which never sees author/project identity).
+fitting_scope:
+  allowed_authors: [Warneford, UCSB, Hafez, Zeitz, Kumar, "MKA/CISC", Hawkins, SEAOC]
+  retained_fitting_set: [Warneford, UCSB, Hawkins, Kumar, Zeitz]
+  diagnostic_holdouts: [Hafez, "MKA/CISC", SEAOC]
+
+# include_diagnostics_only: production default is false. When false, every
+# group whose status is "diagnostics_only" is forced to factor 1.0 regardless
+# of the value listed below, and its status is reported as
+# "diagnostics_only (forced to 1.0 in production)". Set true only to reproduce
+# the attached validation workbook's reconciliation numbers.
+include_diagnostics_only_default: false
+
+factors:
+  # --- Production, active (non-unity) ---
+  rc_two_way_slab_concrete:
+    factor: 0.8888888820000234
+    status: production
+    risk: low
+    reason: "Net-to-practical concrete quantity for two-way RC slabs (Warneford)."
+  rc_two_way_beam_concrete:
+    factor: 0.9448737010068119
+    status: production
+    risk: low
+    reason: "Net-to-practical concrete quantity for two-way RC primary beams (Warneford)."
+  rc_two_way_slab_rebar:
+    factor: 1.281215839057247
+    status: production
+    risk: moderate
+    reason: "Provided reinforcement/detailing allowance, two-way RC slabs (Warneford)."
+  rc_column_lowrise_regular_rebar:
+    factor: 0.9333359029706954
+    status: production
+    risk: low
+    reason: "Provided reinforcement/detailing allowance, low-rise regular RC columns (Warneford, 12 rows)."
+  composite_slab_concrete_general:
+    factor: 1.6462947896219928
+    status: production
+    risk: high
+    reason: "Merged UK profiled-deck + generic composite-floor concrete. Strong fit on retained set (Hawkins, Kumar, Warneford); known to regress MKA/SEAOC holdout diagnostics -- see report."
+  metal_deck_general:
+    factor: 1.1038913556898264
+    status: provisional
+    risk: high
+    reason: "Merged UK ComFlor + North American metal deck. PROVISIONAL: this factor under-corrects the Kumar decking observation (leave-one-author-out implied factor for that row is far outside this value; see GENERALIZED_CALIBRATION_AUDIT.md Task 2, merge 2)."
+  composite_primary_beam_uk:
+    factor: 0.7732320157007352
+    status: production
+    risk: moderate
+    reason: "Member selection/framing allocation allowance, composite primary steel beams (Warneford)."
+  steel_floor_columns_general:
+    factor: 0.9344563172824275
+    status: production
+    risk: low
+    reason: "Merged composite/hollowcore/CLT-supported steel columns. Dominated by 6 near-identical composite/hollowcore rows; under-serves the CLT-supported subtype -- see report."
+  composite_floor_rebar_generic:
+    factor: 0.6012875117886898
+    status: diagnostics_only
+    risk: high
+    reason: "DISPUTED. Only 2 observations (1 Kumar, 1 Hawkins), opposite-direction implied factors. Improves Hawkins (-66.3%->~0%) but worsens Kumar (in-band at baseline -> out-of-band at +30.3%). Forced to 1.0 unless include_diagnostics_only is explicitly enabled."
+  timber_floor_screed_uk:
+    factor: 1.1458333344248663
+    status: production
+    risk: low
+    reason: "Floor build-up quantity allowance, UK timber-floor screed (Warneford)."
+  timber_floor_concrete_topping_generic:
+    factor: 0.8026041659691894
+    status: production
+    risk: moderate
+    reason: "Net-to-practical concrete quantity, generic timber-floor concrete topping (Hawkins, Kumar)."
+  clt_panel_glulam_supported:
+    factor: 0.9300000082613168
+    status: production
+    risk: low
+    reason: "Panel thickness/fire/serviceability allowance, glulam-supported CLT panels (Warneford)."
+  clt_panel_steel_supported:
+    factor: 1.5500000027901233
+    status: production
+    risk: high
+    reason: "Panel thickness/fire/serviceability allowance, steel-supported CLT panels (Warneford). Opposite correction direction from clt_panel_glulam_supported -- kept separate deliberately, do not merge."
+  clt_panel_generic_hybrid:
+    factor: 1.3583541435557838
+    status: production
+    risk: moderate
+    reason: "Panel thickness/fire/serviceability allowance, generic hybrid CLT floor panels (Hawkins, Kumar)."
+  glulam_secondary_beam_lowrise:
+    factor: 1.3643491568639134
+    status: production
+    risk: moderate
+    reason: "Member selection/framing allocation allowance, low-rise glulam secondary beams (Warneford)."
+  glulam_column_lowrise:
+    factor: 4.961401017277999
+    status: extreme_provisional
+    risk: extreme
+    reason: "EXTREME. 2 observations, 1 author (Warneford). This is a framing-allocation residual, NOT ordinary fire design, member rationalization, or construction waste -- do not describe it as any of those. Do not use in production without a second independent case study."
+  glulam_combined_frame_generic:
+    factor: 1.5984102000695304
+    status: provisional
+    risk: high
+    application_scope: validation_only
+    production_enabled: false
+    reason: "PROVISIONAL. Only 2 observations (1 Hawkins, 1 Kumar), leave-one-author-out CV = 0.505 -- the least stable non-extreme factor in this set. COMBINED REFERENCE-PACKAGE GROUP: this factor was fitted against a single reference total (glulam beam + column + connections summed together), not any one production component. EDCA computes primary-beam, secondary-beam, and column glulam mass as separate components -- there is no physically defensible, universal rule for how to split one combined factor back across those three without arbitrary allocation. application_scope: validation_only means the validation mapper may apply this factor to a DERIVED reference-package sum (raw analytical beam+column total) for workbook-replication sensitivity reporting only; production_enabled: false means the per-component selector never resolves this group and no production material output is ever adjusted by it."
+  pt_flat_plate_tendon:
+    factor: 1.4002619903257312
+    status: production
+    risk: moderate
+    reason: "Prestressing tendon quantity allowance, PT flat-plate slabs (Warneford)."
+  rc_flat_plate_lowrise_rebar:
+    factor: 0.9360680308637983
+    status: production
+    risk: low
+    reason: "Provided reinforcement/detailing allowance, low-rise RC flat-plate slabs (Warneford)."
+  rc_waffle_lowrise_concrete:
+    factor: 1.6410256281954108
+    status: production
+    risk: moderate
+    reason: "Net-to-practical concrete quantity, low-rise RC waffle slabs (Warneford)."
+  rc_waffle_lowrise_rebar:
+    factor: 1.264454954698484
+    status: production
+    risk: moderate
+    reason: "Provided reinforcement/detailing allowance, low-rise RC waffle slabs (Warneford)."
+  clt_steel_primary_beam_uk:
+    factor: 1.3514247941014748
+    status: provisional
+    risk: high
+    reason: "PROVISIONAL. Single author (Warneford), leave-one-case-out CV = 0.323 -- meaningfully unstable across the 3 fitting rows."
+  hollowcore_floor_concrete:
+    factor: 1.2653061676992972
+    status: production
+    risk: moderate
+    reason: "Net-to-practical concrete quantity, hollowcore floor concrete package (Warneford)."
+  rc_conventional_floor_concrete:
+    factor: 0.9350665875964305
+    status: production
+    risk: low
+    reason: "Net-to-practical concrete quantity, conventional RC floor concrete (Hawkins, Kumar)."
+  rc_conventional_frame_package_rebar:
+    factor: 1.8434497630013167
+    status: production
+    risk: high
+    application_scope: validation_only
+    production_enabled: false
+    reason: "Provided reinforcement/detailing allowance, conventional RC frame package (Hawkins, Kumar). Largest active correction besides the extreme glulam-column factor -- only 2 observations. COMBINED REFERENCE-PACKAGE GROUP: fitted against a single reference total (floor + beam + column rebar summed together for a conventional RC frame), not any one production component -- EDCA reports floor/beam/column rebar as separate quantities and there is no physically defensible universal child-allocation rule. application_scope: validation_only / production_enabled: false: the validation mapper may apply this factor to a derived reference-package sum for workbook-replication sensitivity reporting only; no per-component production selector resolves this group."
+
+  # --- Explicit unity / inactive (production pass-through) ---
+  pt_flat_plate_concrete:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained."
+  pt_flat_plate_mild_rebar:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained."
+  rc_flat_plate_concrete_general:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "Merged low-rise + multistorey RC flat-plate concrete; fitted value landed within +/-5% of unity and was snapped to 1.00."
+  rc_column_lowrise_regular_concrete:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained."
+  composite_topping_rebar_uk:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained. Deliberately kept separate from composite_floor_rebar_generic -- see that group's entry."
+  hollowcore_topping_rebar:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained."
+  hollowcore_primary_beam_uk:
+    factor: 1.0
+    status: inactive_unity
+    risk: low
+    reason: "No empirical adjustment; analytical mass retained."
+
+# Any calibration group referenced by the selector but not listed above (e.g.
+# holdout-only or single-observation groups such as Zeitz parking-bay totals,
+# or MKA/Hafez/SEAOC-only refined groups) uses DEFAULT_FACTOR = 1.0 with
+# status "unmapped_default_unity". This is enforced in code, not by listing
+# every possible group here.

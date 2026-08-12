@@ -1,0 +1,68 @@
+# =============================================================================
+# EDCA VALIDATION CONTROL FILE
+# Generated 2026-08-01. Per-floor-system Hafez control (fixes PM-08 / Investigation 1
+# in DEEP_VALIDATION_DIAGNOSTIC.md: the combined controls ran all concrete floor
+# candidates and let carbon-ranked selection pick one system, so all 3 reference
+# floor systems at this grid/storey were compared against the same single run.
+# This control restricts SYSTEM_FILTERS.FLOOR_TYPES to exactly one floor system.
+# Do not treat a PROVISIONAL control as a unique reconstruction of the source.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Hafez RC 5-storey 5.0 x 5.0 m grid, flat slab only"
+LOCATION: "Europe; Hafez et al. parametric case study"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 35
+  width: 15
+FLOOR_TO_FLOOR_HEIGHT: 3.25
+NUM_FLOORS: 5
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+NOTES: "Hafez et al. 2024 RC parametric case: 35 x 15 m floor plate, 5 storeys, 3.25 m storey height, C30/37 baseline, published grid 5.0 x 5.0 m. Paper loads: 2.5 kN/m2 superimposed dead load, 2.0 kN/m2 live load, 2.0 kN/m perimeter line load; self-weight by structural model. Restricted to the flat slab floor system only (SYSTEM_FILTERS.FLOOR_TYPES: [flat_slab]) so this run is comparable to exactly one of the paper's three floor-system alternatives, not a carbon-ranked winner across all three. Foundation is outside this EDCA gravity-frame control."
+
+SPANS:
+  mode: list
+  range:
+    - 5
+  sweep: false
+  step: 1.0
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 5
+ONE_WAY_BEAM_MIN_SPAN: 5
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+PROGRAM:
+  - floors: [0, 4]
+    occupancy: residential
+PROGRAM_DEFAULT: residential
+
+RESULTS_SCOPE: PER_ROW
+
+SYSTEM_FILTERS:
+  FLOOR_TYPES: ["flat_slab"]

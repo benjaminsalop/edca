@@ -1,0 +1,61 @@
+# =============================================================================
+# EDCA VALIDATION CONTROL FILE
+# Generated 2026-07-26 from the cited paper geometry.
+# Do not treat a PROVISIONAL control as a unique reconstruction of the source.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Hart Table S2 geometry 072"
+LOCATION: "United Kingdom; Hart et al. parametric frame dataset"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 27.235
+  width: 25.176
+FLOOR_TO_FLOOR_HEIGHT: 3.783
+NUM_FLOORS: 5
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+NOTES: "Hart et al. Table S2 geometry 072 (Excel row 78). Exact grid: Lx=5.447 m, Ly=6.294 m, nx=5, ny=4; footprint=685.779 m2, GEA=3428.895 m2, floors=5, h=3.783 m. Published loads: floor-deck selfweight 2.550 kN/m2, finishes 1.550 kN/m2, variable floor load 4.100 kN/m2, envelope 2.760 kN/m, max secondary spacing 2.600 m. PROVISIONAL EDCA translation: the current control schema uses the larger orthogonal grid dimension as a scalar governing span and office occupancy as the nearest preset; use Table S2 reference masses for validation and do not treat this as exact load reproduction."
+
+SPANS:
+  mode: list
+  range:
+    - 6.294
+  sweep: false
+  step: 1.0
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 5.447
+ONE_WAY_BEAM_MIN_SPAN: 6.294
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+PROGRAM:
+  - floors: [0, 4]
+    occupancy: office
+PROGRAM_DEFAULT: office
+
+RESULTS_SCOPE: PER_ROW

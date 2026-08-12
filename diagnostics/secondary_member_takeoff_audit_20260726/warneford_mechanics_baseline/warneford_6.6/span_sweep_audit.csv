@@ -1,0 +1,4 @@
+case,span,stage,n_rows,max_sdl,max_ll,max_total,max_factored_total,n_variants,min_carbon
+Laboratory_EC,6.6,start,4354,3.3,4.0,7.3,10.455,,
+Laboratory_EC,6.6,after_span_depth_filter,4281,,,,,,
+Laboratory_EC,6.6,after_takeoff_carbon,4281,,,,,4281.0,6.468000013926001

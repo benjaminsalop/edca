@@ -1,0 +1,2 @@
+stale_file,authoritative_file,differing_cells,authoritative_resolution,disposition,affected_current_calculation
+inputs/reference_workbooks/*.xlsx,OneDrive authoritative files,"MKA /8, U50 wrong-tool, pasted rows, 0.04ft slab thickness",fixed upstream; do not use repo copy as numerical source,archive-only,False

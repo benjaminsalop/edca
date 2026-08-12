@@ -1,0 +1,16 @@
+focus_source,option_group,typology,source_typology,component_category,delta_weight_t,option_ref_weight_t,pct_point_contribution,source_order
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,concrete,-377.82706666667104,1599.9000000000003,-23.615667645894803,4
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-37.542297386666675,1599.9000000000003,-2.3465402454320063,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,concrete,-177.4333226666667,593.7,-29.88602369322329,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-3.7399153333333306,593.7,-0.629933524226601,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,-84.38479666666683,697.8833333333333,-12.091533446373582,4
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,-5.043000000000006,259.58799999999997,-1.9426938071097304,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,-36.8298869832,259.58799999999997,-14.187823390603574,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,concrete,-314.3612,834.7388,-37.65982843974666,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,concrete,-115.237005716802,334.974,-34.40177617271848,2
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,16.167603435526004,681.2347589504449,2.373279287808931,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,concrete,647.3719402162405,45.2312272088854,1431.250001744521,1
+MKA,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA/CISC Design C — Post-Tensioned Slab Floor System,MKA — MKA/CISC Design C — Post-Tensioned Slab Floor System,post tensioning,187.29765698526597,1512.7979696259697,12.380877073200606,1
+MKA,MKA/CISC Design D — Mild Reinforced Slab Floor System,MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,MKA — MKA/CISC Design D — Mild Reinforced Slab Floor Sy…,rebar,-62.76965283833988,166.7166478895396,-37.65050079457498,1
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,post tensioning,-37.89107436997298,606.5229654773793,-6.247261278911319,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,-1.5065301654636576,606.5229654773793,-0.24838798383799116,0

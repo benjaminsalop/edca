@@ -1,0 +1,45 @@
+USE_CSV: false
+DATA_DIR: "inputs"
+PROJECT_NAME: "Iqbal 18-storey concrete flat plate"
+LOCATION: "Vancouver, BC"
+REGION: US
+UNIT: metric
+CODE_FAMILY: ASCE
+
+FLOOR_PLATE:
+  mode: dimensions
+  length: 56.0
+  width: 15.0
+
+FLOOR_TO_FLOOR_HEIGHT: 2.8
+NUM_FLOORS: 18
+INCLUDE_LATERAL_SYSTEM: true
+DEPTH_LIMIT_ENABLED: false
+FIRE_RESISTANCE_PERIOD: 120
+
+NOTES: >-
+  Iqbal et al. 2021 18-storey comparison. Published geometry is 840 m2 per
+  floor (15 m x 56 m), 58.5 m total height and typical 2.8 m storeys. The
+  hybrid alternatives use 4.5 m and 3.0 m glulam-beam spacing respectively.
+  EDCA does not model all hybrid composite/lateral behavior identically; use as
+  material-mass validation and document any excluded core quantities.
+
+SPANS:
+  mode: list
+  range: [7.0]
+  sweep: false
+  step: 0.5
+  edge_cantilever_max: 0
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 7.0
+ONE_WAY_BEAM_MIN_SPAN: 7.0
+ONE_WAY_ORIENTATION: LENGTHWISE
+COLUMNS_BY_FLOOR: true
+FACTORED_LOADS: false
+
+PROGRAM:
+- floors: [0, 17]
+  occupancy: Residential_ASCE
+PROGRAM_DEFAULT: Residential_ASCE
+RESULTS_SCOPE: PER_ROW

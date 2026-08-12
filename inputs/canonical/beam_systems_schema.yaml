@@ -1,5 +1,5 @@
 name: beam_systems
-description: Auto-generated schema for beam_systems on 2026-07-21T05:16:34.005666+00:00
+description: Auto-generated schema for beam_systems on 2026-08-03T08:38:18.924891+00:00
 columns:
 - name: component
   type: string

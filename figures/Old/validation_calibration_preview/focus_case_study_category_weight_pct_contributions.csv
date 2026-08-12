@@ -1,0 +1,13 @@
+focus_source,option_group,typology,source_typology,component_category,delta_weight_t,option_ref_weight_t,pct_point_contribution,source_order
+Hawkins,Hawkins Concrete option,Hawkins Concrete option,Hawkins — Hawkins Concrete option,rebar,-38.08247786666668,83.23333333333333,-45.753878093712466,4
+Hawkins,Hawkins Steel option,Hawkins Steel option,Hawkins — Hawkins Steel option,steel,-11.028029777779311,108.53333333333333,-10.160961097462511,4
+Hawkins,Hawkins Timber option,Hawkins Timber option,Hawkins — Hawkins Timber option,wood,60.8263166666665,697.8833333333333,8.715828815704606,4
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,concrete,-17.159799843709166,259.58799999999997,-6.610397955109315,2
+Kumar,Kumar/Mendeley MT-IVB-IBC24,Kumar/Mendeley MT-IVB-IBC24,Kumar — Kumar/Mendeley MT-IVB-IBC24,wood,-36.8298869832,259.58799999999997,-14.187823390603574,2
+Kumar,Kumar/Mendeley RC-IVB-IBC24,Kumar/Mendeley RC-IVB-IBC24,Kumar — Kumar/Mendeley RC-IVB-IBC24,rebar,-14.139665560079997,30.539749999999998,-46.29921842870357,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,rebar,0.9678671570466006,73.14713193915,1.3231785462918146,2
+Kumar,Kumar/Mendeley SS-IVB-IBC24,Kumar/Mendeley SS-IVB-IBC24,Kumar — Kumar/Mendeley SS-IVB-IBC24,steel,18.059194190315132,73.14713193915,24.688861629377765,2
+MKA,MKA/CISC Design A — NLT Floor System / Glulam + NLT + concrete topping,MKA/CISC Design A — NLT Floor System / Glulam + N…,MKA — MKA/CISC Design A — NLT Floor System / Glulam + N…,screed topping,-143.05049953657817,666.1478614484881,-21.474286388239044,1
+MKA,MKA/CISC Design B — Steel Framing + Slab on Metal Deck,MKA/CISC Design B — Steel Framing + Slab on Metal…,MKA — MKA/CISC Design B — Steel Framing + Slab on Metal…,steel,-5.43049315179643,34.415400929228,-15.779252907626221,1
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,concrete,36.52860254083487,660.2888456951652,5.532215602154665,0
+UCSB,UCSB reference workbook,UCSB reference workbook,UCSB — UCSB reference workbook,rebar,0.3525836885093563,660.2888456951652,0.05339840144325764,0

@@ -1,0 +1,7 @@
+case_study,sheet,modeled_cell,component,reference_status,observation_status,reason,numeric_error,metric_eligible,calibration_eligible,pass_fail_eligible,machine_status
+Hawkins,Hawkins,U5,C20/25 concrete,REFERENCE_NOT_REPORTED,NOT_MODELED,literal zero: EDCA has no C20/25 component,,False,False,False,EXCLUDED_FROM_METRICS
+Hawkins,Hawkins,U8,C20/25 concrete,REFERENCE_NOT_REPORTED,NOT_MODELED,blank modeled field: EDCA has no C20/25 component,,False,False,False,EXCLUDED_FROM_METRICS
+Hawkins,Hawkins,U14,C32/40 concrete,REFERENCE_NOT_REPORTED,NOT_MODELED,blank modeled field,,False,False,False,EXCLUDED_FROM_METRICS
+Hawkins,Hawkins,U15,reinforcement,REFERENCE_NOT_REPORTED,NOT_MODELED,blank modeled field,,False,False,False,EXCLUDED_FROM_METRICS
+Hawkins,Hawkins,U16,hot-rolled section,REFERENCE_NOT_REPORTED,NOT_MODELED,blank modeled field,,False,False,False,EXCLUDED_FROM_METRICS
+Zeitz,Zeitz,U14,PT option,NOT_MODELED,NOT_MODELED,placeholder formula evaluates to zero; prior source text said not modeled,,False,False,False,EXCLUDED_FROM_METRICS

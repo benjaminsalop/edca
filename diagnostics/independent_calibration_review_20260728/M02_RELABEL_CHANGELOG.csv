@@ -1,0 +1,7 @@
+sheet,cell,old_label,new_label,assumption_cell,assumption_formula,notes
+Pierobon,T11,Floor reinforcement,"Floor reinforcement (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V11,=(pierobon_tool!AF28)/1000*0.03,tool-side label only; formula and value unchanged
+Pierobon,AN11,Floor reinforcement,"Floor reinforcement (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V11,=(pierobon_tool!AF28)/1000*0.03,tool-side label only; formula and value unchanged
+Pierobon,T18,Floor reinforcement,"Floor reinforcement (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V18,=pierobon_tool!AF37/1000*0.03,tool-side label only; formula and value unchanged
+Pierobon,AN18,Floor reinforcement,"Floor reinforcement (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V18,=pierobon_tool!AF37/1000*0.03,tool-side label only; formula and value unchanged
+Liang,T8,Floor rebar,"Floor rebar (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V8,=liang_tool!AF34/1000*0.03,tool-side label only; formula and value unchanged
+Liang,AN8,Floor rebar,"Floor rebar (WORKBOOK ASSUMPTION - 3% of concrete mass, NOT EDCA output)",V8,=liang_tool!AF34/1000*0.03,tool-side label only; formula and value unchanged

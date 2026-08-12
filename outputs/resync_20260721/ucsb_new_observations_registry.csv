@@ -1,7 +1,0 @@
-obs_id,case_study,design_option,component,edca_field,material_class,ref_mass_t,manifest_run,final_status
-UC05,UCSB,UCSB reference workbook,wall_concrete,lateral_concrete_mass,concrete,209.618875,ucsb,validation_only
-UC06,UCSB,UCSB reference workbook,wall_rebar,lateral_rebar_mass,rebar,20.706492,ucsb,validation_only
-UC07,UCSB,UCSB reference workbook,column_concrete,column_concrete_mass,concrete,47.980944,ucsb,validation_only
-UC08,UCSB,UCSB reference workbook,column_rebar,column_rebar_mass,rebar,5.32971,ucsb,validation_only
-UC09,UCSB,UCSB reference workbook,beam_concrete,primary_beam_concrete_mass,concrete,36.978221,ucsb,validation_only
-UC10,UCSB,UCSB reference workbook,beam_rebar,primary_beam_rebar_mass,rebar,1.375897,ucsb,validation_only

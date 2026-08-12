@@ -1,0 +1,4 @@
+parameter_name,fitted_value,activated,validity_status,invalidated_by
+perimeter_framing_allowance,,false,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728
+secondary_beam_quantity_calibration_factor,,false,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728
+timber_connection_secondary_framing_allowance,,false,SUPERSEDED_INVALID_EXCLUDED_POPULATION,secondary-framing-exclusion-v2-20260728

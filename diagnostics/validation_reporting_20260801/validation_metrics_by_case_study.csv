@@ -1,0 +1,16 @@
+case_study,row_count,rows_in_band,rows_out_of_band,mean_absolute_error,median_absolute_error,worst_absolute_error,dominant_failure_mode
+CASE-01_Warneford_Glanville_building,144,63,36,16.52830703591556,9.41137505555556,80.62089678892937,floor_system
+CASE-02_Kumar_Mendeley_archetype_study,81,2,7,49.3508272815975,40.66151750243201,98.014812333594,unresolved
+CASE-03_MKA_CISC_Davies2017_building,47,1,8,50.2663614902865,34.639599806486785,164.67615696602857,columns
+CASE-04_Hawkins_DLCA_building,17,3,6,28.06501517768113,25.42733457249071,66.30979042253522,unresolved
+CASE-05_UCSB_SanBenito_BLDG1,14,6,0,7.060946295911285,6.37554033547606,17.796339187065847,none
+CASE-06_Zeitz_parking_garage_study,4,0,0,,,,no_included_rows
+CS_ADOHI,1,0,0,,,,no_included_rows
+CS_ALNAJJAR,1,0,0,,,,no_included_rows
+CS_CHEN,1,0,0,,,,no_included_rows
+CS_GU,1,0,0,,,,no_included_rows
+CS_HAFEZ,1,0,0,,,,no_included_rows
+CS_LIANG,1,0,0,,,,no_included_rows
+CS_PIEROBON,1,0,0,,,,no_included_rows
+CS_ROBERTSON,1,0,0,,,,no_included_rows
+CS_SEAOC,1,0,0,,,,no_included_rows

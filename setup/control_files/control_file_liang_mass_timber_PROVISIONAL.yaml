@@ -1,0 +1,47 @@
+USE_CSV: false
+DATA_DIR: "inputs"
+PROJECT_NAME: "Liang 2020 mass timber — representative span"
+LOCATION: "Portland, OR"
+REGION: US
+UNIT: metric
+CODE_FAMILY: ASCE
+
+FLOOR_PLATE:
+  mode: dimensions
+  length: 30.5
+  width: 25.9
+
+FLOOR_TO_FLOOR_HEIGHT: 3.758
+NUM_FLOORS: 12
+INCLUDE_LATERAL_SYSTEM: false
+DEPTH_LIMIT_ENABLED: false
+FIRE_RESISTANCE_PERIOD: 120
+
+NOTES: >-
+  Liang/Chen Portland Framework prototype. Published geometry is 8360 m2,
+  12 storeys, approximately 30.5 m by 25.9 m and 45.1 m total height. The paper
+  does not publish a reproducible regular gravity grid, so the 6.5 m span is an
+  explicit modeling assumption. Compare published component masses only and
+  exclude foundations/lateral elements unless those scopes are modeled.
+
+SPANS:
+  mode: list
+  range: [6.5]
+  sweep: false
+  step: 0.5
+  edge_cantilever_max: 0
+
+ONE_WAY_IRREGULAR: false
+ONE_WAY_SLAB_MIN_SPAN: 6.5
+ONE_WAY_BEAM_MIN_SPAN: 6.5
+ONE_WAY_ORIENTATION: LENGTHWISE
+COLUMNS_BY_FLOOR: true
+FACTORED_LOADS: false
+
+PROGRAM:
+- floors: [0, 5]
+  occupancy: Office_ASCE
+- floors: [6, 11]
+  occupancy: Residential_ASCE
+PROGRAM_DEFAULT: Residential_ASCE
+RESULTS_SCOPE: PER_ROW
