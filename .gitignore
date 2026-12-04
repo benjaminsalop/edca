@@ -6,3 +6,9 @@ code/earlystruct/__pycache__/cli.cpython-312.pyc
 code/earlystruct/__pycache__/cli.cpython-312.pyc
 /outputs
 /outputs
+
+/.audit_userbase/
+/VALIDATION_FACTOR_ELIGIBILITY.csv
+/VALIDATION_FINDINGS.md
+/more_code.ipynb
+/span_audit_findings.md
