@@ -99,6 +99,7 @@ ONE_WAY_ORIENTATION: LENGTHWISE                           # LENGTHWISE | WIDTHWI
 
 COLUMNS_BY_FLOOR: true                                    # (optional); true|false; if true, columns are calculated separately for each floor based on the spans and floor plate dimensions; if false, columns are calculated based on the average axial load across the building and the longest span
 MOMENT_FRAME_COLUMNS: false                               # (optional); true sizes columns for gravity-frame beam end moments; false treats columns as braced/gravity columns with axial + eccentricity checks
+STEEL_BEAMS_FULLY_RESTRAINED: true                         # Methodological assumption: continuous lateral restraint; revisit after transfer.
 STEEL_BEAM_SLS_CHECKS: true                               # (optional); true applies a steel beam span/depth serviceability screen in addition to strength checks
 STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 18                       # (optional); smaller is more conservative for primary steel beam stiffness/depth
 STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 14             # (optional); smaller is more conservative for secondary steel beam stiffness/depth

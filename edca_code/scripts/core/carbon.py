@@ -396,7 +396,16 @@ def compute_assembly_carbon_from_bom(
         a4 = 0.0
         if include_a4_a5:
             a4_rate = _safe_float_legacy(mat_row.get("ec_a4_per_ton_km", mat_row.get("ec_a4_ton_km", 0.0)))
-            t_km = _safe_float_legacy(mat_row.get("transport_km", mat_row.get("transport_distance_km", default_transport_km)))
+            # Repair 2026-12-04: materials.csv names this column
+            # ``transport_distance``; previously only ``transport_km`` /
+            # ``transport_distance_km`` were read, so every material silently
+            # used ``default_transport_km``.
+            t_km = default_transport_km
+            for _tcol in ("transport_distance", "transport_km", "transport_distance_km"):
+                _tv = mat_row.get(_tcol)
+                if _pd.notna(_tv) and str(_tv).strip() != "":
+                    t_km = _safe_float_legacy(_tv, default_transport_km)
+                    break
             a4 = a4_rate * (qty_kg / 1000.0) * t_km
 
         a5 = 0.0

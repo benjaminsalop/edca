@@ -25,6 +25,7 @@ _H_C_MM = 80.0
 _FCK_MPA = 30.0
 _FY_MPA = 355.0
 _W_FINAL_KN_PER_M = 69.003
+_W_FINAL_SLS_KN_PER_M = 45.0
 
 # UB 610x178x82, verified by hand as the lightest bare-steel-equivalent
 # section that clears every EC4 composite check at the demand above.
@@ -49,7 +50,8 @@ def _w_construction(mass_per_m_kg: float) -> float:
 def test_ub610x178x82_passes_all_checks_at_warneford_9m_demand():
     r = check_composite_beam_ec4(
         **_PASSING_SECTION, L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=_w_construction(81.6),
     )
     assert r["success"]
@@ -68,7 +70,8 @@ def test_ub610x178x82_passes_all_checks_at_warneford_9m_demand():
 def test_much_lighter_section_fails():
     r = check_composite_beam_ec4(
         **_FAILING_SECTION, L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=_w_construction(57.0),
     )
     assert r["success"]
@@ -80,7 +83,8 @@ def test_pna_falls_in_steel_for_thin_topping_on_substantial_section():
     require the PNA-in-steel branch, not the simpler PNA-in-slab formula."""
     r = check_composite_beam_ec4(
         **_PASSING_SECTION, L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=_w_construction(81.6),
     )
     assert r["pna_location"] == "steel"
@@ -93,12 +97,14 @@ def test_pna_falls_in_slab_for_a_very_thick_topping():
     capacity than the thin-topping case."""
     thick = check_composite_beam_ec4(
         **_PASSING_SECTION, L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=400.0,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=_w_construction(81.6),
     )
     thin = check_composite_beam_ec4(
         **_PASSING_SECTION, L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=_w_construction(81.6),
     )
     assert thick["pna_location"] == "slab"
@@ -111,7 +117,8 @@ def test_rejects_non_physical_geometry():
         parent_depth_mm=0.0, parent_flange_width_mm=180.0,
         parent_web_thickness_mm=10.0, parent_flange_thickness_mm=13.0,
         L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA, w_final_kN_per_m=_W_FINAL_KN_PER_M,
+        f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
+        w_final_uls_kN_per_m=_W_FINAL_KN_PER_M, w_final_sls_kN_per_m=_W_FINAL_SLS_KN_PER_M,
         w_construction_kN_per_m=10.0,
     )
     assert not r["success"]
@@ -131,27 +138,18 @@ def _steel_beam_seed_row(family_id: str, depth_m: float, flange_m: float, web_m:
     }
 
 
-def test_composite_beam_family_generates_verified_sizes_and_tags_units():
+def test_fixed_condition_composite_family_generation_is_disabled():
     df = pd.DataFrame([
         _steel_beam_seed_row("uk_ub_533x165x85", 0.5349, 0.1665, 0.0103, 0.0108),
         _steel_beam_seed_row("uk_ub_610x178x82", 0.5986, 0.1779, 0.0100, 0.0104),
         _steel_beam_seed_row("uk_ub_610x178x92", 0.6030, 0.1788, 0.0109, 0.0117),
     ])
     derived = _add_composite_primary_beam_options(df)
-    new_rows = derived[derived["system_variant"].astype(str).str.startswith("uk_composite_beam_")]
-    assert len(new_rows) >= 1
-    assert (new_rows["moment_capacity"] > 0).all()
-    assert (new_rows["shear_capacity"] > 0).all()
-    # The whole point of this fix: moment_unit/force_unit must be tagged
-    # kNm/kN, not inherited as the parent's kgf-m/kgf (which would silently
-    # shrink these already-correct values by the kgf->kN factor).
-    assert (new_rows["moment_unit"] == "kNm").all()
-    assert (new_rows["force_unit"] == "kN").all()
-    assert (new_rows["can_be_primary"] == True).all()
-    assert (new_rows["can_be_secondary"] == False).all()
+    pd.testing.assert_frame_equal(derived, df)
+    assert not derived["system_variant"].astype(str).str.startswith("uk_composite_beam_").any()
 
 
-def test_composite_beam_family_is_additive_only():
+def test_disabled_composite_family_hook_is_idempotent():
     df = pd.DataFrame([
         _steel_beam_seed_row("uk_ub_533x165x85", 0.5349, 0.1665, 0.0103, 0.0108),
         _steel_beam_seed_row("uk_ub_610x178x82", 0.5986, 0.1779, 0.0100, 0.0104),

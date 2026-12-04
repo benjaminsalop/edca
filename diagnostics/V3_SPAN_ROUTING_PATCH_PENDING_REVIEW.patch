@@ -1,0 +1,32 @@
+*** DO NOT APPLY UNTIL ENGINEERING REVIEW COMPLETES ***
+
+This minimal patch preserves both actual rectangular dimensions for two-way,
+flat-plate and PT slab routines.  It makes no quantity/calibration adjustment.
+
+diff --git a/edca_code/scripts/run_edca.py b/edca_code/scripts/run_edca.py
+@@
+ def _evaluate_component_carbon(...):
++    _panel_short_m, _panel_long_m = sorted((span_x_m, span_y_m))
+@@ RC two-way slab branch
+-                        h_m=float(_h_m), lx_m=span_x_m,
+-                        ly_m=max(span_y_m, governing_bay_span_m),
++                        h_m=float(_h_m), lx_m=_panel_short_m,
++                        ly_m=_panel_long_m,
+@@ PT slab branch
+-                    _span_y_for_pt = max(span_y_m, governing_bay_span_m)
++                    _span_x_for_pt, _span_y_for_pt = _panel_short_m, _panel_long_m
+@@
+-                        h_m=float(_h_m), L_m=span_x_m,
++                        h_m=float(_h_m), L_m=_span_x_for_pt,
+@@ flat-plate depth/rebar branch
+-                    _span_y_for_fp = max(span_y_m, governing_bay_span_m)
++                    _span_x_for_fp, _span_y_for_fp = _panel_short_m, _panel_long_m
+@@
+-                        _ln_m = max(span_x_m - _c_default_m, 0.65 * span_x_m)
++                        _ln_m = max(_span_x_for_fp - _c_default_m, 0.65 * _span_x_for_fp)
+@@
+-                            h_m=_h_design_m, l1_m=span_x_m, l2_m=_span_y_for_fp,
++                            h_m=_h_design_m, l1_m=_span_x_for_fp, l2_m=_span_y_for_fp,
+@@ V3 EC2 flat-plate audit gate
+-                    h_m=float(_h_m), l1_m=span_x_m, l2_m=max(span_y_m, governing_bay_span_m),
++                    h_m=float(_h_m), l1_m=_panel_short_m, l2_m=_panel_long_m,

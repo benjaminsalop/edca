@@ -1,0 +1,73 @@
+# =============================================================================
+# EDCA CONTROL FILE — BELIZARIO-SILVA ET AL. (2025) CROSS-MODEL BENCHMARK
+# Source: "Beams unlock large carbon savings in reinforced concrete structures"
+# Structures 79 (2025) 109427; supplied Electronic Supplementary Material.
+#
+# IMPORTANT: these are 28 detailed, professionally designed HYPOTHETICAL
+# alternatives, not the 53 constructed buildings from Belizario-Silva et al.
+# (2024). Keep them out of empirical/as-built validation statistics.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Belizario 2025 F-12.5 — Flat slab with peripheral beams"
+LOCATION: "Brazil; hypothetical four-story office benchmark"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 37.5
+  width: 37.5
+
+FLOOR_TO_FLOOR_HEIGHT: 3.25
+NUM_FLOORS: 4
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+
+# Preserve the source column grid independently of secondary floor framing.
+STRUCTURAL_GRID:
+  column_span_m: 12.5
+
+NOTES: "Source ESM code F-12.5; source typology: Flat slab with peripheral beams. Exact nominal plan 37.5 x 37.5 m, four stories, 3.25 m floor-to-floor, column spacing 12.5 m, shortest slab span 12.5 m, structured floor area 5725.57 m2. Source material targets: concrete beams 54 m3, slabs 1814.06 m3, columns 75 m3; rebar beams 4514 kg, columns 25458 kg, slab reinforcement rate 95 kg/m3 (implied slab rebar 172336 kg); unbonded tendons 0 kg. Source design loads: intermediate-floor additional dead load 1.0 kN/m2 and live load 2.5 kN/m2; last-floor dead and live loads 3.0 kN/m2 each; mean wind pressure 0.54 kN/m2; perimeter wall load 2.7 kN/m intermediate and 1.9 kN/m last floor; 60-minute fire exposure. Brazilian NBR 6118/NBR 15200 design; EC is the nearest supported code family. Current EDCA office preset does not exactly reproduce the paper's floor-by-floor loads, so treat as a controlled cross-model/design benchmark. Lateral shear walls required in some source alternatives are excluded here so comparisons should focus on gravity/floor quantities."
+
+SPANS:
+  mode: list
+  range:
+    - 12.5
+  sweep: false
+  step: 0.5
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN: 12.5
+ONE_WAY_BEAM_MIN_SPAN: 12.5
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+PROGRAM:
+  - floors: [0, 3]
+    occupancy: office
+PROGRAM_DEFAULT: office
+
+RESULTS_SCOPE: PER_ROW
+

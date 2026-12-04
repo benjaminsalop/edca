@@ -1,0 +1,512 @@
+{
+  "baseline_name": "Corrected Analytical Baseline V2",
+  "calibration": {
+    "fitted_numeric_mass_calibration_enabled": false,
+    "production_behavior": "run_edca.main sets _mass_calibration_config=None and logs a warning when empirical calibration is requested.",
+    "verified_by_source": true
+  },
+  "configuration_file_hashes": [
+    {
+      "path": "inputs/canonical/beam_systems.csv",
+      "sha256": "11da6f02ecca258dd5fe4a533a5be2e36d27d56c21c6c473ac7cfc51c8a3ae90"
+    },
+    {
+      "path": "inputs/canonical/column_systems.csv",
+      "sha256": "9cc46a3e9226685c4a3357d655b5a3f106992cca7fd4c6c000100020d77bb9e3"
+    },
+    {
+      "path": "inputs/canonical/floor_systems.csv",
+      "sha256": "eb67b8cb8283dde65f0de7d22f6352fbe533965923d2280b962394ce0cab7b20"
+    },
+    {
+      "path": "inputs/canonical/lateral_systems.csv",
+      "sha256": "471a0063e7b4bbd4f97ad801dfe34e863cbd18300ad49cbbec0163466b288785"
+    },
+    {
+      "path": "inputs/canonical/materials.csv",
+      "sha256": "4ccc0873ab3ecfb5b0e46f492509a47e70f7119b9aa860d9e3f797d81993a398"
+    },
+    {
+      "path": "inputs/source/presets/loads/load_combinations.yaml",
+      "sha256": "8f2e1439feb1934c29a23d7679fe36b547686d0fc149f25f94c12af60c76e3d5"
+    },
+    {
+      "path": "inputs/source/presets/loads/load_values.yaml",
+      "sha256": "2dcde65ec3c06554539832fbd20a7fd309cfb2a384e10a9de73be9423ead9b63"
+    },
+    {
+      "path": "setup/control_files/control_file.yaml",
+      "sha256": "389f008db88cc1d77a9f9cebb197703c8e07135a8d16150c20ed41ad1a9f1463"
+    },
+    {
+      "path": "setup/control_files/control_file_alnajjar_modular_clt_PROVISIONAL.yaml",
+      "sha256": "cc046fd4784fa1fd662c730652c3c734803951f9dac3895fb006138e29696743"
+    },
+    {
+      "path": "setup/control_files/control_file_chen_concrete_PROVISIONAL.yaml",
+      "sha256": "b04e51ab83222c67cc5ed95a8746bdb69162801850cd5a7123ff2482f47e4a4a"
+    },
+    {
+      "path": "setup/control_files/control_file_chen_hybrid_basic.yaml",
+      "sha256": "6532ac1d2f910a23285ffa38349f997d233b071d3120a27308f497cd7c69db5e"
+    },
+    {
+      "path": "setup/control_files/control_file_chen_hybrid_stretch.yaml",
+      "sha256": "232e78e514c3438b133e095e895ec9dc7dddb567be732e061c101b1be8dda729"
+    },
+    {
+      "path": "setup/control_files/control_file_chen_mass_timber_PROVISIONAL.yaml",
+      "sha256": "38fac65ab4fe8278b16a75dcf1402358d36ce8c30b5d46e095145dbd462dddba"
+    },
+    {
+      "path": "setup/control_files/control_file_dodoo_clt_synergy_PROVISIONAL.yaml",
+      "sha256": "dce11a778e312147928ba87bbee6f34f93931ccbd0c56f619b5f38e8776e1e10"
+    },
+    {
+      "path": "setup/control_files/control_file_gu_iuc_steel_PROVISIONAL.yaml",
+      "sha256": "bae1bc2344f9f70b27f97ba6a837c70872549090fda8229b426584b463506171"
+    },
+    {
+      "path": "setup/control_files/control_file_gu_iuc_timber_PROVISIONAL.yaml",
+      "sha256": "c348d882a414f7d11b46de35883f231a8f7388d70aaa8c4284063955fb720c27"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez.yaml",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_5m.yaml",
+      "sha256": "aa3c5e8e08984523386544ca876b84ff38797ec6f74e0f27d459ce7886d87a9c"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_5m_flatslab.yaml",
+      "sha256": "10a8b96b06c17a8471257be0950a4288e0393511a745bb9d23ea778a83b9903c"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_5m_slabonbeams.yaml",
+      "sha256": "a9f7d4fd28d927cd9bd0e713fc5b786e85ac2ff6c654077cfaac5644aae44ec1"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_5m_waffle.yaml",
+      "sha256": "305568fc4d035a6fa33e9a3e946b616dc9e238a9f5f82d82725a8bc5e84c5404"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_7p5m.yaml",
+      "sha256": "5e9ee37b8a67ba1c29738012652cb59e01fcf7d4effdf632d90a020ae3d8f527"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_7p5m_flatslab.yaml",
+      "sha256": "36dbdb519e9618e09250f12648c50e097ee61f541211eb460541a93665741f11"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_7p5m_slabonbeams.yaml",
+      "sha256": "2487f615475d7932a18868e4fcc333a5133e5f4d665e448421897a752b85bb16"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_10st_7p5m_waffle.yaml",
+      "sha256": "7ad3874168ddaf3a255f09e362e2ea2ead6eebcdf037c84bbfbae5bb57c8c15e"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_5m.yaml",
+      "sha256": "73b1343ebadb6bf997bd2656842674b2fa880ad0eeeeae92045ddb6eaea4cf24"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_5m_flatslab.yaml",
+      "sha256": "f285827023b0f01d39bf13c9c4516cf5ef002a32127c267b69d55955c8991de2"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_5m_slabonbeams.yaml",
+      "sha256": "990e493aad0b1e50a5bd19f399e94a0a1d2f5fa3456c947364a4b511eded6e04"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_5m_waffle.yaml",
+      "sha256": "b6ae47a3446fc6efd2c042f2ea08d5911e234b59753697fd3dca79305a3cfddd"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_7p5m.yaml",
+      "sha256": "cf2c2dee2765e228dbe17e4061b9e7a26328fae99c88ce16e9ed0464ac751cf2"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_7p5m_flatslab.yaml",
+      "sha256": "2b6e80ef2d8f1b4ccc88ad51aceee711148a7c55df07905815a45f426bc9ca32"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_7p5m_slabonbeams.yaml",
+      "sha256": "747256c45cf434f0f1c419f7eb2fdf5b3bbad8a45f16efa9dfdafedbe1a390a6"
+    },
+    {
+      "path": "setup/control_files/control_file_hafez_5st_7p5m_waffle.yaml",
+      "sha256": "61a0fa82cd2a702c5359c5ed00e564ba8db53367eff824600873a5287554c5fa"
+    },
+    {
+      "path": "setup/control_files/control_file_hawkins.yaml",
+      "sha256": "16e1dc5eeda5bdd42ee4bb1263b7b20c2221b608d9add3021d3b0d94d1dfb1c5"
+    },
+    {
+      "path": "setup/control_files/control_file_hawkins_concrete.yaml",
+      "sha256": "7ec0bd17a2b33ca69ab6b0329bf22bbe3af8df6a8feb509e58d53846b9fbb829"
+    },
+    {
+      "path": "setup/control_files/control_file_hawkins_steel.yaml",
+      "sha256": "188c8527b518ac98a79fd2129a1a14878d8df4d866016fdcd80dd1929165cd68"
+    },
+    {
+      "path": "setup/control_files/control_file_hawkins_timber.yaml",
+      "sha256": "157b50a32f73d9906488023de39b1554a4892e98dbba0cf5d8b7278d4c7ac43f"
+    },
+    {
+      "path": "setup/control_files/control_file_hemmati_adohi_mt.yaml",
+      "sha256": "89b5ea970047211f59c072958a50e33d6eb59a5a8318d526dc75b7c67ac2e7a4"
+    },
+    {
+      "path": "setup/control_files/control_file_hemmati_adohi_steel.yaml",
+      "sha256": "624078319dd585ad47ec4ed8c9ff94045708c8da39cad2c347048add4f5e46d2"
+    },
+    {
+      "path": "setup/control_files/control_file_iqbal_concrete.yaml",
+      "sha256": "9a5fcfb44cbd5d35e30cb3e455e675a8cf2b21801ce18dd4a08292801593ebc2"
+    },
+    {
+      "path": "setup/control_files/control_file_iqbal_hybrid_3p0.yaml",
+      "sha256": "918ccbae1a5484ce6bf4a71a48797887f00d4b5bec5f8f7be536b4524eaa334e"
+    },
+    {
+      "path": "setup/control_files/control_file_iqbal_hybrid_4p5.yaml",
+      "sha256": "b63615c7166c3e08aaaad2283b741ad4cfaed8ae4ed15969c43d489a4d5a03d7"
+    },
+    {
+      "path": "setup/control_files/control_file_kumar.yaml",
+      "sha256": "f2d1e7b0d45b087ea9e63efb0b9030ec18e00fbd7c4ed3a1bbfe410f834e238c"
+    },
+    {
+      "path": "setup/control_files/control_file_kumar_mt.yaml",
+      "sha256": "d63268822cd684242648343f866f1cb32586d69717030fe7627e8be85e6f3fc2"
+    },
+    {
+      "path": "setup/control_files/control_file_kumar_rc.yaml",
+      "sha256": "6d79cfd7db5e7e85ed89f959b3f3b3a681e90cefcb526a5aa35a5805d8702d0a"
+    },
+    {
+      "path": "setup/control_files/control_file_kumar_steel.yaml",
+      "sha256": "f4d28f55ecbb7be4018d5f9e038feff790ca86bf7396d0a8238efa00a1f1dd43"
+    },
+    {
+      "path": "setup/control_files/control_file_liang_concrete_PROVISIONAL.yaml",
+      "sha256": "6868651b9c318c621648761cfd55db1aac4e5e3e84274ae899c54b58a46675fb"
+    },
+    {
+      "path": "setup/control_files/control_file_liang_mass_timber_PROVISIONAL.yaml",
+      "sha256": "9f6fa5ed91fd6736a1f5a152d165128281d9968df35d11364f1d37772d8dcb55"
+    },
+    {
+      "path": "setup/control_files/control_file_mka.yaml",
+      "sha256": "f0025399f6ff8364d7409432e22e9377855287633ee6b3481f6b5e06c5467032"
+    },
+    {
+      "path": "setup/control_files/control_file_mka_A.yaml",
+      "sha256": "a004cffa2632d696fbff5ce0fa2c987f59d55908a07201c4f1d59937c4eef905"
+    },
+    {
+      "path": "setup/control_files/control_file_mka_B.yaml",
+      "sha256": "2cc32bb1b7511922ce92bfe9afb6ced24b40b82c23b2214cc6a5bb210a068fb6"
+    },
+    {
+      "path": "setup/control_files/control_file_mka_C.yaml",
+      "sha256": "e7814d5967ce3ab13c1b840266261f156482d8888dfe237cc03727964ad442ca"
+    },
+    {
+      "path": "setup/control_files/control_file_mka_D.yaml",
+      "sha256": "fa1b1cd508cdcac7385cf887f16410c4799f112e73f85e776b3b0eff77d09771"
+    },
+    {
+      "path": "setup/control_files/control_file_pierobon_hybrid_charring.yaml",
+      "sha256": "93a10f391b3f5a198a4d8b947a6e33cff87afb1f707dad1044cd80b881f80dce"
+    },
+    {
+      "path": "setup/control_files/control_file_pierobon_hybrid_fireproofing.yaml",
+      "sha256": "9e62c144f560c4f27c97af19941bb99fe99035cfbefff58e707b26aef49da2fe"
+    },
+    {
+      "path": "setup/control_files/control_file_pierobon_rc.yaml",
+      "sha256": "b1909b394bfa1d6caea2186694c5fe6cc17304922c3a930c476401139d2cc43b"
+    },
+    {
+      "path": "setup/control_files/control_file_robertson_concrete_PROVISIONAL.yaml",
+      "sha256": "e9a1fe8650a929f22564303f9197930fd2ed184aba05df85b4c604a81e764e9b"
+    },
+    {
+      "path": "setup/control_files/control_file_robertson_timber_PROVISIONAL.yaml",
+      "sha256": "3725c38e7210d345ba6456c6210d4d182d6749ad1e2560fa8a0b8984b55fabc1"
+    },
+    {
+      "path": "setup/control_files/control_file_seaoc_concrete_pt_PROVISIONAL.yaml",
+      "sha256": "27cd9ab74b42ca97d849836477c0fa3aa32af4414caafabe0f9004c6e7e867e1"
+    },
+    {
+      "path": "setup/control_files/control_file_seaoc_heavy_timber_PROVISIONAL.yaml",
+      "sha256": "ac4fe6dc39ba305d96ca00f551bb6d08e8b6c983b8bdd84e274aa839926682ed"
+    },
+    {
+      "path": "setup/control_files/control_file_seaoc_steel_composite_PROVISIONAL.yaml",
+      "sha256": "8ae3db93502d307f57afcf0051cc372343f8c9d653e20fbc7d34d1e00388e2a7"
+    },
+    {
+      "path": "setup/control_files/control_file_span_sweep.yaml",
+      "sha256": "f266d048f134d39545fa22acc08bab237c68a0a6c11c6c244703ff79123ca957"
+    },
+    {
+      "path": "setup/control_files/control_file_ucsb.yaml",
+      "sha256": "3440d3ede8f90a36223a70edbd8e75c5160ed3aceb9e9e8af9d0c9a8d0c9b1aa"
+    },
+    {
+      "path": "setup/control_files/control_file_warneford_6.6.yaml",
+      "sha256": "8b6ef64d1f11ed6dcd01e44dab3c1eeb8dc23057a4e0f8106318615f44b5cc3b"
+    },
+    {
+      "path": "setup/control_files/control_file_warneford_7.5.yaml",
+      "sha256": "3e01de57d817aa09c1ed684d2c4392a2be12beb980f7c9ff9c2b367f70d194ce"
+    },
+    {
+      "path": "setup/control_files/control_file_warneford_9.0.yaml",
+      "sha256": "0d745baf9608229690545f55743c320ed55405390bc6ce26cc3bfbb5f3ea8d04"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz.yaml",
+      "sha256": "0842935522981829b1edadff4a520213c7161adad85d2702d0fd7ca2d672379d"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_PT.yaml",
+      "sha256": "afc18f7f9cba440beaee6a7c22307ea492840e144e63755ebfdaa32ad076bee9"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_cellular_steel.yaml",
+      "sha256": "a042e739f22f8b1521fdcd1cb4c3564712f94192034a0b7ffd80c950f3203046"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_mass_timber.yaml",
+      "sha256": "62bc116ee0f85322199aa8ea0d04eec5a4a8ed9a7fe4519e61be0690e19687f0"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_precast.yaml",
+      "sha256": "364c54124cff97b445954ff567b70dd4b9558857ad8543aa76a816d0ee134445"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_steel.yaml",
+      "sha256": "20d93d5ec7d051fc49bb40e7d04d06374f04de8482b92a041674f57dc92d630d"
+    },
+    {
+      "path": "setup/control_files/control_file_zeitz_timber.yaml",
+      "sha256": "ebaafa9e15af577289e288900b508441d6a43964ed8be7f87b4e956a1a9efec5"
+    }
+  ],
+  "frozen_at_utc": "2026-08-25T21:52:58.595110+00:00",
+  "git": {
+    "commit": "fe259bc902037df0810db36fa8a1182a70f5a513",
+    "commit_subject": "Updated files, containing all post-valibration code.",
+    "commit_timestamp": "2026-08-12T00:42:00-07:00",
+    "working_tree_patch": "/Users/benjaminsalop/Desktop/Oxford/Research/edca/diagnostics/corrected_analytical_baseline_v2/working_tree.patch",
+    "working_tree_patch_sha256": "3fe9c62118f6f67bad01e28c3a87ae799b9b76ca437184ed11da3b1d25e1b645",
+    "working_tree_status": [
+      " M edca_code/scripts/code_checks/cellular_beam.py",
+      " M edca_code/scripts/code_checks/composite_beam_ec4.py",
+      " M edca_code/scripts/code_checks/continuousslab.py",
+      " M edca_code/scripts/code_checks/ec2_flatplate.py",
+      " M edca_code/scripts/code_checks/flatslab.py",
+      " M edca_code/scripts/code_checks/rc_column.py",
+      " M edca_code/scripts/code_checks/ribbedslab.py",
+      " M edca_code/scripts/code_checks/simplysupportedslab.py",
+      " M edca_code/scripts/code_checks/steel_beam.py",
+      " M edca_code/scripts/core/assembly_summary.py",
+      " M edca_code/scripts/core/loads.py",
+      " M edca_code/scripts/core/takeoff.py",
+      " M edca_code/scripts/run_edca.py",
+      " M figures/make_height_span_plots.py",
+      " M scripts/run_geometry_sweep.py",
+      " M setup/control_files/control_file.yaml",
+      " M tests/test_aisc_max_span_catalog_defect.py",
+      " M tests/test_cellular_beam.py",
+      " M tests/test_composite_beam_ec4.py",
+      " M tests/test_ucsb_load_preset.py",
+      "?? PRODUCTION_REACHABILITY_20260825.md",
+      "?? STRUCTURAL_IMPLEMENTATION_20260825.md",
+      "?? STRUCTURAL_METHODOLOGY_AUDIT.md",
+      "?? diagnostics/corrected_analytical_baseline_v2/",
+      "?? diagnostics/methodology_audit_20260825/",
+      "?? edca_code/scripts/core/design_loads.py",
+      "?? edca_code/scripts/early_design_assumptions/",
+      "?? figures/ec_baseline_all_load_patterns/",
+      "?? figures/ec_baseline_all_load_patterns_height_led/",
+      "?? figures/report_column_height_office/",
+      "?? figures/report_ec_load_patterns/",
+      "?? figures/report_ec_load_patterns_story/",
+      "?? inputs/reference_workbooks/~$Calibration_Complete.xlsx",
+      "?? output/",
+      "?? scripts/freeze_corrected_analytical_baseline_v2.py",
+      "?? scripts/postprocess_corrected_baseline_v2.py",
+      "?? tests/test_code_family_load_ownership.py",
+      "?? tests/test_postprocess_corrected_baseline_v2.py",
+      "?? tests/test_rc_column_code_ownership.py",
+      "?? tests/test_structural_methodology_audit.py"
+    ]
+  },
+  "important_enabled_design_assumptions": {
+    "columns": "EC2 first-order non-slender domain; ACI tied gravity axial-only domain; staged detailing allowance fields.",
+    "flat_plate": "Preliminary coefficient/depth envelope is labelled early-design assumption; EC2 resistance/punching remains separate.",
+    "floor_self_weight": "Added once as a permanent action in assembly design loads.",
+    "gravity_load_ownership": "Characteristic G/Q held separately; EC 1.35G+1.5Q and ASCE 1.2D+1.6L.",
+    "legacy_slab_diagnostics": "Dimensionally corrected and screed excluded from structural effective depth; not in default selection path.",
+    "steel_scope": "AISC/ASCE is not checked with EC3; EC steel needs verified full restraint; Class 4 and unrestrained members fail closed.",
+    "validation_leakage": "Fixed-condition cellular/composite catalog generators are disabled."
+  },
+  "pipeline_command_recorded": null,
+  "production_entry_point": "edca_code/scripts/run_edca.py::main",
+  "production_file_hashes": [
+    {
+      "path": "edca_code/scripts/code_checks/__init__.py",
+      "sha256": "ddf78159890541b716cc5a1cc210a7700ca40353f0a890f55312272ca6a1a60f"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/aci_flatplate.py",
+      "sha256": "839b805a37260fdf9d1e89b6b82832d3fd9feac8a6ab334f7e185b47067d06de"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/aci_rc_beam.py",
+      "sha256": "01b518ea5fbbf852a87ee5004aee30cb2365b214bcde306cfcecc010a99e24c2"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/cellular_beam.py",
+      "sha256": "71fb7ab59425fe783fca761f6bce568b576d18a882bf92e356392e9bcb44f514"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/code_checks.py",
+      "sha256": "b5c2add2d1471735308943f3d9c55532f02846e369aaea817c324ecd5081400d"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/code_loader.py",
+      "sha256": "a51625e4050cefd6d7eaee13b5bf89e8485cc03113c9e1852e955dc57a927de4"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/code_runner.py",
+      "sha256": "c38e7ff804fb7e5bad736b965772fbc9afe49261aea58523fb2c0194e49f05d5"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/composite_beam_ec4.py",
+      "sha256": "1b99cc9e34a6e0e264d1c707c64cb395a749cb01880eb01bbacb79e0773bcb72"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/continuousslab.py",
+      "sha256": "12a51740a6f1f565dcbb50f92b23138635b8c4140ffeab233c99e138b45648f8"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/design_inputs.py",
+      "sha256": "4e87e7d374499cbd95691b76bf8cfb0ab41f71a94d40282d5269746c16f4306f"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/ec2_flatplate.py",
+      "sha256": "d4a325926ed2b38e2566224e15d88d876dbda258f3b8083ea7b50c01020df722"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/ec2_two_way_slab.py",
+      "sha256": "15761fb1bb7a7f85eca6e6acc5198af55e165668df2ff17f64fa58538b441dcb"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/flatslab.py",
+      "sha256": "add99dca8f03db9e9043ceb92adee1c4ba5f80c75a49f25f01a33350ed606360"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/pt_slab.py",
+      "sha256": "1f2865ea96145757606a5411aafe49284f5179250f48db79440793c7fcbb43f1"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/rc_axial_capacity.py",
+      "sha256": "8c26463c2a43bdddf358e056c35c0387598cff4bbab87fbb35c790ee4baf1beb"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/rc_beam.py",
+      "sha256": "bd8f8918fec004e4bbed1f7b54cc863a4aa2dcceadd10ace0f232f0023895abf"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/rc_column.py",
+      "sha256": "8f38395f65f57ae6bd7d16f2c3f54f47e04c80873275f3f79da649059631b647"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/ribbedslab.py",
+      "sha256": "f766b15be353bd06359746ac1e5b8c2239cd6f5c418ee67041d216e96b253057"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/simplysupportedslab.py",
+      "sha256": "24bea7510a605a780b032721cb7699aac70951f906d677886180a8208394fe39"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/slab_candidate_checks.py",
+      "sha256": "9567cf65e4465827405c76de2368ff44a49db1253c52413f4f5e2f2ca0865a46"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/slab_reinforcement_reconstruction.py",
+      "sha256": "82d303d51c28804a53153804bc7dc523061734ff5f2dca8308315360dba621a2"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/steel_beam.py",
+      "sha256": "89893cb05e292f2db03becac42eaf109fc138ffbad8255da2913baad91ca9386"
+    },
+    {
+      "path": "edca_code/scripts/code_checks/steel_column.py",
+      "sha256": "3acb88ee92f4c4ea9cb5c52112bc22b9a20b99a293d6232b9ae10f0a770545b5"
+    },
+    {
+      "path": "edca_code/scripts/core/assembly_summary.py",
+      "sha256": "f3df9b97351cd5065fb7e7fe024645f9ec87c9cf75f5e7901fac3a87349ea488"
+    },
+    {
+      "path": "edca_code/scripts/core/design_loads.py",
+      "sha256": "d7b97d78eb3945e5bd379434de0f368615f3ee74051241c9ea720a21d9275fc8"
+    },
+    {
+      "path": "edca_code/scripts/core/loads.py",
+      "sha256": "8101182938c31248441815fcf47954354cc9ff2f5a0f25b3bac011d50159b3c2"
+    },
+    {
+      "path": "edca_code/scripts/core/takeoff.py",
+      "sha256": "8984a4ae816730ce83d2e7468c542f151dd2ac2224fcfe54394a054e5f949bcc"
+    },
+    {
+      "path": "edca_code/scripts/early_design_assumptions/__init__.py",
+      "sha256": "5474e8085d0096234bcce3555844e7f2324a89bb3525dca8ffa3d6c15b773655"
+    },
+    {
+      "path": "edca_code/scripts/early_design_assumptions/flat_plate.py",
+      "sha256": "2f0cb653341206d827b25b344a38021e7451700df599ec4f8ab90b6e102b6858"
+    },
+    {
+      "path": "edca_code/scripts/early_design_assumptions/reinforcement.py",
+      "sha256": "8c7269dd17a2a454a45da182145f1b07f2197efa82a64a206afae77fcdf069ce"
+    },
+    {
+      "path": "edca_code/scripts/run_edca.py",
+      "sha256": "c30bb4d46deb2d8d65bb1ebdfc5a45996b040dfba45cb24528cfd9c7b9406c63"
+    }
+  ],
+  "repository_root": "/Users/benjaminsalop/Desktop/Oxford/Research/edca",
+  "validation_tool_file_hashes": [
+    {
+      "path": "PRODUCTION_REACHABILITY_20260825.md",
+      "sha256": "3d67037a85897c2bab2ebfce5abb861d1ca3e0d1664959e0071bcc6b2fefe512"
+    },
+    {
+      "path": "STRUCTURAL_IMPLEMENTATION_20260825.md",
+      "sha256": "c5c4ac1074726b0facea249682f847d5ad8239e9531446364c22cc68e14333cf"
+    },
+    {
+      "path": "STRUCTURAL_METHODOLOGY_AUDIT.md",
+      "sha256": "5c2d1955008a2cf2317ae60f2bcba826b972b732383e67aa6fa5857a2ab5e0fc"
+    },
+    {
+      "path": "scripts/freeze_corrected_analytical_baseline_v2.py",
+      "sha256": "982b6e160ff381259972beabaa1deba46e76e47981b5f12fee2d88101c779922"
+    },
+    {
+      "path": "scripts/postprocess_corrected_baseline_v2.py",
+      "sha256": "46555dba12d81ea7194bc4523b74dbea4ac3bff3b6e1bc2bd8f0d40c25af6a75"
+    }
+  ]
+}

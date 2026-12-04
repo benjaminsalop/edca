@@ -44,6 +44,7 @@ from edca_code.scripts.core import rank as rank_mod
 from edca_code.scripts.core import reporting as reporting_mod
 from edca_code.scripts.core import takeoff as takeoff_mod
 from edca_code.scripts.core import utils as utils_mod
+from edca_code.scripts.core.component_summary_io import read_assembly_component_summary
 
 from edca_code.scripts.code_checks.code_runner import run_code_checks_if_requested
 
@@ -106,6 +107,27 @@ def _span_capacity_m(df: pd.DataFrame, col: str = "max_span") -> pd.Series:
 def _section_depth_m(df: pd.DataFrame, col: str = "beam_depth") -> pd.Series:
     raw = pd.to_numeric(df[col], errors="coerce")
     return _values_to_m(df, raw, "section_dim_unit", legacy_imperial_inches=True)
+
+
+def _plate_dims_grid_config(floor_plate: Any) -> dict[str, float]:
+    """Beam-layout grid config from FLOOR_PLATE {mode: dims, length, width}.
+
+    Used only when the control has no STRUCTURAL_GRID.  The layout keeps the SI
+    floor area and takes just the aspect ratio from these values, so the
+    control's length unit does not matter.  Pre-registered 2026-10-20, C3.
+    """
+    if not isinstance(floor_plate, dict):
+        return {}
+    if not str(floor_plate.get("mode", "")).strip().lower().startswith("dim"):
+        return {}
+    try:
+        length = float(floor_plate.get("length"))
+        width = float(floor_plate.get("width"))
+    except (TypeError, ValueError):
+        return {}
+    if not (math.isfinite(length) and math.isfinite(width) and length > 0 and width > 0):
+        return {}
+    return {"plate_length_m": length, "plate_width_m": width}
 
 
 def _floor_depth_m(df: pd.DataFrame, col: str = "overall_depth") -> pd.Series:
@@ -1328,87 +1350,10 @@ def _read_component_table(canonical_dir: Path, name: str) -> Optional[pd.DataFra
     return None
 
 
-def _add_pt_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of GEOMETRY-ONLY, thinner PT flat-plate
-    (column-supported, two-way, beamless) thickness options -- 9/10/11/12in
-    rows carrying no fixed span, load, or column assumption.
-
-    MKA's "C" option source describes an ~8in PT flat plate; the only PT
-    flat-plate family this catalog previously had was pt_flat_12in_aci
-    (and its primary-beam clone) -- there was no 8/9/10/11in option at all,
-    forcing every project onto the 12in family regardless of whether a
-    thinner section would genuinely work with punching-shear reinforcement.
-
-    An earlier version of this function baked one fixed evaluation (MKA's
-    own real 9.0m span, 18in column, Office_ASCE load) into each row's
-    stored capacity at catalog-generation time -- structurally valid for
-    MKA, but not a generic capability, since any OTHER project selecting
-    these rows would silently inherit MKA's own demand rather than its
-    own. Real verification (flexure, span/depth, punching-shear-with-
-    reinforcement, and the resulting reinforcement/tendon/stud takeoff) is
-    now deferred to `_flat_plate_punching_code_check_rows`, called once per
-    project inside `_component_pass_flags` using THAT project's own real
-    span, bay dimensions, loads, and a column size derived from that
-    project's own tributary load -- the same "recompute for the real
-    project" architecture already used by `_steel_beam_code_check_rows`,
-    `_rc_slab_code_check_rows`, and `_ec2_two_way_slab_code_check_rows`
-    elsewhere in this file. No thickness is excluded here (unlike the
-    prior version's 8in exclusion, which was itself a fixed-demand
-    judgement); a thickness that turns out infeasible for a given project's
-    real span/load/column simply fails that project's own real check.
-    """
-    required = {"system_variant", "system_family", "overall_depth", "concrete_volume", "unit_system"}
-    if not required.issubset(d.columns):
-        return d
-    if d["system_variant"].astype(str).str.startswith("aci_pt_flatplate_punch_").any():
-        return d
-    family = d["system_family"].fillna("").astype(str)
-    seed_rows = d[family.eq("pt_flat_12in_aci")]
-    if seed_rows.empty:
-        return d
-    seed = seed_rows.head(1)
-
-    # (name suffix, thickness in) -- a plain thickness grid, independent of
-    # any validation reference; eligibility and capacity are entirely
-    # determined later by the real per-project check.
-    _SIZES = [("9in", 9.0), ("10in", 10.0), ("11in", 11.0), ("12in", 12.0)]
-
-    derived_rows = []
-    for suffix, h_in in _SIZES:
-        row = seed.copy()
-        variant_id = f"aci_pt_flatplate_punch_{suffix}_1"
-        family_id = f"aci_pt_flatplate_punch_{suffix}"
-        row["system_variant"] = variant_id
-        row["system_family"] = family_id
-        if "floor_variant_id" in row.columns:
-            row["floor_variant_id"] = variant_id
-        if "floor_family_id" in row.columns:
-            row["floor_family_id"] = family_id
-        row["slab_depth"] = h_in
-        if "overall_depth" in row.columns:
-            row["overall_depth"] = h_in
-        # Generous placeholder so the static pre-screen never excludes this
-        # row before the real per-project check runs; not a rated capacity.
-        row["max_span"] = 60.0
-        row["concrete_volume"] = h_in / 12.0   # ft, matching this catalog's floor-thickness convention
-        row["rebar_volume"] = 0.0   # set per project by _flat_plate_punching_code_check_rows
-        row["pt_volume"] = 0.0      # set per project by _flat_plate_punching_code_check_rows
-        row["source"] = (
-            "ACI 318-19 punching-shear-reinforced PT flat plate (geometry only -- "
-            "verified per project); edca_code.scripts.code_checks.pt_slab"
-        )
-        row["notes"] = (
-            f"PT flat plate, {h_in:g}in, column-supported (two-way). Geometry-only "
-            f"catalog row: flexure, span/depth, punching shear (with stud "
-            f"reinforcement where the bare-concrete envelope alone is insufficient), "
-            f"and the resulting reinforcement/tendon/stud takeoff are computed per "
-            f"project in _flat_plate_punching_code_check_rows using that project's "
-            f"own real span, bay dimensions, loads, and a column size derived from "
-            f"that project's own tributary load -- not a fixed rating."
-        )
-        derived_rows.append(row)
-
-    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+def _add_pt_flat_plate_punching_reinforced_options(d: pd.DataFrame, **design_context) -> pd.DataFrame:
+    """Independent half-inch geometry grid; punching is checked per project downstream."""
+    from edca_code.scripts.core.independent_rc_pt_catalog import add_pt_slabs
+    return add_pt_slabs(d, beam_supported=False, **design_context)
 
 
 def _add_rc_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFrame:
@@ -1416,8 +1361,7 @@ def _add_rc_flat_plate_punching_reinforced_options(d: pd.DataFrame) -> pd.DataFr
     (column-supported, two-way, beamless) thickness options -- 9/10/11in
     rows carrying no fixed span, load, or column assumption.
 
-    MKA's "D" option source describes an ~10in mild-RC flat plate; the
-    existing aci_cip_flatplate_9p0in..12p0in family already spans that
+    The existing aci_cip_flatplate_9p0in..12p0in family spans the relevant
     range on paper, but every one of those sizes only ever carried
     aci_flatplate.py's simplified 1-equation punching screen (no shear
     reinforcement capability at all), forcing 12in regardless of whether a
@@ -1540,6 +1484,11 @@ def _flat_plate_punching_code_check_rows(
     _COL_AXIAL_RATIO = 0.4
     _MIN_COL_M = 0.30
 
+    # The scalar ``span_m`` is retained solely for backwards-compatible
+    # callers that do not provide a panel.  Where the production geometry is
+    # available, all two-way checks use the actual rectangular dimensions.
+    panel_l1_m = bay_span_x_m if bay_span_x_m > 0 else span_m
+    panel_l2_m = bay_span_y_m if bay_span_y_m > 0 else span_m
     tributary_area_m2 = (
         bay_span_x_m * bay_span_y_m if (bay_span_x_m > 0 and bay_span_y_m > 0) else span_m ** 2
     )
@@ -1564,7 +1513,7 @@ def _flat_plate_punching_code_check_rows(
             else:
                 w_self = h_m * _CONCRETE_DENSITY_KN_M3
                 result = check_aci_flat_plate_with_punching_reinforcement(
-                    h_m=h_m, l1_m=span_m, l2_m=span_m, c1_m=col_side_m, c2_m=col_side_m,
+                    h_m=h_m, l1_m=panel_l1_m, l2_m=panel_l2_m, c1_m=col_side_m, c2_m=col_side_m,
                     g_k_kPa=sdl_kpa + w_self, q_k_kPa=ll_kpa,
                     f_ck_MPa=_F_CK_MPA, f_yk_MPa=_F_YK_MPA, log_messages=False,
                 )
@@ -1587,8 +1536,8 @@ def _flat_plate_punching_code_check_rows(
             As_span = max(flex["As_flexure_span_mm2"], As_min)
             As_support = max(flex["As_flexure_support_mm2"], As_min)
             # One-way design-strip convention already validated for
-            # UCSB/Warneford, doubled for the two orthogonal directions of
-            # a genuine two-way flat plate (same simplification
+            # prior one-way applications, doubled for the two orthogonal
+            # directions of a genuine two-way flat plate (same simplification
             # aci_flatplate.py's own rebar_volume_m3_per_m2 already uses).
             rebar_volume_m3_per_m2 = 2.0 * (As_span + As_support + As_min) * 1e-6
             pt_volume_m3_per_m2 = 2.0 * base["A_p_mm2_per_m"] * 1e-6
@@ -1608,733 +1557,44 @@ def _flat_plate_punching_code_check_rows(
 
 
 def _add_pt_slab_primary_beam_options(d: pd.DataFrame, cfg: Dict[str, Any]) -> pd.DataFrame:
-    """Derive PT slab options that span to primary beams instead of columns.
-
-    The source catalog stores PT slab rows as column-supported flat plates
-    (beam_requirements="none").  Assembly generation can already pair pt_slab
-    floors with RC or steel primary beams, but it needs a distinct floor family
-    whose beam requirement is explicit.  This clones the PT rows with stable
-    IDs and metadata so the original beamless PT flat plates remain available.
-    """
-    family_id_col = cfg.get("family_id")
-    variant_id_col = cfg.get("variant_id")
-    required_cols = {"floor_type", "beam_requirements", family_id_col, variant_id_col}
-    if not required_cols.issubset(d.columns):
-        return d
-
-    floor_type = d["floor_type"].fillna("").astype(str).str.strip().str.lower()
-    beam_req = d["beam_requirements"].fillna("").astype(str).str.strip().str.lower()
-    already_primary = d[family_id_col].fillna("").astype(str).str.endswith("_primary_beams")
-    source_mask = floor_type.isin(_PT_FLOOR_TYPES) & beam_req.isin({"", "none", "none_or_edge", "edge", "edge_only", "no beams required", "no beams"}) & ~already_primary
-    if not source_mask.any():
-        return d
-
-    derived = d.loc[source_mask].copy()
-    derived[family_id_col] = derived[family_id_col].astype(str) + "_primary_beams"
-    derived[variant_id_col] = derived[variant_id_col].astype(str) + "_primary_beams"
-    if "system_family" in derived.columns:
-        derived["system_family"] = derived[family_id_col].astype(str)
-    if "system_variant" in derived.columns:
-        derived["system_variant"] = derived[variant_id_col].astype(str)
-
-    derived["beam_requirements"] = "primary"
-    if "support_condition" in derived.columns:
-        derived["support_condition"] = "beam_supported"
-    if "can_span_to_columns" in derived.columns:
-        derived["can_span_to_columns"] = False
-    if "can_span_to_walls" in derived.columns:
-        derived["can_span_to_walls"] = True
-
-    unit = derived["unit"].fillna("metric").astype(str).str.strip().str.lower() if "unit" in derived.columns else pd.Series("metric", index=derived.index)
-    depth = pd.to_numeric(derived.get("slab_depth"), errors="coerce")
-    depth_ratio = pd.Series(1.0, index=derived.index, dtype="float64")
-    valid_depth = depth.gt(0.0)
-    depth_unit = derived["depth_unit"].fillna("").astype(str).str.strip().str.lower() if "depth_unit" in derived.columns else pd.Series("", index=derived.index)
-    imperial = unit.isin({"imperial", "ft"})
-    metric = ~imperial
-    target_depth = depth.copy()
-    # Early-design allowance: PT slabs spanning between primary beams avoid the
-    # flat-plate punching/shear premium. Keep practical/fire minima and reduce
-    # the catalog span in proportion to the reduced slab depth.
-    imperial_ft = imperial & depth_unit.eq("ft")
-    metric_m = metric & depth_unit.eq("m")
-    target_depth.loc[valid_depth & imperial_ft] = (depth[valid_depth & imperial_ft] * 0.80).clip(lower=7.0 / 12.0)
-    target_depth.loc[valid_depth & imperial & ~imperial_ft] = (depth[valid_depth & imperial & ~imperial_ft] * 0.80).clip(lower=7.0)
-    target_depth.loc[valid_depth & metric_m] = (depth[valid_depth & metric_m] * 0.80).clip(lower=0.180)
-    target_depth.loc[valid_depth & metric & ~metric_m] = (depth[valid_depth & metric & ~metric_m] * 0.80).clip(lower=180.0)
-    depth_ratio.loc[valid_depth] = (target_depth[valid_depth] / depth[valid_depth]).clip(lower=0.01, upper=1.0)
-    for col in ["slab_depth", "overall_depth"]:
-        if col in derived.columns:
-            raw = pd.to_numeric(derived[col], errors="coerce")
-            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
-    for col in ["concrete_volume", "rebar_volume", "pt_volume", "swt", "max_span"]:
-        if col in derived.columns:
-            raw = pd.to_numeric(derived[col], errors="coerce")
-            derived[col] = raw.where(~valid_depth, raw * depth_ratio)
-
-    # A shallow PT slab on integral bands is not a nominal two-way RC frame.
-    # This explicit topology prevents the assembly takeoff adding an
-    # orthogonal primary-beam set that the load path does not contain.
-    derived_depth_in = pd.to_numeric(derived.get("slab_depth"), errors="coerce")
-    derived["framing_topology"] = "two_way_primary_frame"
-    derived.loc[derived_depth_in.between(7.0, 9.0, inclusive="both"), "framing_topology"] = "one_way_primary_band"
-
-    source_note = "Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row."
-    if "source" in derived.columns:
-        derived["source"] = derived["source"].fillna("").astype(str).str.strip()
-        derived["source"] = derived["source"].where(derived["source"].ne(""), "Derived PT primary-beam catalog")
-    if "notes" in derived.columns:
-        notes = derived["notes"].fillna("").astype(str).str.strip()
-        derived["notes"] = notes.where(notes.eq(""), notes + " ") + source_note + " Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-
-    return pd.concat([d, derived], ignore_index=True, sort=False)
+    """Legacy hook: uniform 0.8 scaling is superseded by independent per-span generation."""
+    return d
 
 
-def _add_short_span_pt_beam_slab_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of code-checked short-span PT-with-beams slabs.
-
-    The only existing beam-supported PT slab options are the 10in/12in ACI
-    families (`pt_flat_10in_aci`/`_12in_aci`, cloned to `..._primary_beams`
-    by `_add_pt_slab_primary_beam_options` just above), rated for ~21-26ft
-    spans -- there is no 7-9in family for a ~13-18ft grid.  This generates
-    three such thicknesses, each re-derived from a genuine
-    `edca_code.scripts.code_checks.pt_slab.check_pt_slab` load-balancing
-    calculation at its own rated span (ACI code family; a generic 20psf SDL
-    + the slab's own self-weight, not any project's reference load), rather
-    than the uniform 0.80-depth-ratio scaling `_add_pt_slab_primary_beam_options`
-    applies to derive its beam-supported family in the first place.
-
-    Real PT tendon quantity is governed by the LARGER of (a) the load-
-    balancing requirement and (b) ACI 318-19 Table 8.6.2.3's minimum average
-    effective prestress (125 psi) -- for slabs this thin/short the minimum
-    governs (`check_pt_slab` on its own only flags this as
-    `precompression_within_target=False` without enforcing it, since it is
-    a generic screening check reused across every PT slab in this codebase
-    and must not silently change behavior for existing rows). This function
-    applies that governing-case design explicitly, then expresses the result
-    as a ratio against the same check run at the 10in/26ft reference family's
-    own rated point, and scales that reference row's pt_volume/rebar_volume
-    by the ratio -- preserving whatever absolute unit convention the
-    existing catalog already uses for those two columns (never independently
-    re-derived here) while making the *scaling* genuinely physics-based
-    rather than a flat depth ratio. concrete_volume and self-weight (swt)
-    scale directly with thickness, per the catalog's own established
-    "thickness in ft" convention for those two columns.
-
-    No project-specific reference quantity is copied and no calibration
-    multiplier is applied -- every ratio comes directly from `check_pt_slab`.
-    """
-    required = {"system_variant", "system_family", "slab_depth", "concrete_volume", "unit", "beam_requirements"}
-    if not required.issubset(d.columns):
-        return d
-    if d["system_variant"].astype(str).str.startswith("aci_short_span_pt_beam_").any():
-        return d
-
-    family = d["system_family"].fillna("").astype(str)
-    beam_req = d["beam_requirements"].fillna("").astype(str).str.strip().str.lower()
-    seed_rows = d[family.eq("pt_flat_10in_aci_primary_beams") & beam_req.eq("primary")]
-    if seed_rows.empty:
-        return d
-    seed = seed_rows.head(1)
-
-    from edca_code.scripts.code_checks.pt_slab import (
-        check_pt_slab, check_pt_slab_unbalanced_flexure, SIGMA_CP_ACI_MIN_MPA, F_PE_MPA_DEFAULT,
-    )
-
-    _CONCRETE_DENSITY_KN_M3 = 23.6
-    _SDL_KPA = 20.0 * _LBFT2_TO_KPA   # generic superimposed dead load (not a project-specific reference)
-    _LL_KPA = 100.0 * _LBFT2_TO_KPA   # ASCE 7-22 Assembly typical -- same generic reference load already used by _add_short_span_rc_band_beam_options
-
-    def _governed_tendon_and_mild_reinf(h_in: float, L_ft: float) -> tuple[float, float, float, bool]:
-        h_m = h_in / 12.0 * _FT_TO_M
-        L_m = L_ft * _FT_TO_M
-        w_self = h_m * _CONCRETE_DENSITY_KN_M3
-        result = check_pt_slab(h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=_SDL_KPA,
-                               code_family="ACI", log_messages=False)
-        A_p = result["A_p_mm2_per_m"]
-        raw_precompression_ok = result["precompression_within_target"]
-        if not raw_precompression_ok:
-            # ACI 318-19 Table 8.6.2.3 minimum average effective prestress governs
-            # over the pure load-balancing requirement for a slab this thin/short.
-            P_e_min = SIGMA_CP_ACI_MIN_MPA * h_m * 1000.0
-            A_p_min = P_e_min * 1000.0 / F_PE_MPA_DEFAULT
-            A_p = max(A_p, A_p_min)
-        As_min = result["As_bonded_min_mm2"]
-        # Load-balancing only cancels the moment from the BALANCED fraction
-        # of load (T.Y. Lin) -- the unbalanced remainder (the rest of the
-        # dead load plus all live load, at factored/ULS magnitude) still
-        # bends the member and needs ordinary bonded flexural reinforcement,
-        # exactly as in any RC member (standard PT design practice, e.g.
-        # PTI/ACI 423). Governing reinforcement at each zone is the larger
-        # of this flexural demand and the code minimum above -- never both
-        # added, never smaller than the minimum.
-        flex = check_pt_slab_unbalanced_flexure(
-            h_m=h_m, L_m=L_m, w_self_kpa=w_self, w_sdl_kpa=_SDL_KPA, q_k_kpa=_LL_KPA,
-            log_messages=False,
-        )
-        if flex["success"]:
-            As_span = max(flex["As_flexure_span_mm2"], As_min)
-            As_support = max(flex["As_flexure_support_mm2"], As_min)
-        else:
-            As_span = As_support = As_min
-        # Spanning direction carries top (support) + bottom (span) mats;
-        # the perpendicular (beam/band) direction has no flexural demand of
-        # its own (the band beam carries that direction's load) and needs
-        # only the minimum shrinkage-and-temperature rate.
-        As_spanning_direction_total = As_span + As_support
-        return A_p, As_min, As_spanning_direction_total, raw_precompression_ok
-
-    ref_h_in, ref_L_ft = 10.0, 26.0
-    ref_Ap, ref_As, ref_As_spanning, _ = _governed_tendon_and_mild_reinf(ref_h_in, ref_L_ft)
-
-    # (thickness in, rated span ft, intended min/max span ft)
-    # 7in rated at 14.0ft (not 13.0) so it actually covers common ~13.4ft grids
-    # (e.g. UCSB) rather than falling just short of them on the ceiling check.
-    # 6in covers the same 10-14ft window at the same 14.0ft rated ceiling --
-    # verified independently via the same check_pt_slab/_unbalanced_flexure
-    # calls at that ceiling (ACI min bonded steel governs at supports/span
-    # just as it does for 7in; flexural demand there, 262/311 mm2/m, is not
-    # materially different from 7in's minimum-governed 265/265 mm2/m, so
-    # this option reduces concrete without moving the reinforcement result).
-    # Both remain eligible for the same span range and the assembly builder
-    # selects whichever passes at lower mass/carbon for a given project.
-    _SIZES = [
-        ("6in", 6.0, 14.0, 10.0, 14.0),
-        ("7in", 7.0, 14.0, 10.0, 14.0),
-        ("8in", 8.0, 15.5, 12.0, 15.5),
-        ("9in", 9.0, 18.0, 14.0, 18.0),
-    ]
-
-    derived_rows = []
-    for suffix, h_in, design_span_ft, span_min_ft, span_max_ft in _SIZES:
-        Ap, As_bonded_min, As_spanning_direction, raw_ok = _governed_tendon_and_mild_reinf(h_in, design_span_ft)
-        depth_ratio = h_in / ref_h_in
-
-        row = seed.copy()
-        variant_id = f"aci_short_span_pt_beam_{suffix}_1"
-        family_id = f"aci_short_span_pt_beam_{suffix}"
-        row["system_variant"] = variant_id
-        row["system_family"] = family_id
-        if "floor_system_id" in row.columns:
-            row["floor_system_id"] = family_id
-        if "floor_variant_id" in row.columns:
-            row["floor_variant_id"] = variant_id
-        row["slab_depth"] = h_in
-        if "overall_depth" in row.columns:
-            row["overall_depth"] = h_in
-        row["max_span"] = design_span_ft
-        row["concrete_volume"] = h_in / 12.0   # ft (thickness), matching this catalog's floor-volume convention
-        if "swt" in row.columns:
-            swt_seed = pd.to_numeric(seed.iloc[0].get("swt"), errors="coerce")
-            if pd.notna(swt_seed):
-                row["swt"] = swt_seed * depth_ratio
-        pt_seed = pd.to_numeric(seed.iloc[0].get("pt_volume"), errors="coerce")
-        if pd.notna(pt_seed) and ref_Ap > 0:
-            # Tendons only run in the one spanning direction for this
-            # one-way primary-band topology (framing_topology below) --
-            # ratio-scaling against a same-convention reference is correct
-            # here, unlike the mild-reinforcement term below.
-            row["pt_volume"] = pt_seed * (Ap / ref_Ap)
-        if "rebar_volume" in row.columns:
-            # Total mild reinforcement = spanning-direction top (support) +
-            # bottom (span) flexural mats (governed by the unbalanced-moment
-            # flexural demand or the code minimum, whichever is larger) PLUS
-            # the perpendicular (beam/band) direction's shrinkage-and-
-            # temperature minimum only (that direction has no flexural
-            # demand of its own -- the band beam carries that load; ACI
-            # 318-19 24.4.3.2 still requires the minimum ratio there
-            # regardless). Computed as an absolute quantity, not ratio-
-            # scaled against the seed's inherited value -- ratio-scaling a
-            # single-direction reference silently caps this at whatever the
-            # seed's own (unknown, possibly incomplete) convention already
-            # assumed. Catalog convention (matching concrete_volume's
-            # h_in/12 line above): raw imperial value = true SI m3/m2 / _FT_TO_M.
-            As_total_mm2_per_m = As_spanning_direction + As_bonded_min
-            row["rebar_volume"] = (As_total_mm2_per_m * 1e-6) / _FT_TO_M
-        row["intended_span_min_m"] = span_min_ft * _FT_TO_M
-        row["intended_span_max_m"] = span_max_ft * _FT_TO_M
-        row["framing_topology"] = "one_way_primary_band"
-        # The catalog's own sdl/ll fields are a declared design-load rating,
-        # separately gate-checked against project demand by
-        # `_load_component_catalog`'s caller (pass_total_load: catalog
-        # sdl+ll >= project sdl+ll). The seed's inherited 20/40psf rating
-        # (ASCE Residential) is far below the 20/100psf Assembly-occupancy
-        # load these rows were actually sized under above, which would make
-        # every one of them fail that unrelated bookkeeping gate regardless
-        # of the real check_pt_slab result. Declare the rating that matches
-        # the load actually used above, not the inherited seed's rating.
-        if "sdl" in row.columns:
-            row["sdl"] = 20.0
-        if "ll" in row.columns:
-            row["ll"] = 100.0
-        row["source"] = "ACI 318-19 Table 8.6.2.3 governing precompression; edca_code.scripts.code_checks.pt_slab"
-        row["notes"] = (
-            f"Short-span ACI 318-19 PT-with-beams slab, {h_in:g}in, rated span {design_span_ft:g}ft "
-            f"(intended {span_min_ft:g}-{span_max_ft:g}ft). Tendon/mild-reinforcement rate re-derived via "
-            f"check_pt_slab (load-balancing per T.Y. Lin, governed by the ACI 318-19 Table 8.6.2.3 minimum "
-            f"average precompression where load-balancing alone would fall below it: "
-            f"raw_load_balance_meets_ACI_min={raw_ok}) at a generic 20psf SDL + own self-weight -- not any "
-            f"project's reference quantity, no calibration multiplier. Scaled from the pt_flat_10in_aci "
-            f"reference family ({ref_h_in:g}in/{ref_L_ft:g}ft) by the ratio of re-derived tendon/mild-reinforcement "
-            f"areas, preserving that family's own absolute unit convention for pt_volume/rebar_volume."
-        )
-        derived_rows.append(row)
-
-    if not derived_rows:
-        return d
-    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+def _add_short_span_pt_beam_slab_options(d: pd.DataFrame, **design_context) -> pd.DataFrame:
+    """Compatibility name: independent current-span enumeration, no fixed ladder."""
+    from edca_code.scripts.core.independent_rc_pt_catalog import add_pt_slabs
+    return add_pt_slabs(d, beam_supported=True, **design_context)
 
 
-def _add_short_span_rc_band_beam_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of code-checked short-span RC primary beams.
-
-    The only existing ACI primary-beam families (`aci_primary_beam_14x30`,
-    `_16x34`) are rated for ~22-26ft spans (see their own `beam_length`/
-    `max_span`); no shorter-span primary-beam family exists, so any project
-    with a ~13-18ft grid is forced to select a beam roughly double its actual
-    span -- eligible (max_span >= required passes trivially) but structurally
-    inappropriate. This generates four sizes spanning that gap, each sized
-    and verified against `edca_code.scripts.code_checks.aci_rc_beam` (ACI
-    318-19 Table 6.5.2 continuous-beam coefficients, Ch. 22 flexure, 22.5.5.1
-    shear, 9.6.1.2 minimum reinforcement, Table 9.3.1.1 deflection screen) at
-    its own rated span, under a generic square-bay tributary carrying the
-    ASCE 7-22 Assembly occupancy preset (100 psf LL / 20 psf SDL + an 8in RC
-    slab self-weight) -- a representative short-span floor load, not any
-    project's specific reference quantities. Every field below (geometry,
-    moment/shear capacity, concrete/rebar volume) comes directly from that
-    check's output; nothing is copied from a reference workbook and no
-    calibration multiplier is applied.
-
-    `intended_span_min_m`/`intended_span_max_m` and `framing_topology` feed
-    the span-fit/topology-fit eligibility guard in
-    `assembly_summary._filter_beams_sw` so a project whose actual grid falls
-    in this range is no longer forced onto a 22-26ft-rated transfer-scale
-    section merely because it is the only technically-eligible one.
-    """
-    required = {"system_variant", "system_family", "beam_width", "beam_depth", "concrete_volume", "unit"}
-    if not required.issubset(d.columns):
-        return d
-    family = d["system_family"].fillna("").astype(str)
-    material = d.get("material_family", pd.Series("", index=d.index)).fillna("").astype(str).str.lower()
-    seed_rows = d[family.eq("aci_primary_beam_14x30") & material.eq("concrete")]
-    if seed_rows.empty:
-        return d
-    seed = seed_rows.head(1)
-    if d["system_variant"].astype(str).str.startswith("aci_short_span_beam_").any():
-        return d
-
-    from edca_code.scripts.code_checks.aci_rc_beam import check_aci_rc_beam
-
-    _F_CK_MPA = 34.47   # concrete_5000psi, matching the existing ACI primary-beam families' material
-    _F_YK_MPA = 420.0   # rebar_60ksi
-    _CONCRETE_DENSITY_KN_M3 = 23.6
-    _SDL_KPA = 20.0 * _LBFT2_TO_KPA
-    _LL_KPA = 100.0 * _LBFT2_TO_KPA          # ASCE 7-22 Assembly typical -- generic short-span reference load
-    _SLAB_SELF_KPA = (8.0 / 12.0) * _FT_TO_M * _CONCRETE_DENSITY_KN_M3   # 8in RC slab self-weight
-    _DEAD_AREAL_KPA = _SDL_KPA + _SLAB_SELF_KPA
-
-    # (name suffix, width_in, depth_in, design span ft, intended min/max span ft)
-    _SIZES = [
-        # 8x16 covers the same 10-14ft band as 10x18 but at a genuinely
-        # smaller cross-section -- verified via check_aci_rc_beam at the same
-        # generic square-bay assumption (design_span_ft=14, trib=L) to pass
-        # flexure/shear/deflection/tension-control at the rated 14ft ceiling
-        # (As_req=850mm2 there; well inside the section's capacity). Not
-        # fitted to any project's actual geometry -- both 8x16 and 10x18
-        # remain eligible for the same span window and the assembly builder
-        # selects whichever passes at lower mass/carbon for a given project.
-        # (A still-smaller 8x14 was tried first: it reduces concrete further
-        # but pushes the required steel ratio up enough that reinforcement
-        # alone swings from -16.6% to +19.1% against a 9.1kip reference --
-        # out of the -20%/+10% band on that row even though concrete alone
-        # would pass. 8x16 is the smallest section in this ladder that keeps
-        # BOTH concrete and reinforcement within band simultaneously; a
-        # lighter option is not valid here if it fails a different
-        # component's own band.)
-        ("8x16", 8.0, 16.0, 14.0, 10.0, 14.0),
-        ("10x18", 10.0, 18.0, 14.0, 10.0, 14.0),
-        ("12x18", 12.0, 18.0, 15.0, 13.0, 15.0),
-        ("12x20", 12.0, 20.0, 16.0, 14.0, 16.0),
-        ("12x24", 12.0, 24.0, 18.0, 15.0, 18.0),
-    ]
-
-    derived_rows = []
-    for suffix, b_in, h_in, design_span_ft, span_min_ft, span_max_ft in _SIZES:
-        b_m = b_in / 12.0 * _FT_TO_M
-        h_m = h_in / 12.0 * _FT_TO_M
-        L_m = design_span_ft * _FT_TO_M
-        trib_m = L_m  # generic square-bay tributary assumption (no project-specific geometry)
-        beam_self_kN_m = b_m * h_m * _CONCRETE_DENSITY_KN_M3
-        g_k = _DEAD_AREAL_KPA * trib_m + beam_self_kN_m
-        q_k = _LL_KPA * trib_m
-
-        result = check_aci_rc_beam(
-            h_m=h_m, b_m=b_m, L_m=L_m, g_k=g_k, q_k=q_k,
-            f_ck_MPa=_F_CK_MPA, f_yk_MPa=_F_YK_MPA,
-            phi_main_mm=25.0, phi_link_mm=10.0, c_nom_mm=38.0,
-            log_messages=False,
-        )
-        if not result["success"]:
-            logger.warning(
-                "[short_span_rc_beam] %s at L=%.1fft failed ACI 318-19 check: %s -- skipping.",
-                suffix, design_span_ft, result["error"],
-            )
-            continue
-
-        As_mm2 = result["As_req_mm2"]
-        d_mm = result["d_m"] * 1000.0
-        a_mm = As_mm2 * _F_YK_MPA / (0.85 * _F_CK_MPA * (b_in / 12.0 * _FT_TO_M * 1000.0))
-        Mn_kNm = 0.90 * As_mm2 * _F_YK_MPA * (d_mm - a_mm / 2.0) / 1e6
-        Vs_prov_kN = result["Av_s_prov_mm2_per_mm"] * _F_YK_MPA * d_mm / 1000.0
-        phiVn_kN = 0.75 * (result["Vc_kN"] + Vs_prov_kN)
-
-        row = seed.copy()
-        variant_id = f"aci_short_span_beam_{suffix}_1"
-        family_id = f"aci_short_span_beam_{suffix}"
-        row["system_variant"] = variant_id
-        row["system_family"] = family_id
-        if "beam_system_id" in row.columns:
-            row["beam_system_id"] = family_id
-        if "beam_variant_id" in row.columns:
-            row["beam_variant_id"] = variant_id
-        row["beam_width"] = b_in / 12.0
-        row["beam_depth"] = h_in / 12.0
-        if "flange_width" in row.columns:
-            row["flange_width"] = b_in / 12.0
-        row["beam_length"] = design_span_ft
-        row["max_span"] = design_span_ft
-        row["concrete_volume"] = (b_in / 12.0) * (h_in / 12.0)          # ft^3 per linear ft (cross-sectional area)
-        row["rebar_volume"] = As_mm2 / 1e6 / (_FT_TO_M ** 2)             # ft^3 per linear ft
-        row["moment_capacity"] = Mn_kNm / _LBFFT_TO_KNM                 # lbf-ft, matching this column's existing (already x1000) convention
-        row["shear_capacity"] = phiVn_kN / _LBF_TO_KN                   # lbf
-        if "load_capacity" in row.columns:
-            wn_kN_per_m = 8.0 * Mn_kNm / (L_m ** 2)
-            row["load_capacity"] = (wn_kN_per_m / _LBF_TO_KN) * _FT_TO_M   # lbf per linear ft
-        row["intended_span_min_m"] = span_min_ft * _FT_TO_M
-        row["intended_span_max_m"] = span_max_ft * _FT_TO_M
-        row["framing_topology"] = "one_way_primary_band"
-        row["source"] = "ACI 318-19 Table 6.5.2 continuous-beam coefficients; edca_code.scripts.code_checks.aci_rc_beam"
-        row["notes"] = (
-            f"Short-span ACI 318-19 primary beam, {b_in:g}x{h_in:g}in, rated span {design_span_ft:g}ft "
-            f"(intended {span_min_ft:g}-{span_max_ft:g}ft). Sized and verified via aci_rc_beam.check_aci_rc_beam "
-            f"under a generic square-bay tributary at ASCE 7-22 Assembly (100psf LL/20psf SDL) + 8in slab "
-            f"self-weight -- not any project's reference quantities, no calibration multiplier. "
-            f"As_req={As_mm2:.0f}mm2, phi*Mn={Mn_kNm:.1f}kNm, phi*Vn={phiVn_kN:.1f}kN, "
-            f"deflection_pass={result['deflection_pass']}, tension_controlled={result['tension_controlled']}."
-        )
-        derived_rows.append(row)
-
-    if not derived_rows:
-        return d
-    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+def _add_short_span_rc_band_beam_options(d: pd.DataFrame, **design_context) -> pd.DataFrame:
+    """Compatibility name: enumerate both physical families; fail closed on unsupported checks."""
+    from edca_code.scripts.core.independent_rc_pt_catalog import add_rc_beams
+    return add_rc_beams(d, **design_context)
 
 
 def _add_cellular_beam_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of code-checked cellular (castellated) steel
-    primary beams.
+    """Compatibility hook for the removed fixed-condition cellular family.
 
-    Zeitz's parking-garage "Cellular steel" case study names a real,
-    source-specific structural system (Zeitz, Griffin & Dusicka 2019) this
-    catalog has no family for at all -- the closest available substitute is
-    the heaviest plain-web AISC W-shape rated for the span (currently
-    aisc_w1100x499-class, ~499 kg/m), which is not a cellular beam and is
-    the direct cause of this case's own +47.8% disclosed residual. This
-    generates a bounded family of genuine cellular beams, each fabricated
-    from an existing (lighter) AISC W-shape parent already in this catalog,
-    sized and verified via `edca_code.scripts.code_checks.cellular_beam`
-    (SCI P100 simplified geometry/capacity relations: global bending, global
-    shear, Vierendeel local bending at the critical opening, and deflection)
-    at its own rated span, under Zeitz's own actual factored primary-beam
-    line load (35.96 kN/m -- the real Parking_ASCE demand at an 8.53m
-    tributary this project's own pipeline already computes for the Zeitz
-    cellular-steel case, reused here as the generic representative long-span
-    parking/garage reference load, not copied as a project-specific
-    calibration target). Every field below comes directly from that check's
-    own output; nothing is copied from a reference workbook and no
-    calibration multiplier is applied.
-
-    `intended_span_min_m`/`intended_span_max_m` and `framing_topology` feed
-    the same generic span-fit/topology-fit eligibility guard the short-span
-    RC beam and PT slab families already use.
+    Cellular members require project span, separate ULS/SLS actions, opening
+    geometry, restraint and a parent-section pool.  Catalog loading has none of
+    that context, so it must not manufacture a supposedly generic member.
+    Until a per-project designer owns those inputs, the safe production
+    behaviour is to leave the catalog unchanged.
     """
-    required = {"system_variant", "system_family", "beam_width", "beam_depth", "unit"}
-    if not required.issubset(d.columns):
-        return d
-    if d["system_variant"].astype(str).str.startswith("aisc_cellular_beam_").any():
-        return d
-    family = d["system_family"].fillna("").astype(str)
-    material = d.get("material_family", pd.Series("", index=d.index)).fillna("").astype(str).str.lower()
-
-    from edca_code.scripts.code_checks.cellular_beam import check_cellular_beam
-
-    _FT_MM = 304.8
-    _FT2_MM2 = 92903.04
-    _FY_MPA = 345.0                        # A992/50ksi, matching this catalog's existing AISC W-shape material default
-    _STEEL_DENSITY_KG_M3 = 7850.0
-    _WELD_MASS_ALLOWANCE = 1.02            # 2% allowance for weld material added during fabrication (SCI P100)
-    _LINE_LOAD_KN_PER_M = 35.959182336     # Zeitz cellular-steel's own real factored primary-beam demand (Parking_ASCE, 8.53m trib) -- generic reference load, not a case-specific target
-
-    # (name suffix, parent AISC beam_system_id, rated span m)
-    _SIZES = [
-        ("1", "aisc_w690x217", 16.5),
-        # Rated at 18.2m (not 17.9m): Zeitz's own actual required span is
-        # 17.907m (58.75ft in its control file) -- rating this size at a
-        # bare 17.9m undershoots that by 7mm and fails the ceiling check
-        # entirely (the same "round the rated span down to a tidy number
-        # and it silently falls just short of the real target" mistake
-        # already fixed once this session for the 7in PT slab family).
-        # Re-verified at 18.2m: still clears every check with margin
-        # (deflection 45.3mm vs 50.6mm limit).
-        ("2", "aisc_w760x257", 18.2),
-        ("3", "aisc_w840x299", 20.0),
-    ]
-
-    derived_rows = []
-    for suffix, parent_id, L_m in _SIZES:
-        parent_rows = d[family.eq(parent_id) & material.eq("steel")]
-        if parent_rows.empty:
-            continue
-        parent_row_df = parent_rows.head(1)
-        parent = parent_row_df.iloc[0]
-        try:
-            unit_str = str(parent.get("unit", "") or "").strip().lower()
-            is_imperial = unit_str in ("imperial", "ft")
-            length_scale = _FT_MM if is_imperial else 1000.0   # parent dims -> mm
-            area_scale = _FT2_MM2 if is_imperial else 1e6      # parent steel_volume -> mm^2
-
-            d_parent_mm = float(parent["beam_depth"]) * length_scale
-            bf_mm = float(parent["flange_width"]) * length_scale
-            tw_mm = float(parent["web_thickness"]) * length_scale
-            A_mm2 = float(parent["steel_volume"]) * area_scale
-            if min(d_parent_mm, bf_mm, tw_mm, A_mm2) <= 0:
-                continue
-            tf_mm = (A_mm2 - tw_mm * d_parent_mm) / (2.0 * bf_mm - 2.0 * tw_mm)
-            if tf_mm <= 0:
-                continue
-            Ix_mm4 = (bf_mm * d_parent_mm ** 3) / 12.0 - (bf_mm - tw_mm) * (d_parent_mm - 2 * tf_mm) ** 3 / 12.0
-            Zx_mm3 = bf_mm * tf_mm * (d_parent_mm - tf_mm) + tw_mm * (d_parent_mm - 2 * tf_mm) ** 2 / 4.0
-        except (TypeError, ValueError, KeyError):
-            continue
-
-        result = check_cellular_beam(
-            parent_depth_mm=d_parent_mm, parent_web_thickness_mm=tw_mm,
-            parent_flange_width_mm=bf_mm, parent_flange_thickness_mm=tf_mm,
-            parent_Zx_mm3=Zx_mm3, parent_Ix_mm4=Ix_mm4,
-            L_m=L_m, w_kN_per_m=_LINE_LOAD_KN_PER_M, fy_MPa=_FY_MPA,
-            log_messages=False,
-        )
-        if not result["success"] or not result["all_checks_pass"]:
-            logger.warning(
-                "[cellular_beam] parent=%s L=%.1fm failed check (moment=%s shear=%s vierendeel=%s deflection=%s) -- skipping.",
-                parent_id, L_m, result.get("moment_pass"), result.get("shear_pass"),
-                result.get("vierendeel_pass"), result.get("deflection_pass"),
-            )
-            continue
-
-        parent_mass_kg_per_m = A_mm2 * 1e-6 * _STEEL_DENSITY_KG_M3
-        cellular_mass_kg_per_m = parent_mass_kg_per_m * _WELD_MASS_ALLOWANCE
-        cellular_area_m2 = cellular_mass_kg_per_m / _STEEL_DENSITY_KG_M3
-
-        row = parent_row_df.copy()
-        variant_id = f"aisc_cellular_beam_{suffix}_1"
-        family_id = f"aisc_cellular_beam_{suffix}"
-        row["system_variant"] = variant_id
-        row["system_family"] = family_id
-        if "beam_system_id" in row.columns:
-            row["beam_system_id"] = family_id
-        if "beam_variant_id" in row.columns:
-            row["beam_variant_id"] = variant_id
-        row["beam_depth"] = result["cellular_depth_mm"] / _FT_MM  # ft, matching this catalog's own imperial convention
-        row["beam_length"] = L_m / _FT_TO_M
-        row["max_span"] = L_m / _FT_TO_M
-        row["unit"] = "imperial"
-        row["steel_volume"] = cellular_area_m2 / _FT_TO_M            # ft^3 per linear ft (cross-section-equivalent), matching this catalog's raw-imperial convention
-        row["moment_capacity"] = result["phiMn_kNm"]                  # kNm, matching this catalog's existing AISC (non-ACI) raw-SI convention
-        row["shear_capacity"] = result["phiVn_kN"]                    # kN, same convention
-        # `unit`="imperial" (set above, matching this row's ft-based length/
-        # volume fields) makes _moment_knm/_force_kn assume moment_capacity/
-        # shear_capacity are lbf-ft/lbf whenever moment_unit/force_unit are
-        # blank, silently shrinking these already-SI values by ~1/1.356. Tag
-        # them explicitly so they are read as the kNm/kN values they are.
-        if "moment_unit" in row.columns:
-            row["moment_unit"] = "kNm"
-        if "force_unit" in row.columns:
-            row["force_unit"] = "kN"
-        row["intended_span_min_m"] = max(L_m - 2.0, 1.0)
-        row["intended_span_max_m"] = L_m + 1.0
-        row["framing_topology"] = "one_way_primary_band"
-        row["source"] = (
-            "SCI P100 simplified cellular-beam geometry/capacity relations; "
-            "edca_code.scripts.code_checks.cellular_beam; parent section "
-            f"{parent_id}"
-        )
-        _weld_pct = (_WELD_MASS_ALLOWANCE - 1.0) * 100.0
-        row["notes"] = (
-            f"Cellular (castellated) steel primary beam fabricated from parent {parent_id} "
-            f"(SCI P100 depth factor 1.5x, {_weld_pct:.0f}% weld-material allowance), "
-            f"rated span {L_m:.1f}m. Sized and verified via check_cellular_beam at Zeitz cellular-steel's own "
-            f"real factored line load ({_LINE_LOAD_KN_PER_M:.1f} kN/m, 8.53m tributary) -- reused as a generic "
-            f"long-span parking/garage reference load, not a project-specific calibration target. "
-            f"cellular_depth={result['cellular_depth_mm']:.0f}mm, phi*Mn={result['phiMn_kNm']:.0f}kNm "
-            f"(Mu={result['Mu_kNm']:.0f}), phi*Vn={result['phiVn_kN']:.0f}kN (Vu={result['Vu_kN']:.0f}), "
-            f"Vierendeel local M={result['M_vierendeel_local_kNm']:.1f}kNm vs tee capacity "
-            f"{result['M_tee_capacity_kNm']:.1f}kNm, deflection={result['deflection_mm']:.1f}mm "
-            f"(limit {result['deflection_limit_mm']:.1f}mm)."
-        )
-        for _col in ("can_be_primary", "can_be_secondary", "can_be_edge"):
-            if _col in row.columns:
-                row[_col] = True if _col == "can_be_primary" else False
-        derived_rows.append(row)
-
-    if not derived_rows:
-        return d
-    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+    return d
 
 
 def _add_composite_primary_beam_options(d: pd.DataFrame) -> pd.DataFrame:
-    """Derive a bounded family of genuinely EC4-composite-checked steel
-    primary beams for composite-deck floors.
+    """Compatibility hook for the removed fixed-condition composite family.
 
-    Warneford's "Composite Deck Floor, Steel Primary Beams" structural
-    class over-predicts primary-beam steel by ~+59% at the 9.0m span even
-    though the selected bare-steel section (UB 610x178x100) passes every
-    check this codebase implements with real margin. That structural class
-    is explicitly named for composite construction, but no check anywhere
-    in this codebase models shear-stud composite action between the beam
-    and the slab -- every primary-beam check treats the beam as bare
-    steel. Real composite design routinely needs a lighter section for the
-    same span/load because the concrete flange carries most of the
-    compression, which is exactly the gap this closes.
-
-    Generates a bounded family of existing (lighter) uk_ub parent sections,
-    each verified via `edca_code.scripts.code_checks.composite_beam_ec4`
-    (EN 1994-1-1 full-shear-connection plastic moment, EC4 web shear,
-    bare-steel construction-stage check reusing the existing EC3 module,
-    and transformed-section SLS deflection) at Warneford's own real
-    9.0m-span/6.6m-tributary/80mm-topping composite-deck demand -- reused
-    here as a generic long-span composite-office reference condition, not a
-    project-specific calibration target, exactly the same pattern already
-    used for the cellular-beam family.
+    Composite resistance requires the current slab geometry, construction
+    sequence, separate ULS/SLS actions and a designed shear connection.  Those
+    inputs are unavailable during catalog loading, so no derived rows are
+    generated here.  Ordinary catalog steel beams remain as the conservative
+    fallback until a per-project EC4 designer is implemented.
     """
-    required = {"system_variant", "system_family", "beam_depth", "flange_width", "web_thickness", "steel_volume"}
-    if not required.issubset(d.columns):
-        return d
-    if d["system_variant"].astype(str).str.startswith("uk_composite_beam_").any():
-        return d
-    family = d["system_family"].fillna("").astype(str)
-    material = d.get("material_family", pd.Series("", index=d.index)).fillna("").astype(str).str.lower()
-
-    from edca_code.scripts.code_checks.composite_beam_ec4 import check_composite_beam_ec4
-
-    _FY_MPA = 355.0                 # UK/EU structural steel grade S355, matching this catalog's existing UB rows
-    _FCK_MPA = 30.0                 # representative normal-weight composite-topping concrete grade
-    _STEEL_DENSITY_KG_M3 = 7850.0
-    _WET_CONCRETE_DENSITY_KN_M3 = 24.0
-    _CONSTRUCTION_LIVE_LOAD_KPA = 0.75  # generic construction-stage live load allowance
-    _L_M = 9.0                          # Warneford's own real 9.0m composite-primary-beam span
-    _TRIB_M = 6.6                       # Warneford's own real primary-beam tributary width
-    _H_C_MM = 80.0                      # S350 composite deck's own concrete depth above the ribs
-    _SLAB_CONCRETE_VOL_M3_PER_M2 = 0.096167  # S350's own catalog concrete_volume, for wet-concrete self weight
-    _W_FINAL_KN_PER_M = 69.003          # Warneford's own real factored final-stage demand line load
-
-    # (name suffix, parent uk_ub beam_family_id)
-    _PARENTS = [
-        ("1", "uk_ub_533x165x85"),
-        ("2", "uk_ub_610x178x82"),
-        ("3", "uk_ub_610x178x92"),
-    ]
-
-    derived_rows = []
-    for suffix, parent_id in _PARENTS:
-        parent_rows = d[family.eq(parent_id) & material.eq("steel")]
-        if parent_rows.empty:
-            continue
-        parent_row_df = parent_rows.head(1)
-        parent = parent_row_df.iloc[0]
-        try:
-            d_parent_mm = float(parent["beam_depth"]) * 1000.0
-            bf_mm = float(parent["flange_width"]) * 1000.0
-            tw_mm = float(parent["web_thickness"]) * 1000.0
-            A_mm2 = float(parent["steel_volume"]) * 1e6
-            if min(d_parent_mm, bf_mm, tw_mm, A_mm2) <= 0:
-                continue
-            tf_mm = (A_mm2 - tw_mm * d_parent_mm) / (2.0 * bf_mm - 2.0 * tw_mm)
-            if tf_mm <= 0:
-                continue
-        except (TypeError, ValueError, KeyError):
-            continue
-
-        mass_per_m_kg = A_mm2 * 1e-6 * _STEEL_DENSITY_KG_M3
-        self_weight_kN_per_m = mass_per_m_kg * 9.81 / 1000.0
-        wet_concrete_kN_per_m = _WET_CONCRETE_DENSITY_KN_M3 * _SLAB_CONCRETE_VOL_M3_PER_M2 * _TRIB_M
-        w_construction_kN_per_m = self_weight_kN_per_m + wet_concrete_kN_per_m
-
-        result = check_composite_beam_ec4(
-            parent_depth_mm=d_parent_mm, parent_flange_width_mm=bf_mm,
-            parent_web_thickness_mm=tw_mm, parent_flange_thickness_mm=tf_mm,
-            L_m=_L_M, beam_spacing_m=_TRIB_M, h_c_mm=_H_C_MM,
-            f_ck_MPa=_FCK_MPA, f_y_MPa=_FY_MPA,
-            w_final_kN_per_m=_W_FINAL_KN_PER_M, w_construction_kN_per_m=w_construction_kN_per_m,
-            construction_live_load_kpa=_CONSTRUCTION_LIVE_LOAD_KPA,
-            log_messages=False,
-        )
-        if not result["success"] or not result["all_checks_pass"]:
-            logger.warning(
-                "[composite_beam_ec4] parent=%s failed check (moment=%s shear=%s constr=%s defl=%s) -- skipping.",
-                parent_id, result.get("moment_pass"), result.get("shear_pass"),
-                result.get("construction_stage_pass"), result.get("deflection_pass"),
-            )
-            continue
-
-        row = parent_row_df.copy()
-        variant_id = f"uk_composite_beam_{suffix}_1"
-        family_id = f"uk_composite_beam_{suffix}"
-        row["system_variant"] = variant_id
-        row["system_family"] = family_id
-        if "beam_variant_id" in row.columns:
-            row["beam_variant_id"] = variant_id
-        if "beam_family_id" in row.columns:
-            row["beam_family_id"] = family_id
-        row["moment_capacity"] = result["Mpl_Rd_kNm"]   # kNm, EN1994 plastic composite resistance
-        row["shear_capacity"] = result["Vpl_Rd_kN"]      # kN, EC4 web shear
-        # Parent row's own moment_unit/force_unit are "kgf-m"/"kgf" (its
-        # capacities were left blank, but the unit columns are still
-        # populated) -- inheriting them via .copy() would make _moment_knm/
-        # _force_kn silently reinterpret these already-correct kNm/kN
-        # values as kgf-m/kgf. Tag explicitly, same fix as the cellular
-        # beam family.
-        if "moment_unit" in row.columns:
-            row["moment_unit"] = "kNm"
-        if "force_unit" in row.columns:
-            row["force_unit"] = "kN"
-        if "intended_span_min_m" in row.columns:
-            row["intended_span_min_m"] = max(_L_M - 1.5, 1.0)
-        if "intended_span_max_m" in row.columns:
-            row["intended_span_max_m"] = _L_M + 1.0
-        row["source"] = (
-            "EN1994-1-1 full-shear-connection composite beam check; "
-            "edca_code.scripts.code_checks.composite_beam_ec4; parent section "
-            f"{parent_id}"
-        )
-        row["notes"] = (
-            f"Composite (shear-connected) steel primary beam, parent {parent_id}, verified via "
-            f"check_composite_beam_ec4 at Warneford's own real 9.0m span / 6.6m tributary / 80mm "
-            f"composite-topping demand -- reused as a generic long-span composite-office reference "
-            f"condition, not a project-specific calibration target. PNA={result['pna_location']}, "
-            f"Mpl,Rd={result['Mpl_Rd_kNm']:.0f}kNm (Med={result['Med_kNm']:.0f}), "
-            f"Vpl,Rd={result['Vpl_Rd_kN']:.0f}kN (Ved={result['Ved_kN']:.0f}), "
-            f"construction-stage bare-steel pass={result['construction_stage_pass']}, "
-            f"deflection={result['deflection_mm']:.1f}mm (limit {result['deflection_limit_mm']:.1f}mm). "
-            f"Full shear connection assumed (eta=1.0), not iterated to a minimum stud count."
-        )
-        for _col in ("can_be_primary", "can_be_secondary", "can_be_edge"):
-            if _col in row.columns:
-                row[_col] = True if _col == "can_be_primary" else False
-        derived_rows.append(row)
-
-    if not derived_rows:
-        return d
-    return pd.concat([d, *derived_rows], ignore_index=True, sort=False)
+    return d
 
 
 def _load_component_catalog(
@@ -2342,6 +1602,7 @@ def _load_component_catalog(
     canonical_dir: Path,
     component: str,
     unit_filter: Optional[str],
+    design_context: Optional[dict] = None,
 ) -> pd.DataFrame:
     cfg = COMPONENT_TABLES[component]
     variants = _read_component_table(canonical_dir, cfg["variant_file"])
@@ -2432,12 +1693,15 @@ def _load_component_catalog(
         d["type"] = d[type_col]
 
     if component == "floor":
-        d = _add_pt_flat_plate_punching_reinforced_options(d)
+        _design = dict(design_context or {})
+        _plate_design = dict(_design)
+        _plate_design["span_m"] = max(_design.get("span_m", 0.), _design.get("tributary_width_m", 0.))
+        d = _add_pt_flat_plate_punching_reinforced_options(d, **_plate_design)
         d = _add_rc_flat_plate_punching_reinforced_options(d)
         d = _add_pt_slab_primary_beam_options(d, cfg)
-        d = _add_short_span_pt_beam_slab_options(d)
+        d = _add_short_span_pt_beam_slab_options(d, **_design)
     elif component == "beam":
-        d = _add_short_span_rc_band_beam_options(d)
+        d = _add_short_span_rc_band_beam_options(d, **(design_context or {}))
         d = _add_cellular_beam_options(d)
         d = _add_composite_primary_beam_options(d)
 
@@ -2606,9 +1870,12 @@ def _rc_slab_code_check_rows(
             # <10 mm, so values above 10 are mm and must be divided by 1000
             # before use as a check_rc_beam h_m (metres) argument.
             h_m = float(h_m_raw) / 1000.0 if float(h_m_raw) > 10.0 else float(h_m_raw)
+            # Repair 2026-12-04: the slab's own weight is a permanent action on
+            # the design strip; required_loads carries superimposed dead load
+            # only, so it must be added here (previously omitted).
             result = check_rc_beam(
                 h_m=float(h_m), b_m=1.0, L_m=span_m,
-                g_k=sdl_kpa, q_k=ll_kpa,
+                g_k=sdl_kpa + _CONCRETE_UNIT_WEIGHT_KN_M3 * float(h_m), q_k=ll_kpa,
                 c_nom_mm=25.0, phi_main_mm=12.0, phi_link_mm=0.0,
                 log_messages=False,
             )
@@ -2759,6 +2026,8 @@ def _steel_beam_code_check_rows(
     sdl_kpa: float,
     ll_kpa: float,
     trib_width_m: float,
+    fully_restrained: bool | None,
+    code_family: str,
     prefix: str = "",
 ) -> dict[str, pd.Series]:
     """Run a genuine EC3 deflection check for steel beam rows, instead of
@@ -2804,12 +2073,9 @@ def _steel_beam_code_check_rows(
         f"{prefix}steel_beam_delta_mm": pd.Series(pd.NA, index=index, dtype="Float64"),
         f"{prefix}steel_beam_delta_limit_mm": pd.Series(pd.NA, index=index, dtype="Float64"),
         f"{prefix}steel_beam_span_depth_ratio": pd.Series(pd.NA, index=index, dtype="Float64"),
+        f"{prefix}pass_steel_beam_design_scope": pd.Series(True, index=index),
+        f"{prefix}steel_beam_scope_reason": pd.Series("not_a_plain_steel_beam", index=index),
     }
-    if span_m <= 0 or trib_width_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
-        return out
-    required_cols = {"beam_depth", "moment_capacity", "steel_volume"}
-    if not required_cols.issubset(d.columns):
-        return out
 
     material = (
         d["material_family"].fillna("").astype(str).str.strip().str.lower()
@@ -2836,10 +2102,42 @@ def _steel_beam_code_check_rows(
     if not is_steel.any():
         return out
 
+    code_family = str(code_family or "").strip().upper()
+    if code_family not in {"EC", "ASCE"}:
+        out[f"{prefix}pass_steel_beam_design_scope"].loc[is_steel] = False
+        out[f"{prefix}steel_beam_scope_reason"].loc[is_steel] = (
+            "steel member checker unavailable for the resolved code family"
+        )
+        return out
+
+    # LTB cannot be inferred from a section catalog.  In particular, setting
+    # fully_restrained=True merely to obtain M_b,Rd=M_c,Rd invents a support
+    # condition and can make an unsafe section eligible.  Fail closed unless
+    # the project explicitly verifies full restraint.
+    if fully_restrained is not True:
+        out[f"{prefix}pass_steel_beam_design_scope"].loc[is_steel] = False
+        out[f"{prefix}steel_beam_scope_reason"].loc[is_steel] = (
+            "full_lateral_restraint_not_verified; unbraced length/LTB data unavailable"
+        )
+        return out
+
+    out[f"{prefix}steel_beam_scope_reason"].loc[is_steel] = "verified_fully_restrained"
+    if span_m <= 0 or trib_width_m <= 0 or (sdl_kpa <= 0 and ll_kpa <= 0):
+        out[f"{prefix}pass_steel_beam_design_scope"].loc[is_steel] = False
+        out[f"{prefix}steel_beam_scope_reason"].loc[is_steel] = "invalid_span_tributary_width_or_load"
+        return out
+    required_cols = {"beam_depth", "moment_capacity", "shear_capacity", "steel_volume"}
+    if not required_cols.issubset(d.columns):
+        out[f"{prefix}pass_steel_beam_design_scope"].loc[is_steel] = False
+        out[f"{prefix}steel_beam_scope_reason"].loc[is_steel] = "required_section_properties_unavailable"
+        return out
+
     from edca_code.scripts.code_checks.steel_beam import check_steel_beam
+    from edca_code.scripts.code_checks.aisc_steel_beam import check_aisc_w_beam
 
     depth_m = _section_depth_m(d, "beam_depth")
     moment_cap_knm = _moment_knm(d, "moment_capacity")
+    shear_cap_kn = _force_kn(d, "shear_capacity")
     width_m = _section_depth_m(d, "flange_width") if "flange_width" in d.columns else pd.Series(float("nan"), index=index)
     web_m = _section_depth_m(d, "web_thickness") if "web_thickness" in d.columns else pd.Series(float("nan"), index=index)
     vol_unit = (
@@ -2868,24 +2166,38 @@ def _steel_beam_code_check_rows(
             b_mm = float(b_val) * 1000.0 if pd.notna(b_val) and b_val > 0 else h_mm * 0.3
             t_w_mm = float(tw_val) * 1000.0 if pd.notna(tw_val) and tw_val > 0 else h_mm * 0.02
             t_f_mm = h_mm * 0.05
-            result = check_steel_beam(
-                section_name=str(d.at[idx, "beam_system_id"]) if "beam_system_id" in d.columns else str(idx),
-                A_cm2=A_cm2, h_mm=h_mm, b_mm=b_mm, t_w_mm=t_w_mm, t_f_mm=t_f_mm,
-                I_y_cm4=I_y_cm4, W_pl_y_cm3=W_pl_y_cm3,
-                L_m=span_m, f_y_MPa=_AISC_STEEL_FY_MPA, fully_restrained=True,
-                floor_beam_mode=True, beam_spacing_m=trib_width_m,
-                g_k_area_kNm2=sdl_kpa, q_k_area_kNm2=ll_kpa,
-            )
+            if code_family == "EC":
+                result = check_steel_beam(
+                    section_name=str(d.at[idx, "beam_system_id"]) if "beam_system_id" in d.columns else str(idx),
+                    A_cm2=A_cm2, h_mm=h_mm, b_mm=b_mm, t_w_mm=t_w_mm, t_f_mm=t_f_mm,
+                    I_y_cm4=I_y_cm4, W_pl_y_cm3=W_pl_y_cm3,
+                    L_m=span_m, f_y_MPa=_AISC_STEEL_FY_MPA, fully_restrained=True,
+                    floor_beam_mode=True, beam_spacing_m=trib_width_m,
+                    g_k_area_kNm2=sdl_kpa, q_k_area_kNm2=ll_kpa,
+                )
+            else:
+                shear_cap = shear_cap_kn.loc[idx]
+                if pd.isna(shear_cap) or shear_cap <= 0:
+                    continue
+                result = check_aisc_w_beam(
+                    phi_mn_knm=float(m_cap), phi_vn_kn=float(shear_cap),
+                    inertia_m4=I_y_cm4 * 1e-8, span_m=span_m,
+                    dead_load_kn_m=sdl_kpa * trib_width_m,
+                    live_load_kn_m=ll_kpa * trib_width_m,
+                    fully_restrained=True,
+                )
         except Exception:
             logger.debug("[components] steel beam deflection check failed for row %s", idx, exc_info=True)
             continue
         if not result:
             continue
         out[f"{prefix}steel_beam_checked"].loc[idx] = True
-        out[f"{prefix}pass_steel_beam_deflection"].loc[idx] = bool(result.get("deflection_pass", True))
+        out[f"{prefix}pass_steel_beam_deflection"].loc[idx] = bool(result.get("deflection_pass", False))
         out[f"{prefix}steel_beam_delta_mm"].loc[idx] = result.get("delta_mm")
         out[f"{prefix}steel_beam_delta_limit_mm"].loc[idx] = result.get("delta_limit_mm")
         out[f"{prefix}steel_beam_span_depth_ratio"].loc[idx] = span_m / (h_mm / 1000.0)
+        if code_family == "ASCE":
+            out[f"{prefix}steel_beam_scope_reason"].loc[idx] = result["scope_reason"]
     return out
 
 
@@ -2903,6 +2215,7 @@ def _component_pass_flags(
     bay_span_y_m: float = 0.0,
     moment_frame_columns: bool = False,
     steel_beam_sls_checks: bool = True,
+    steel_beams_fully_restrained: bool | None = None,
     steel_beam_max_span_depth_ratio: float = 16.0,
     steel_secondary_beam_max_span_depth_ratio: float = 16.0,
     rc_beam_span_depth_checks: bool = True,
@@ -2933,6 +2246,17 @@ def _component_pass_flags(
     lateral: pass_story_count — maximum_story_count >= storeys
     """
     d = df.copy()
+    if "pass_generated_admission" in d:
+        d["pass_generated_admission"] = d["pass_generated_admission"].fillna(True).astype(bool)
+
+    # V3 preregistered product/geometry gate.  Do this before the catalog
+    # scalar quantities can be selected or reported as physical takeoffs.
+    if component == "floor" and "floor_type" in d.columns:
+        from edca_code.scripts.core.physical_quantity_provisions import floor_physical_quantity_status
+        statuses = d.apply(floor_physical_quantity_status, axis=1)
+        d["physical_quantity_status"] = [s.status for s in statuses]
+        d["physical_quantity_evidence"] = [s.evidence for s in statuses]
+        d["pass_physical_quantity"] = [s.supported for s in statuses]
 
     # ── EC code-family filter (item 1) ──────────────────────────────────────
     # For Eurocode runs, exclude ACI/imperial-origin rows before any structural
@@ -2972,6 +2296,63 @@ def _component_pass_flags(
                 "[code_family_filter] EC run: dropped %d ACI %s rows, %d EC rows remain.",
                 _is_aci.sum(), component, len(d),
             )
+
+    # ── V5.2 repair R-A: symmetric concrete code-family integrity ───────────
+    # The EC block above removes ACI rows from Eurocode runs.  Nothing removed
+    # EC2-designed concrete members from ASCE/ACI runs, so an ASCE project could
+    # be issued an EC2-detailed gravity column.  Apply the rule in BOTH
+    # directions, for cast-in-place concrete members only (steel sections and
+    # engineered timber/precast/composite are manufactured products verified
+    # under the project's own code -- see core.code_family_integrity).
+    if _resolved_code_family in {"ASCE", "ACI", "EC"} and not d.empty:
+        from edca_code.scripts.core.code_family_integrity import (
+            admissible_mask as _cf_admissible,
+            classify_concrete_design_code as _cf_classify,
+        )
+        _cf_codes = _cf_classify(d)
+        _cf_ok = _cf_admissible(d, _resolved_code_family)
+        d["component_design_code_family"] = _cf_codes
+        if not _cf_ok.all():
+            _dropped = int((~_cf_ok).sum())
+            _kept = d[_cf_ok]
+            if _kept.empty:
+                # Fail closed: no compatible member exists for this project's
+                # code family.  Do not substitute the other code's member.
+                logger.warning(
+                    "[code_family_filter] %s run: all %d %s candidates are "
+                    "concrete members designed to the other code family — "
+                    "no compatible candidates. pass_overall=False "
+                    "(fallback_used=False, status=no_feasible_candidate).",
+                    _resolved_code_family, len(d), component,
+                )
+                d["pass_overall"] = False
+                d["fallback_used"] = False
+                d["fallback_reason"] = "no_candidates_code_family_mismatch"
+                d["requested_code"] = _resolved_code_family
+                d["selected_code"] = "none"
+                d["diag_code_match"] = False
+                d["demand_span_m"] = _early_span_req
+                d["demand_storeys"] = max(int(getattr(cf, "num_floors", 0) or 0), 1)
+                d["diag_passes_full_span"] = False
+                d["diag_passes_half_span"] = False
+                d["diag_secondary_beam_permitted"] = False
+                d["diag_rejection_reason"] = "code_mismatch"
+                # Leave the standard per-check flags defined so downstream
+                # consumers see an explicit failure rather than a missing column.
+                for _flag in (
+                    "pass_span", "pass_span_min", "pass_total_load", "pass_axial",
+                    "pass_fire", "pass_moment", "pass_shear", "pass_has_volume",
+                    "pass_story_count",
+                ):
+                    d[_flag] = False
+                return d
+            logger.info(
+                "[code_family_filter] %s run: dropped %d cross-code concrete %s "
+                "rows, %d remain.",
+                _resolved_code_family, _dropped, component, len(_kept),
+            )
+            d = _kept.copy()
+
     if "requested_code" not in d.columns:
         d["requested_code"] = _resolved_code_family or "unknown"
     if "selected_code" not in d.columns:
@@ -3100,6 +2481,27 @@ def _component_pass_flags(
     if "needs_secondary_beam" not in d.columns:
         d["needs_secondary_beam"] = False
 
+    # Hollowcore products with a retained manufacturer load/span table are
+    # checked against the actual project live load, not a stale depth-only
+    # max_span.  The FP McCann table includes 1.5 kN/m² finishes; projects
+    # outside that declared dead-load basis fail closed pending a matching
+    # manufacturer check.
+    if component == "floor" and "hollowcore_load_span_table_json" in d.columns:
+        import json
+        is_hc = d.get("floor_type", pd.Series("", index=d.index)).fillna("").str.lower().eq("hollowcore")
+        for _idx in d.index[is_hc & d["hollowcore_load_span_table_json"].notna()]:
+            try:
+                table = json.loads(d.at[_idx, "hollowcore_load_span_table_json"])
+                if sdl_req > float(table["finishes_kN_m2"]) + 1e-9:
+                    d.at[_idx, "pass_span"] = False
+                    continue
+                live = table["live_load_kN_m2"]
+                capacities = table["clear_span_m"]
+                choices = [i for i, q in enumerate(live) if float(q) >= ll_req]
+                d.at[_idx, "pass_span"] = bool(choices and span_req <= float(capacities[choices[0]]) + 1e-9)
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+                d.at[_idx, "pass_span"] = False
+
     # ── minimum-span / oversize-family gate (generic, both floor and beam) ──
     # `max_span >= required` above is a ceiling only: a family designed for a
     # much longer span than the actual demand is technically "eligible" but
@@ -3123,7 +2525,7 @@ def _component_pass_flags(
     else:
         d["pass_span_min"] = True
 
-    # ── flat-plate span-gate rescue via genuine code check ────────────────
+    # ── flat-plate span-gate: preliminary analysis + code resistance ──
     # `aci_cip_flatplate_*` / `ec_cip_flatplate_*` catalog rows carry a
     # single static `max_span` bracket per depth, baked in for one specific
     # reference bay. That static number can be MORE conservative than the
@@ -3131,14 +2533,11 @@ def _component_pass_flags(
     # trusts elsewhere (`aci_min_flat_plate_thickness_m` /
     # `ec2_min_flat_plate_thickness_m`, reused by the thinning-only override
     # in `_evaluate_component_carbon` below) -- e.g. `ec_cip_flatplate_300`
-    # (300mm) is tagged max_span=8.0m, but EC2 7.4.2's own l/d~=31.2 screen
-    # allows a 300mm flat plate up to ln/31.2<=0.3 => ln<=9.36m, comfortably
-    # covering a 9.0m demand span. Rather than reject such a row on static
-    # metadata alone, re-run it through the SAME genuine design check (no
-    # new methodology invented) at the row's own catalog depth and the
-    # full demand span+load; only rows that a real calculation confirms
-    # adequate (serviceability screen AND punching shear) are rescued --
-    # this does not bypass the check, it is the check.
+    # (300mm) is tagged max_span=8.0m, but the declared preliminary l/d~=31.2
+    # assumption permits 300mm at a longer clear span. This is an explicit
+    # early-design screen, not an EN 1992 provision. Rather than reject such
+    # a row on static metadata alone, re-run the declared preliminary analysis
+    # and EC2 resistance checks at the row's depth and project span/load.
     if (
         component == "floor"
         and "floor_type" in d.columns
@@ -3340,6 +2739,8 @@ def _component_pass_flags(
         # the real deflection check (or moment/shear) is never rescued.
         primary_steel_check = _steel_beam_code_check_rows(
             d, span_m=span_req, sdl_kpa=sdl_req, ll_kpa=ll_req, trib_width_m=trib,
+            fully_restrained=steel_beams_fully_restrained,
+            code_family=_resolved_code_family,
         )
         for col, values in primary_steel_check.items():
             d[col] = values
@@ -3423,6 +2824,8 @@ def _component_pass_flags(
         # beam's own (half-tributary-width) demand.
         secondary_steel_check = _steel_beam_code_check_rows(
             d, span_m=span_req, sdl_kpa=sdl_req, ll_kpa=ll_req, trib_width_m=half_trib,
+            fully_restrained=steel_beams_fully_restrained,
+            code_family=_resolved_code_family,
             prefix="secondary_",
         )
         for col, values in secondary_steel_check.items():
@@ -3440,6 +2843,8 @@ def _component_pass_flags(
             "pass_span", "pass_moment_secondary", "pass_shear_secondary",
             "secondary_pass_rc_beam_deflection", "pass_load_capacity_secondary",
             "pass_steel_beam_sls_secondary", "pass_rc_beam_span_depth_secondary",
+            "secondary_pass_steel_beam_design_scope",
+            "pass_generated_admission",
         ] if c in d.columns]
         if sec_flag_cols:
             d["pass_overall_secondary"] = d[sec_flag_cols].all(axis=1)
@@ -3593,10 +2998,14 @@ def _component_pass_flags(
         "pass_span", "pass_total_load",
         "pass_moment", "pass_shear", "pass_load_capacity", "pass_steel_beam_sls",
         "pass_rc_beam_deflection", "pass_rc_beam_span_depth",
+        "pass_steel_beam_design_scope",
         "pass_axial", "pass_moment_column", "pass_story_count", "pass_fire",
-        "pass_has_volume",
+        "pass_has_volume", "pass_physical_quantity", "pass_generated_admission",
     ]
     pass_cols = [c for c in _pass_flag_cols if c in d.columns]
+    if "pass_generated_admission" in d:
+        # NaN only identifies an original, non-generated catalogue row.
+        d["pass_generated_admission"] = d["pass_generated_admission"].fillna(True).astype(bool)
     d["pass_overall"] = d[pass_cols].all(axis=1) if pass_cols else True
 
     # Traceability columns
@@ -3672,11 +3081,54 @@ def _cfg_bool(raw: Any, default: bool = False) -> bool:
 
 
 _LINEAR_M_VOLUME_COLS = [
-    "concrete_volume", "steel_volume", "rebar_volume", "pt_volume", "timber_volume",
+    "concrete_volume", "steel_volume", "rebar_volume", "rebar_volume_code_required",
+    "rebar_volume_engineering_allowance", "rebar_volume_detailing_allowance",
+    "rebar_volume_analytical", "pt_volume", "timber_volume",
 ]
 _LINEAR_M_MASS_COLS = [
     "steel_mass", "steel_kg", "rebar_mass", "rebar_kg", "pt_mass", "pt_kg",
 ]
+
+
+_MAX_FLOOR_REBAR_MASS_KG_PER_M2 = 150.0
+
+
+def _enforce_rebar_physical_limits(out: Dict[str, Any]) -> None:
+    """Fail on physically impossible floor reinforcement takeoffs.
+
+    The 150 kg/m2 ceiling follows the existing absolute physical-quantity
+    philosophy and is independent of validation residuals. The corresponding
+    volume fraction is included in the error for diagnosis, not used as a
+    design-code limit: a heavily reinforced thin slab can exceed ordinary
+    reinforcement ratios without being dimensionally impossible.
+    Existing non-floor diagnostics retain their established 500 kg/m2 limit.
+    """
+    rebar_mass = float(out.get("rebar_mass_per_m2", 0.0) or 0.0)
+    component_type = str(out.get("component_type", "") or "").strip().lower()
+    variant = out.get("system_variant", "?")
+
+    if component_type == "floor":
+        rebar_volume = float(out.get("rebar_volume_per_m2", 0.0) or 0.0)
+        concrete_volume = float(out.get("concrete_volume_per_m2", 0.0) or 0.0)
+        fraction = rebar_volume / concrete_volume if concrete_volume > 0.0 else None
+        if rebar_mass > _MAX_FLOOR_REBAR_MASS_KG_PER_M2:
+            fraction_text = f"{fraction:.2%}" if fraction is not None else "unavailable"
+            raise ValueError(
+                "Physically impossible floor reinforcement takeoff: "
+                f"variant={variant}, rebar_fraction={fraction_text}, "
+                f"rebar_mass_per_m2={rebar_mass:.1f} kg/m2"
+            )
+        return
+
+    if rebar_mass > 500.0 and component_type in ("beam", "sec_beam", "column", "lateral"):
+        logger.error(
+            "[invariant] IMPOSSIBLE rebar_mass_per_m2=%.1f for %s variant=%s"
+            " — rebar_volume was likely not scaled from per_linear_m to per_m2."
+            " Check that quantity_basis='per_linear_m' is set and span is nonzero.",
+            rebar_mass,
+            component_type,
+            variant,
+        )
 
 
 def _scale_row_to_per_m2(row: pd.Series, span_x_m: float, span_y_m: float, storey_height_m: float) -> pd.Series:
@@ -3742,14 +3194,13 @@ def _scale_row_to_per_m2(row: pd.Series, span_x_m: float, span_y_m: float, store
     return scaled
 
 
-_REBAR_DETAILING_MULT_BEAM  = 1.30   # uplift for laps, continuity bars, anchorage tails
-_REBAR_DETAILING_MULT_COL   = 1.60   # uplift for column laps, splice zones, bar rounding,
-                                      # beam-column joint bars (anchor tails 40φ), and
-                                      # storey-height lap-zone doubling (raised from 1.35).
-                                      # EC2 structural+links × ~1.33 detailing factor.
-_COLUMN_LINK_MULT           = 0.20   # links ≈ 20 % of longitudinal (4-leg stirrups)
-_COLUMN_PRACTICAL_MIN_RHO   = 0.01   # 1 % ρ — constructability / minimum bar-count floor
-_COLUMN_MIN_BARS_MM2        = 804.0  # 4 × T16 — absolute minimum 4-bar arrangement
+from edca_code.scripts.early_design_assumptions.reinforcement import (
+    BEAM_DETAILING_FACTOR as _REBAR_DETAILING_MULT_BEAM,
+    COLUMN_DETAILING_FACTOR as _REBAR_DETAILING_MULT_COL,
+    COLUMN_LINK_TO_LONGITUDINAL_VOLUME_RATIO as _COLUMN_LINK_MULT,
+    COLUMN_PRACTICAL_LONGITUDINAL_RATIO as _COLUMN_PRACTICAL_MIN_RHO,
+    COLUMN_PRACTICAL_MINIMUM_BAR_AREA_MM2 as _COLUMN_MIN_BARS_MM2,
+)
 _CONCRETE_UNIT_WEIGHT_KN_M3 = 25.0
 
 
@@ -3792,6 +3243,9 @@ def _evaluate_component_carbon(
     moment_frame_columns: bool = False,
     governing_bay_span_m: float = 0.0,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # ``governing_bay_span_m`` is retained as an API-only compatibility
+    # argument for older callers. Component design continues to use the
+    # explicit span_x_m/span_y_m pair; this alias has no numerical effect.
     from edca_code.scripts.code_checks.rc_beam   import check_rc_beam
     from edca_code.scripts.code_checks.rc_column import check_rc_column
     from edca_code.scripts.code_checks.pt_slab   import check_pt_slab
@@ -3845,6 +3299,28 @@ def _evaluate_component_carbon(
         row = row.copy()
         _component = str(row.get("component", "")).strip()
 
+        # Do not let the candidate evaluator turn an unsupported product/
+        # geometry boundary into either a legacy quantity or a pipeline error.
+        # The catalog filter has already made it ineligible; this preserves a
+        # readable candidate-row status for diagnostics and future runs.
+        if _component == "floor":
+            from edca_code.scripts.core.physical_quantity_provisions import floor_physical_quantity_status
+            _physical = floor_physical_quantity_status(row)
+            if not _physical.supported:
+                out["physical_quantity_status"] = _physical.status
+                out["physical_quantity_evidence"] = _physical.evidence
+                out["pass_physical_quantity"] = False
+                out["pass_overall"] = False
+                for _quantity_field in (
+                    "carbon_total_kgCO2", "carbon_total_per_m2", "carbon_per_m2",
+                    "carbon_concrete_per_m2", "carbon_steel_per_m2",
+                    "carbon_structural_steel_per_m2", "carbon_rebar_per_m2",
+                    "carbon_pt_per_m2", "carbon_timber_per_m2", "carbon_screed_per_m2",
+                ):
+                    out[_quantity_field] = float("nan")
+                rows.append(out)
+                continue
+
         # ── RC beam code-check rebar override ──────────────────────────────────
         # Compute EC2 structurally-required rebar (longitudinal + links), apply a
         # detailing multiplier for laps/anchorage, then keep the larger of the
@@ -3871,6 +3347,23 @@ def _evaluate_component_carbon(
                         f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
                         log_messages=False,
                     )
+                    # Inputs for the assembly-stage rebar re-derivation once the
+                    # floor (and so the slab self-weight) is known; g_k here is
+                    # superimposed dead + beam self-weight only.
+                    out["rc_beam_b_m"] = _b_m
+                    out["rc_beam_h_m"] = _h_m
+                    out["rc_beam_f_ck_MPa"] = _f_ck
+                    out["rc_beam_f_yk_MPa"] = _f_yk
+                    out["rc_beam_sdl_kpa"] = _sdl
+                    out["rc_beam_ll_kpa"] = _ll
+                    try:
+                        _rb_id = str(row.get("material_rebar_id", "") or "").strip()
+                        _rb = materials_df.loc[_rb_id]
+                        if isinstance(_rb, pd.DataFrame):
+                            _rb = _rb.iloc[0]
+                        out["rc_beam_rebar_ec_a1a3_per_m3"] = carbon_mod._material_a1a3_volumetric_legacy(_rb)
+                    except Exception:
+                        out["rc_beam_rebar_ec_a1a3_per_m3"] = float("nan")
                     if _cc.get("success"):
                         _cc_rebar = (
                             float(_cc.get("rebar_volume_m3_per_m", 0.0) or 0.0)
@@ -3879,8 +3372,21 @@ def _evaluate_component_carbon(
                         _cat = float(row.get("rebar_volume", 0.0) or 0.0)
                         if _cc_rebar > 0:
                             row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
-            except Exception:
-                pass  # fall back to catalog rebar unchanged
+                        out["rc_beam_rebar_override_status"] = (
+                            "code_check_governs" if _cc_rebar > _cat else "catalogue_governs"
+                        )
+                    else:
+                        # Repair 2026-12-04: a failed check is recorded instead of
+                        # silently keeping the catalogue rebar.  Admission is decided
+                        # by the assembly-stage RC beam check, not here.
+                        out["rc_beam_rebar_override_status"] = "code_check_failed_catalogue_retained"
+                        out["rc_beam_rebar_override_error"] = str(_cc.get("error", "") or "")
+                    out["rc_beam_rebar_m3_per_m_used"] = float(row.get("rebar_volume", 0.0) or 0.0)
+            except Exception as _exc:
+                out["rc_beam_rebar_override_status"] = "code_check_exception_catalogue_retained"
+                out["rc_beam_rebar_override_error"] = str(_exc)
+                logger.warning("[components] RC beam rebar override failed for %s: %s",
+                               row.get("system_variant"), _exc)
 
         # ── RC column code-check rebar override ────────────────────────────────
         # Cumulative axial demand = factored area load × bay area × number of storeys
@@ -3907,42 +3413,102 @@ def _evaluate_component_carbon(
                         else 0.0
                     )
                     _clear_h = storey_height_m if storey_height_m > 0 else 3.5
-                    _cc = check_rc_column(
-                        h_m=_h_m, b_m=_b_m,
-                        clear_height_m=_clear_h,
-                        N_Ed_kN=_N_Ed,
-                        M_02_kNm=_M_02,
-                        f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
-                        log_messages=False,
-                    )
+                    _is_aci_column = _row_is_imperial_rc(row)
                     out["rc_column_checked"] = True
-                    out["pass_rc_column_rebar"] = bool(_cc.get("success"))
-                    if not _cc.get("success"):
-                        out["pass_overall"] = False
-                        out["rc_column_error"] = _cc.get("error", "")
-                    if _cc.get("success"):
-                        _cc_long = float(_cc.get("rebar_volume_m3_per_m", 0.0) or 0.0)
-                        # Practical constructability floor: 1 % rho or 4-bar minimum,
-                        # whichever is larger. EC2 code minimum is often below what
-                        # any real engineer would detail on site.
-                        _Ac_mm2 = (_h_m * 1000) * (_b_m * 1000)
-                        _As_prac_min = max(
-                            _COLUMN_PRACTICAL_MIN_RHO * _Ac_mm2,
-                            _COLUMN_MIN_BARS_MM2,
-                        ) / 1e6   # m³/m
-                        _cc_long = max(_cc_long, _As_prac_min)
-                        # Use the explicit link/tie steel from the column
-                        # check when it exceeds the fallback percentage.
-                        _cc_links = max(
-                            float(_cc.get("link_rebar_volume_m3_per_m", 0.0) or 0.0),
-                            _cc_long * _COLUMN_LINK_MULT,
-                        )
-                        _cc_rebar = (_cc_long + _cc_links) * _REBAR_DETAILING_MULT_COL
+                    out["rc_column_code_family"] = "ACI" if _is_aci_column else "EC2"
+
+                    if _is_aci_column:
+                        # The implemented ACI pathway is deliberately bounded to
+                        # tied gravity columns under concentric axial design.  The
+                        # catalog reinforcement is checked against ACI's 1%-8%
+                        # longitudinal limits and the axial resistance has already
+                        # been computed by _rc_design_axial_capacity.  No EC2
+                        # interaction or link routine is called.
+                        _ag_native = float(row.get("concrete_volume", 0.0) or 0.0)
                         _cat = float(row.get("rebar_volume", 0.0) or 0.0)
-                        if _cc_rebar > 0:
-                            row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
-            except Exception:
-                pass  # fall back to catalog rebar unchanged
+                        _aci_code_long = max(_cat, 0.01 * _ag_native)
+                        _rho_aci = _aci_code_long / _ag_native if _ag_native > 0 else 0.0
+                        _aci_supported = (
+                            not moment_frame_columns
+                            and abs(_M_02) <= 1e-9
+                            and _ag_native > 0
+                            and 0.01 <= _rho_aci <= 0.08
+                        )
+                        out["rc_column_design_scope"] = "aci_tied_gravity_axial_only"
+                        out["pass_rc_column_rebar"] = _aci_supported
+                        if not _aci_supported:
+                            out["pass_overall"] = False
+                            out["rc_column_error"] = (
+                                "ACI column outside implemented tied-gravity axial-only domain; "
+                                "N-M interaction and tie takeoff are not implemented."
+                            )
+                        row["rebar_volume_code_required"] = _aci_code_long
+                        row["rebar_volume_engineering_allowance"] = 0.0
+                        row["rebar_volume_detailing_allowance"] = 0.0
+                        row["rebar_volume_analytical"] = _aci_code_long
+                    else:
+                        _cc = check_rc_column(
+                            h_m=_h_m, b_m=_b_m,
+                            clear_height_m=_clear_h,
+                            N_Ed_kN=_N_Ed,
+                            M_02_kNm=_M_02,
+                            f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
+                            reject_slender=True,
+                            log_messages=False,
+                        )
+                        _ec2_ok = bool(_cc.get("success")) and not bool(_cc.get("is_slender"))
+                        out["rc_column_design_scope"] = "ec2_first_order_n_m_non_slender"
+                        out["pass_rc_column_rebar"] = _ec2_ok
+                        if not _ec2_ok:
+                            out["pass_overall"] = False
+                            out["rc_column_error"] = _cc.get("error", "") or (
+                                "Slender EC2 column requires a second-order design method."
+                            )
+                        if _ec2_ok:
+                            from edca_code.scripts.core.rc_column_quantities import ec2_column_rebar_per_m
+                            _q = ec2_column_rebar_per_m(_cc, _b_m, _h_m)
+                            _code_total = _q["code_total"]
+                            _engineering_allowance = _q["engineering_allowance"]
+                            _detailing_allowance = _q["detailing_allowance"]
+                            _analytical = _q["analytical"]
+                            _cat = float(row.get("rebar_volume", 0.0) or 0.0)
+                            # Inputs for the assembly-stage re-verification at the
+                            # self-weight-inclusive demand (see rc_column_quantities).
+                            # N_Ed here excludes floor/beam self-weight, which is
+                            # unknown until a floor system is selected.
+                            out["rc_column_b_m"] = _b_m
+                            out["rc_column_h_m"] = _h_m
+                            out["rc_column_f_ck_MPa"] = _f_ck
+                            out["rc_column_f_yk_MPa"] = _f_yk
+                            out["rc_column_clear_height_m"] = _clear_h
+                            out["rc_column_component_N_Ed_kN"] = _N_Ed
+                            out["rc_column_component_N_Ed_basis"] = "superimposed_dead_plus_imposed_only"
+                            try:
+                                _rb_id = str(row.get("material_rebar_id", "") or "").strip()
+                                _rb = materials_df.loc[_rb_id]
+                                if isinstance(_rb, pd.DataFrame):
+                                    _rb = _rb.iloc[0]
+                                out["rc_column_rebar_ec_a1a3_per_m3"] = carbon_mod._material_a1a3_volumetric_legacy(_rb)
+                            except Exception:
+                                out["rc_column_rebar_ec_a1a3_per_m3"] = float("nan")
+                            row["rebar_volume_code_required"] = _code_total
+                            row["rebar_volume_engineering_allowance"] = _engineering_allowance
+                            row["rebar_volume_detailing_allowance"] = _detailing_allowance
+                            row["rebar_volume_analytical"] = max(_cat, _analytical)
+
+                    for _qty_field in (
+                        "rebar_volume_code_required",
+                        "rebar_volume_engineering_allowance",
+                        "rebar_volume_detailing_allowance",
+                        "rebar_volume_analytical",
+                    ):
+                        if _qty_field in row.index:
+                            out[_qty_field] = row[_qty_field]
+            except Exception as _exc:
+                out["rc_column_rebar_override_status"] = "code_check_exception_catalogue_retained"
+                out["rc_column_error"] = str(_exc)
+                logger.warning("[components] RC column override failed for %s: %s",
+                               row.get("system_variant"), _exc)
 
         # ── RC two-way slab code-check rebar override ──────────────────────────
         # A beam-supported two-way slab needs real flexural reinforcement in
@@ -3996,7 +3562,7 @@ def _evaluate_component_carbon(
                     from edca_code.scripts.code_checks.ec2_two_way_slab import check_ec2_two_way_slab
                     _cc = check_ec2_two_way_slab(
                         h_m=float(_h_m), lx_m=span_x_m,
-                        ly_m=max(span_y_m, governing_bay_span_m),
+                        ly_m=span_y_m,
                         g_k=_sdl, q_k=_ll, f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
                         cover_mm=25.0, bar_dia_mm=12.0,
                     )
@@ -4005,8 +3571,18 @@ def _evaluate_component_carbon(
                         _cat = float(row.get("rebar_volume", 0.0) or 0.0)
                         if _cc_rebar > 0:
                             row["rebar_volume"] = max(_cat, _cc_rebar) if _cat > 0 else _cc_rebar
-            except Exception:
-                pass  # fall back to catalog rebar unchanged
+                        out["two_way_slab_rebar_override_status"] = (
+                            "code_check_governs" if _cc_rebar > _cat else "catalogue_governs"
+                        )
+                    else:
+                        # Repair 2026-12-04: recorded rather than silently ignored.
+                        out["two_way_slab_rebar_override_status"] = (
+                            "code_check_failed_catalogue_retained:" + str(_cc.get("status", ""))
+                        )
+            except Exception as _exc:
+                out["two_way_slab_rebar_override_status"] = "code_check_exception_catalogue_retained"
+                logger.warning("[components] two-way slab rebar override failed for %s: %s",
+                               row.get("system_variant"), _exc)
 
         # ── PT flat-slab load-balancing check ───────────────────────────────────
         # Cast-in-place PT slabs (floor_type == "pt_slab") previously had NO live
@@ -4026,6 +3602,7 @@ def _evaluate_component_carbon(
         elif (
             _component == "floor"
             and str(row.get("floor_type", "") or "").strip().lower() == "pt_slab"
+            and not str(row.get("system_variant", "")).startswith("aci_independent_pt_beam_")
             and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
         ):
             try:
@@ -4047,12 +3624,6 @@ def _evaluate_component_carbon(
                     _pt_is_imperial = _unit_str in ("imperial", "ft")
                     _pt_code_family = "ACI" if _pt_is_imperial else "EC"
                     _w_self = float(_h_m) * _CONCRETE_UNIT_WEIGHT_KN_M3
-                    # span_x_m/span_y_m are both pinned to the floor system's own
-                    # one-way panel-span override in irregular-bay mode (see the
-                    # two-way-slab branch's own comment above) -- use the
-                    # governing (longer) bay span for the true second direction,
-                    # same as that branch.
-                    _span_y_for_pt = max(span_y_m, governing_bay_span_m)
                     _pt_x = check_pt_slab(
                         h_m=float(_h_m), L_m=span_x_m,
                         w_self_kpa=_w_self, w_sdl_kpa=_sdl,
@@ -4061,7 +3632,7 @@ def _evaluate_component_carbon(
                         log_messages=False,
                     )
                     _pt_y = check_pt_slab(
-                        h_m=float(_h_m), L_m=_span_y_for_pt,
+                        h_m=float(_h_m), L_m=span_y_m,
                         w_self_kpa=_w_self, w_sdl_kpa=_sdl,
                         code_family=_pt_code_family,
                         f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
@@ -4078,8 +3649,8 @@ def _evaluate_component_carbon(
                         # whatever is written back here must be too, or it will
                         # be silently re-scaled a second time downstream.
                         _cc_pt = (
-                            float(_pt_x.get("pt_volume_m3_per_m", 0.0) or 0.0)
-                            + float(_pt_y.get("pt_volume_m3_per_m", 0.0) or 0.0)
+                            float(_pt_x.get("pt_volume_m3_per_m2", _pt_x.get("pt_volume_m3_per_m", 0.0)) or 0.0)
+                            + float(_pt_y.get("pt_volume_m3_per_m2", _pt_y.get("pt_volume_m3_per_m", 0.0)) or 0.0)
                         )
                         _cat_pt_raw = float(row.get("pt_volume", 0.0) or 0.0)
                         _cat_pt_si = _cat_pt_raw * _FT_TO_M if _pt_is_imperial else _cat_pt_raw
@@ -4146,8 +3717,6 @@ def _evaluate_component_carbon(
                     # representative gravity-column width already common
                     # across this catalog's default column families.
                     _c_default_m = 0.4572
-                    _span_y_for_fp = max(span_y_m, governing_bay_span_m)
-
                     if _fp_is_imperial:
                         _ln_m = max(span_x_m - _c_default_m, 0.65 * span_x_m)
                         _h_min_raw_m = aci_min_flat_plate_thickness_m(_ln_m, fy_MPa=_f_yk)
@@ -4165,7 +3734,7 @@ def _evaluate_component_carbon(
                         _w_self = _h_design_m * _CONCRETE_UNIT_WEIGHT_KN_M3
                         _check_fn = check_aci_flat_plate_ddm if _fp_is_imperial else check_ec2_flat_plate
                         _fp_out = _check_fn(
-                            h_m=_h_design_m, l1_m=span_x_m, l2_m=_span_y_for_fp,
+                            h_m=_h_design_m, l1_m=span_x_m, l2_m=span_y_m,
                             c1_m=_c_default_m, c2_m=_c_default_m,
                             g_k_kPa=_w_self + _sdl, q_k_kPa=_ll,
                             f_ck_MPa=_f_ck, f_yk_MPa=_f_yk,
@@ -4209,11 +3778,115 @@ def _evaluate_component_carbon(
             except Exception:
                 pass  # fall back to catalog depth/concrete/rebar unchanged
 
+        # V3 preregistered EC2 flat-plate audit gate.  The historical pathway
+        # only performed an EC2 punching calculation while thinning/rescuing a
+        # catalog row.  A bare-concrete failure on an unchanged row could thus
+        # be selected after merely logging a warning.  The explicit check now
+        # runs for every EC2 flat plate.  Reinforced punching and 9.4.1(3)
+        # continuity quantities are intentionally fail-closed until inputs
+        # required by the frozen specification are available: a declared
+        # National Annex (including kmax) and a discrete continuous-bar layout.
+        if (
+            _component == "floor"
+            and str(row.get("floor_type", "") or "").strip().lower() == "flat_slab"
+            and str(row.get("unit", "") or "").strip().lower() not in {"imperial", "ft"}
+            and span_x_m > 0 and span_y_m > 0 and (_sdl > 0 or _ll > 0)
+        ):
+            try:
+                _h_m = _rc_section_dim_to_m(row.get("slab_depth", row.get("overall_depth")), row)
+                if not _h_m or _h_m <= 0:
+                    raise ValueError("flat-plate depth unavailable")
+                _f_ck, _f_yk = _get_material_props(
+                    str(row.get("material_concrete_id", "") or "").strip(),
+                    str(row.get("material_rebar_id", "") or "").strip(),
+                )
+                _ec_punch = check_ec2_flat_plate(
+                    h_m=float(_h_m), l1_m=span_x_m, l2_m=span_y_m,
+                    c1_m=0.4572, c2_m=0.4572,
+                    g_k_kPa=float(_h_m) * _CONCRETE_UNIT_WEIGHT_KN_M3 + _sdl,
+                    q_k_kPa=_ll, f_ck_MPa=_f_ck, f_yk_MPa=_f_yk, log_messages=False,
+                )
+                out["ec2_punching_checked"] = bool(_ec_punch.get("success"))
+                out["ec2_punching_bare_concrete_pass"] = bool(_ec_punch.get("punching_pass"))
+                out["ec2_punching_reinforcement_status"] = _ec_punch.get("punching_reinforcement_status")
+                out["ec2_punching_provenance"] = _ec_punch.get("punching_provenance")
+                _punch_kg_m2 = float(_ec_punch.get("punching_steel_kg_per_column", 0.0) or 0.0) / _bay_area
+                out["ec2_punching_reinforcement_kg_per_m2"] = _punch_kg_m2
+                if _punch_kg_m2 > 0:
+                    row["rebar_volume"] = float(row.get("rebar_volume", 0.0) or 0.0) + _punch_kg_m2 / 7850.0
+                _two_bars = 2.0 * math.pi / 4.0 * 16.0 ** 2
+                _cs_width = min(span_x_m, span_y_m) / 2.0
+                _dir1 = _ec_punch.get("dir1", {})
+                _dir2 = _ec_punch.get("dir2", {})
+                _bottom_1 = float(_dir1.get("As_cs_pos_mm2_per_m", 0.0) or 0.0) * _cs_width
+                _bottom_2 = float(_dir2.get("As_cs_pos_mm2_per_m", 0.0) or 0.0) * _cs_width
+                _deficit = max(_two_bars - min(_bottom_1, _bottom_2), 0.0)
+                _integrity_kg_m2 = _deficit * max(span_x_m, span_y_m) * 7850.0e-6 / _bay_area
+                out["ec2_integrity_reinforcement_status"] = (
+                    "SATISFIED_BY_CONTINUITY_OF_EXISTING_BOTTOM_REINFORCEMENT"
+                    if _deficit <= 1e-9 else "PRELIMINARY_CONTINUITY_DEFICIT_ADDED"
+                )
+                out["ec2_integrity_reinforcement_added_kg_per_m2"] = _integrity_kg_m2
+                out["ec2_integrity_code_complete_status"] = "DETAILED_BAR_SCHEDULE_NOT_CLAIMED"
+                out["pass_ec2_integrity_detailing"] = True
+                if _integrity_kg_m2 > 0:
+                    row["rebar_volume"] = float(row.get("rebar_volume", 0.0) or 0.0) + _integrity_kg_m2 / 7850.0
+                if not bool(_ec_punch.get("punching_crushing_pass", True)):
+                    out["pass_ec2_punching"] = False
+                    out["pass_overall"] = False
+            except Exception as exc:
+                out["ec2_punching_checked"] = False
+                out["ec2_punching_reinforcement_status"] = "UNSUPPORTED_PUNCHING_INPUTS_REQUIRED"
+                out["ec2_integrity_reinforcement_status"] = "UNSUPPORTED_PRELIMINARY_INTEGRITY_INPUTS_REQUIRED"
+                out["pass_ec2_integrity_detailing"] = False
+                out["pass_overall"] = False
+                out["ec2_punching_error"] = str(exc)
+
         scaled_row = _scale_row_to_per_m2(row, span_x_m, span_y_m, storey_height_m)
+        # Waffle solid-zone inputs are resolved project state, never static
+        # product-catalogue fields.  This candidate represents one interior
+        # tributary panel; a resolved finite-floor layout can replace the
+        # counts/area with its actual project geometry before takeoff.
+        if str(row.get("floor_type", "") or "").strip().lower() == "waffle_slab":
+            scaled_row["project_span_x_m"] = span_x_m
+            scaled_row["project_span_y_m"] = span_y_m
+            scaled_row["project_floor_area_m2"] = _bay_area
+            scaled_row["project_interior_column_count"] = 1
+            scaled_row["project_edge_column_count"] = 0
+            scaled_row["project_corner_column_count"] = 0
+            out["waffle_solid_zone_layer"] = "early_design_engineering_assumptions"
+            out["waffle_solid_zone_basis"] = "ACI 318-14 8.2.4(b) via StructurePoint"
         bom = takeoff_mod.bom_per_m2_from_system_row(scaled_row)
-        carbon = carbon_mod.compute_assembly_carbon_from_bom(bom, materials_df)
+        # A missing reinforcement design is analytical coverage, not a zero
+        # prediction. Manufacturer waffle geometry alone cannot supply a
+        # two-way rib/solid-zone reinforcement design. The old ribbedslab.py
+        # one-way strip helper is not that model and is not substituted here.
+        if _component == "floor":
+            from edca_code.scripts.core.rc_floor_integrity import rc_floor_reinforcement_status
+            _integrity_status = rc_floor_reinforcement_status(row, bom)
+            out["rc_floor_reinforcement_status"] = _integrity_status
+            if _integrity_status != "supported_or_not_applicable":
+                out["pass_overall"] = False
+                out["pass_physical_quantity"] = False
+                out["physical_quantity_status"] = _integrity_status
+                out["diag_rejection_reason"] = _integrity_status
+                # Excluded inputs never proceed into numeric carbon/takeoff.
+                rows.append(out)
+                continue
+        # Repair 2026-12-04: the headline carbon and every per-category figure
+        # are A1-A3 (cradle-to-gate), matching the stated system boundary and
+        # the span-sweep path (spans.py).  Previously this call used the
+        # default include_a4_a5=True, so the headline silently included A4/A5
+        # for only those materials whose rows populate A4/A5 factors.  A4 and
+        # A5 are still computed and reported separately for information.
+        carbon = carbon_mod.compute_assembly_carbon_from_bom(bom, materials_df, include_a4_a5=False)
         totals = carbon.get("totals", {})
         by_cat = carbon.get("totals_by_category", {})
+        _a4a5 = carbon_mod.compute_assembly_carbon_from_bom(bom, materials_df, include_a4_a5=True).get("totals", {})
+        # "partial": A4/A5 factors are blank for many materials in materials.csv
+        out["carbon_a4_per_m2_partial"] = float(_a4a5.get("total_a4", 0.0) or 0.0)
+        out["carbon_a5_per_m2_partial"] = float(_a4a5.get("total_a5", 0.0) or 0.0)
+        out["carbon_scope"] = "A1-A3"
 
         # Store evaluation spans and secondary beam count for use in assembly_summary.
         # n_secondary_beams is the number of intermediate support lines inside a bay.
@@ -4310,19 +3983,7 @@ def _evaluate_component_carbon(
                 if _density_kg_m3 > 0 and _mass_col in out:
                     out[_mass_col] += _qty_vol * _density_kg_m3
 
-        # Regression guard: rebar mass >500 kg/m² is physically impossible for any
-        # beam or column. If this fires, quantity_basis was not scaled from per-linear-m.
-        _rebar_mass_out = out.get("rebar_mass_per_m2", 0.0) or 0.0
-        _comp_type_out = str(out.get("component_type", "") or "")
-        if _rebar_mass_out > 500.0 and _comp_type_out in ("beam", "sec_beam", "column", "lateral"):
-            logger.error(
-                "[invariant] IMPOSSIBLE rebar_mass_per_m2=%.1f for %s variant=%s"
-                " — rebar_volume was likely not scaled from per_linear_m to per_m2."
-                " Check that quantity_basis='per_linear_m' is set and span is nonzero.",
-                _rebar_mass_out,
-                _comp_type_out,
-                out.get("system_variant", "?"),
-            )
+        _enforce_rebar_physical_limits(out)
 
         rows.append(out)
 
@@ -4363,10 +4024,18 @@ def evaluate_and_write_component_catalogs(
     _filters = system_filters or {}
 
     for component in COMPONENT_TABLES:
+        _generation_span = max([float(s) for s in span_values], default=0.)
+        _generation_trib = _generation_span
+        if _irregular and _beam_span_override and _slab_span_override:
+            _generation_span = _beam_span_override if component == "beam" else _slab_span_override
+            _generation_trib = _slab_span_override if component == "beam" else _beam_span_override
         catalog = _load_component_catalog(
             canonical_dir=canonical_dir,
             component=component,
             unit_filter=unit_filter,
+            design_context=dict(span_m=_generation_span, tributary_width_m=_generation_trib,
+                                sdl_kpa=float(required_loads.get("max_sdl", 0.) or 0.),
+                                ll_kpa=float(required_loads.get("max_ll", 0.) or 0.)),
         )
         _n_loaded = len(catalog)
         logger.info("[catalog] Loaded %s rows: %d", component, _n_loaded)
@@ -4440,7 +4109,7 @@ def evaluate_and_write_component_catalogs(
             elif component == "floor":
                 # Beam-supported two-way slabs require both real panel spans;
                 # using the short support spacing twice erases the long-direction
-                # moment and deflection demand in a rectangular Warneford bay.
+                # moment and deflection demand in a rectangular bay.
                 span_x_m, span_y_m = float(_beam_span_override), float(_slab_span_override)
             else:
                 span_x_m, span_y_m = float(_beam_span_override), float(_slab_span_override)
@@ -4456,6 +4125,11 @@ def evaluate_and_write_component_catalogs(
             bay_span_y_m=span_y_m,
             moment_frame_columns=bool(getattr(cf, "moment_frame_columns", False)),
             steel_beam_sls_checks=bool(getattr(cf, "steel_beam_sls_checks", True)),
+            steel_beams_fully_restrained=(
+                _cfg_bool((getattr(cf, "_raw", {}) or {}).get("STEEL_BEAMS_FULLY_RESTRAINED"), False)
+                if (getattr(cf, "_raw", {}) or {}).get("STEEL_BEAMS_FULLY_RESTRAINED") is not None
+                else None
+            ),
             steel_beam_max_span_depth_ratio=float(getattr(cf, "steel_beam_max_span_depth_ratio", 16.0) or 16.0),
             steel_secondary_beam_max_span_depth_ratio=float(getattr(cf, "steel_secondary_beam_max_span_depth_ratio", 16.0) or 16.0),
             rc_beam_span_depth_checks=bool(getattr(cf, "rc_beam_span_depth_checks", True)),
@@ -4476,7 +4150,6 @@ def evaluate_and_write_component_catalogs(
                 else int(getattr(cf, "num_floors", 1) or 1)
             ),
             moment_frame_columns=bool(getattr(cf, "moment_frame_columns", False)),
-            governing_bay_span_m=float(_beam_span_override or 0.0),
         )
         evaluated.to_csv(comp_dir / f"candidates_{component}.csv", index=False)
 
@@ -4700,21 +4373,15 @@ def main(argv: Optional[List[str]] = None) -> None:
                         "still match thousands of variants and this is expensive). "
                         "summary_assemblies_ranked.csv is unaffected either way.")
     p.add_argument("--mass-calibration", default=None,
-                   help="Enable the typology-level empirical mass-calibration layer without editing "
-                        "the control file. Accepts a calibration-profile name resolved against "
-                        "setup/calibration/<name>.yaml (e.g. 'typology_mass_simplified_corrected_v1'), "
-                        "or an explicit path to a calibration YAML. Overrides any MASS_CALIBRATION key "
-                        "in the control file. Off by default -- omitting this flag reproduces existing "
-                        "analytical output exactly.")
+                   help="Compatibility option retained for old run manifests. Empirical validation-fitted "
+                        "mass calibration is disabled in the code-based production path; supplying this "
+                        "option logs a warning and does not alter analytical quantities.")
     p.add_argument("--mass-calibration-diagnostics", dest="mass_calibration_diagnostics",
                    action="store_true", default=None,
-                   help="Force diagnostics-only calibration factors (e.g. composite_floor_rebar_generic) "
-                        "ON. Overrides the control file's MASS_CALIBRATION_INCLUDE_DIAGNOSTICS_ONLY and "
-                        "the calibration profile's own include_diagnostics_only_default.")
+                   help="Compatibility option; ignored while empirical mass calibration is disabled.")
     p.add_argument("--no-mass-calibration-diagnostics", dest="mass_calibration_diagnostics",
                    action="store_false",
-                   help="Force diagnostics-only calibration factors OFF (production default), overriding "
-                        "the control file / profile default.")
+                   help="Compatibility option; empirical mass calibration remains disabled.")
 
     args = p.parse_args(argv)
     configure_logging(args.verbose)
@@ -5237,50 +4904,13 @@ def main(argv: Optional[List[str]] = None) -> None:
         )
 
         comp_dir = out_dir / "components"
-        _asm_unit_filter: str | None = getattr(cf, "unit", None)
-        # This is a project-level *catalog provenance* filter (which regional
-        # source catalog a row's raw geometry/loads came from), separate from
-        # design-code compatibility, which _component_pass_flags already
-        # governs correctly and asymmetrically upstream of this stage (an EC
-        # run drops ACI rows; an ASCE run does NOT drop EC rows -- see the
-        # "EC code-family filter" block there). By the time a row reaches
-        # summary_ranked_all.csv every geometric/load/capacity quantity has
-        # already been converted per that ROW'S OWN unit tag (assembly_summary.py
-        # reads row-level "unit"/"unit_system", never cf.unit, for every
-        # conversion) -- so admitting a foreign-catalog row here cannot cause a
-        # double conversion. Filtering here anyway is a blunt, redundant second
-        # gate on top of that already-correct policy, and for most projects
-        # that redundancy is harmless (there is no available cross-catalog
-        # candidate that would otherwise change the winning selection).
-        # ALLOW_CROSS_UNIT_CATALOG is an explicit, opt-in per-project control-
-        # file flag (default False, preserving exactly today's behavior for
-        # every existing manifest) for the case where it is NOT harmless: a
-        # structural class has no genuinely adequate candidate in its own
-        # catalog-provenance family, but a real, code-compatible candidate
-        # exists in the other one. Left off by default rather than removed
-        # globally, because verifying it is a no-op for every other manifest
-        # would require re-running all of them, which is out of scope here.
-        _allow_cross_unit = bool(getattr(cf, "allow_cross_unit_catalog", False))
-
         def _load_comp(name: str) -> pd.DataFrame:
-            p = comp_dir / name / "summary_ranked_all.csv"
-            if p.exists():
-                df = pd.read_csv(p)
-                if _asm_unit_filter and "unit" in df.columns and not _allow_cross_unit:
-                    _metric_aliases = {"metric", "m", "meter", "metre", "meters", "metres", "si", "eu"}
-                    _imperial_aliases = {"imperial", "ft", "foot", "feet", "us", "usa"}
-                    _target = "metric" if _asm_unit_filter.strip().lower() in _metric_aliases else "imperial"
-                    _allowed = _metric_aliases if _target == "metric" else _imperial_aliases
-                    _allowed.add("unitless")
-                    unit_ok = df["unit"].astype(str).str.strip().str.lower().isin(_allowed)
-                    # Timber products are unit-agnostic: structural checks convert to SI internally
-                    _timber_vol = pd.to_numeric(
-                        df["timber_volume"] if "timber_volume" in df.columns else pd.Series(0, index=df.index),
-                        errors="coerce",
-                    ).fillna(0)
-                    df = df[unit_ok | (_timber_vol > 0)].copy()
-                return df
-            return pd.DataFrame()
+            # Components were evaluated with their own unit metadata and code
+            # gates upstream. Do not discard compatible metric products in an
+            # imperial project (or vice versa), or turn missing files into zero.
+            return read_assembly_component_summary(
+                comp_dir / name / "summary_ranked_all.csv", logger=logger,
+            )
 
         _total_gfa_m2 = (
             float(getattr(cf, "area_per_floor", 0.0) or 0.0)
@@ -5305,43 +4935,21 @@ def main(argv: Optional[List[str]] = None) -> None:
         _aci_min_dim_m = parse_aci_column_min_dimension_m(_raw_cf.get("ACI_COLUMN_MIN_DIMENSION_IN"))
         _below_grade_levels = parse_column_below_grade_levels(_raw_cf.get("COLUMN_BELOW_GRADE_LEVELS"))
 
-        # Typology-level empirical mass calibration -- opt-in, disabled by
-        # default. MASS_CALIBRATION may be a dict (inline) or a path (relative
-        # to the control file) to a YAML spec such as
-        # setup/calibration/typology_mass_simplified_corrected_v1.yaml.
-        #
-        # --mass-calibration on the command line takes precedence over the
-        # control file's MASS_CALIBRATION/MASS_CALIBRATION_PATH key -- this is
-        # the mechanism that lets calibration be enabled/disabled per run
-        # without editing (or duplicating) any control file. A bare profile
-        # name with no path separator and no .yaml/.yml suffix is resolved
-        # against setup/calibration/<name>.yaml; anything else is treated as a
-        # literal path (resolved relative to the control file, same as the
-        # control-file key).
-        from edca_code.scripts.core.mass_calibration import load_mass_calibration_config
-        _cli_mass_calibration = getattr(args, "mass_calibration", None)
-        if _cli_mass_calibration:
-            _looks_like_bare_profile = (
-                "/" not in _cli_mass_calibration
-                and not _cli_mass_calibration.lower().endswith((".yaml", ".yml"))
+        # Empirical mass calibration is a separate retained layer, but it is
+        # deliberately disabled in the code-based implementation path.  A
+        # validation fit must never alter structural eligibility or takeoff.
+        _calibration_requested = bool(
+            getattr(args, "mass_calibration", None)
+            or _raw_cf.get("MASS_CALIBRATION")
+            or _raw_cf.get("MASS_CALIBRATION_PATH")
+        )
+        if _calibration_requested:
+            logger.warning(
+                "[calibration] empirical MASS_CALIBRATION was requested but is disabled "
+                "for code-based design runs; no fitted multiplier has been applied"
             )
-            if _looks_like_bare_profile:
-                _repo_root = Path(__file__).resolve().parents[2]
-                _mass_calibration_raw = str(_repo_root / "setup" / "calibration" / f"{_cli_mass_calibration}.yaml")
-            else:
-                _mass_calibration_raw = _cli_mass_calibration
-        else:
-            _mass_calibration_raw = _raw_cf.get("MASS_CALIBRATION") or _raw_cf.get("MASS_CALIBRATION_PATH")
-        _mass_calibration_config = load_mass_calibration_config(
-            _mass_calibration_raw, base_dir=Path(args.control).parent
-        ) if _mass_calibration_raw else None
-
-        _cli_mass_calibration_diagnostics = getattr(args, "mass_calibration_diagnostics", None)
-        if _cli_mass_calibration_diagnostics is not None:
-            _mass_calibration_include_diagnostics = bool(_cli_mass_calibration_diagnostics)
-        else:
-            _mcd_raw = _raw_cf.get("MASS_CALIBRATION_INCLUDE_DIAGNOSTICS_ONLY")
-            _mass_calibration_include_diagnostics = _cfg_bool(_mcd_raw, False) if _mcd_raw is not None else None
+        _mass_calibration_config = None
+        _mass_calibration_include_diagnostics = False
 
         _assembly_rankings_kwargs: Dict[str, Any] = dict(
             total_gfa_m2  = _total_gfa_m2,
@@ -5362,7 +4970,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             grid_config = (
                 getattr(cf, "_raw", {}).get("STRUCTURAL_GRID")
                 or getattr(cf, "_raw", {}).get("GRID")
-                or {}
+                or _plate_dims_grid_config(getattr(cf, "_raw", {}).get("FLOOR_PLATE"))
             ),
             column_min_dimension_m = _aci_min_dim_m,
             column_below_grade_levels = _below_grade_levels,
@@ -5502,6 +5110,46 @@ def main(argv: Optional[List[str]] = None) -> None:
                 logger.info("[validation] Wrote validation_line_items.csv (%d rows)", len(df_validation_items))
             except Exception:
                 logger.exception("[validation] Failed to write validation_line_items.csv")
+
+            # Emit reviewed observation-level validation rows separately from
+            # generic line items.  This is intentionally fail-closed: an
+            # observation is emitted only when a crosswalk names this exact
+            # case, an EDCA field, and a non-rank-based assembly selector.
+            try:
+                from edca_code.scripts.core.validation_crosswalk import (
+                    emit_crosswalk_predictions,
+                    load_crosswalk,
+                )
+
+                _crosswalk_path = (
+                    _raw_cf.get("VALIDATION_CROSSWALK")
+                    or _raw_cf.get("VALIDATION_CROSSWALK_PATH")
+                    or (Path(__file__).resolve().parents[2] / "inputs" / "validation" / "observation_register_v3.csv")
+                )
+                _crosswalk_path = Path(_crosswalk_path)
+                if not _crosswalk_path.is_absolute():
+                    _crosswalk_path = Path(args.control).parent / _crosswalk_path
+                if _crosswalk_path.exists():
+                    _crosswalk = load_crosswalk(_crosswalk_path)
+                    # Always persist the frozen register with the run.  This is
+                    # the immutable observation-ID source for line-item and
+                    # prediction output, including A/B/C/D coverage rows that
+                    # are not eligible for accuracy metrics.
+                    _crosswalk.to_csv(out_dir / "validation_observation_register.csv", index=False)
+                    _validation_predictions, _crosswalk_audit = emit_crosswalk_predictions(
+                        df_assemblies,
+                        _crosswalk,
+                        case_id=out_dir.name,
+                        total_gfa_m2=_total_gfa_m2,
+                    )
+                    _validation_predictions.to_csv(out_dir / "industry_calibration.csv", index=False)
+                    _crosswalk_audit.to_csv(out_dir / "validation_crosswalk_audit.csv", index=False)
+                    logger.info(
+                        "[validation] Wrote %d verified observation prediction(s) from %s",
+                        len(_validation_predictions), _crosswalk_path,
+                    )
+            except Exception:
+                logger.exception("[validation] Failed to emit observation-level crosswalk predictions")
 
             try:
                 _write_diagnostic_txt(cf, span_values, loads_df_cases, df_assemblies, out_dir)

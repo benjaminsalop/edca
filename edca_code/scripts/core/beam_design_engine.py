@@ -170,7 +170,8 @@ def _beam_category_prefix(variant_id: str) -> str | None:
 # ----------------------------------------------------------------------------
 
 def _check_rc(variant: "SystemVariant", L_m: float, n_ULS: float | None,
-              f_ck: float, f_yk: float, c_nom: float, phi_main: float, phi_link: float) -> dict | None:
+              f_ck: float, f_yk: float, c_nom: float, phi_main: float, phi_link: float,
+              g_k: float | None = None, q_k: float | None = None) -> dict | None:
     dims = _rc_beam_dims_m(variant)
     if dims is None:
         return None
@@ -181,7 +182,7 @@ def _check_rc(variant: "SystemVariant", L_m: float, n_ULS: float | None,
             h_m=h_m, b_m=b_m, L_m=L_m,
             f_ck_MPa=f_ck, f_yk_MPa=f_yk,
             c_nom_mm=c_nom, phi_main_mm=phi_main, phi_link_mm=phi_link,
-            n_ULS=n_ULS,
+            n_ULS=n_ULS, g_k=g_k, q_k=q_k,
             log_messages=False,
         )
     except Exception:
@@ -289,8 +290,18 @@ def design_beam(
     query: "RepositoryQueryService",
     beam_demand: "BeamDemand | None",
     project: "ProjectContext | None" = None,
+    steel_fully_restrained: bool | None = None,
 ) -> dict[str, Any]:
-    """Design a beam against actual demand.  Upsizes within the same naming
+    """Design a beam against actual demand.
+
+    ``steel_fully_restrained`` (added 2026-12-04, previously hard-coded True):
+    the EC3 checker has no lateral-torsional buckling resistance, so steel
+    beams can only be verified when the compression flange is continuously
+    restrained (e.g. by a slab or deck).  Passing False makes steel checks
+    fail closed instead of assuming restraint.  The assumption used is
+    reported as ``steel_restraint_assumption``.  When None, the project's
+    ``design_options["steel_beams_fully_restrained"]`` is used (default True,
+    i.e. the previous behaviour, now declared rather than hidden).  Upsizes within the same naming
     category if the catalog section fails the EC2/EC3 check.
 
     Returns:
@@ -325,17 +336,41 @@ def design_beam(
         out["error"] = "Beam demand missing span"
         return out
 
+    if steel_fully_restrained is None:
+        _opts = (getattr(project, "design_options", None) or {}) if project is not None else {}
+        steel_fully_restrained = bool(_opts.get("steel_beams_fully_restrained", True))
     n_uls = _as_float(beam_demand.factored_line_load_kn_per_m)
-    # Approximate g_k / q_k split if only factored is available
-    if n_uls is not None and n_uls > 0:
+    g_dem = _as_float(getattr(beam_demand, "dead_line_load_kn_per_m", None))
+    q_dem = _as_float(getattr(beam_demand, "live_line_load_kn_per_m", None))
+    out["steel_restraint_assumption"] = (
+        "fully_restrained_declared" if steel_fully_restrained else "not_restrained_ltb_unverified"
+    )
+    if g_dem is not None and q_dem is not None and (g_dem > 0 or q_dem > 0):
+        # Repair 2026-12-04: use the actual characteristic split when the
+        # demand carries it.  The factored total is kept as an explicit
+        # override so code-family combination factors are preserved.
+        g_k, q_k = g_dem, q_dem
+        if n_uls is None or n_uls <= 0:
+            n_uls = 1.35 * g_k + 1.5 * q_k
+        out["load_split_basis"] = "demand_characteristic_split"
+        _rc_gq = (g_k, q_k)
+    elif n_uls is not None and n_uls > 0:
         # Assume typical g/q ratio of 2:1 by characteristic load
         # n_uls = 1.35g + 1.5q with g ≈ 2q → n_uls = (1.35*2 + 1.5)*q = 4.2q → q = n/4.2
         q_k = n_uls / 4.2
         g_k = 2 * q_k
+        out["load_split_basis"] = "assumed_g_to_q_2_to_1"
+        _rc_gq = (None, None)   # RC check uses the factored total only
     else:
-        g_k = _as_float(beam_demand.unfactored_line_load_kn_per_m) or 0.0
-        q_k = 0.0
+        # Only an unfactored total is known.  Previously all of it was treated
+        # as permanent (q_k = 0), so the imposed-load deflection check always
+        # passed.  Apply the same declared 2:1 split instead.
+        w = _as_float(beam_demand.unfactored_line_load_kn_per_m) or 0.0
+        q_k = w / 3.0
+        g_k = w - q_k
         n_uls = 1.35 * g_k + 1.5 * q_k
+        out["load_split_basis"] = "assumed_g_to_q_2_to_1_from_unfactored"
+        _rc_gq = (None, None)
 
     design_opts = (project.design_options if project else {}) or {}
     f_ck = float(design_opts.get("f_ck_MPa", _DEFAULT_FCK))
@@ -348,7 +383,7 @@ def design_beam(
     # Dispatch on material
     if _is_rc_beam(base_variant):
         # RC beam: run check, upsize within ec_*_beam category if needed
-        check = _check_rc(base_variant, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link)
+        check = _check_rc(base_variant, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link, *_rc_gq)
         if check is None:
             out["error"] = "RC beam check failed to run"
             return out
@@ -356,7 +391,7 @@ def design_beam(
         # If the base section passes flexure and deflection, use its catalog values
         # (with code-check rebar as a possible override).
         def rc_passes(v: "SystemVariant") -> bool:
-            r = _check_rc(v, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link)
+            r = _check_rc(v, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link, *_rc_gq)
             return r is not None and _passes_rc(r)
 
         def rc_rank(v: "SystemVariant") -> float:
@@ -367,7 +402,7 @@ def design_beam(
                 if not _passes_rc(check) else base_variant
 
         # Recompute the check on sized variant
-        final = _check_rc(sized, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link) or check
+        final = _check_rc(sized, L_m, n_uls, f_ck, f_yk, c_nom, phi_main, phi_link, *_rc_gq) or check
 
         sized_dims = _rc_beam_dims_m(sized)
         sized_conc = sized_dims[0] * sized_dims[1] if sized_dims else 0.0
@@ -391,13 +426,13 @@ def design_beam(
 
     if _is_steel_beam(base_variant):
         # Steel beam: run EC3 check, upsize within uk_ub_/aisc_w/... category if needed
-        check = _check_steel(base_variant, L_m, g_k, q_k, f_y, fully_restrained=True)
+        check = _check_steel(base_variant, L_m, g_k, q_k, f_y, fully_restrained=steel_fully_restrained)
         if check is None:
             out["error"] = "Steel beam check failed to run"
             return out
 
         def steel_passes(v: "SystemVariant") -> bool:
-            r = _check_steel(v, L_m, g_k, q_k, f_y, fully_restrained=True)
+            r = _check_steel(v, L_m, g_k, q_k, f_y, fully_restrained=steel_fully_restrained)
             return r is not None and _passes_steel(r)
 
         def steel_rank(v: "SystemVariant") -> float:
@@ -406,7 +441,7 @@ def design_beam(
         sized = _find_smallest_passing(query, base_variant, steel_passes, steel_rank) \
                 if not _passes_steel(check) else base_variant
 
-        final = _check_steel(sized, L_m, g_k, q_k, f_y, fully_restrained=True) or check
+        final = _check_steel(sized, L_m, g_k, q_k, f_y, fully_restrained=steel_fully_restrained) or check
         sized_steel_vol = _as_float(sized.properties.get("steel_volume")) or 0.0
 
         uM, uV, uD = _utilisations_steel(final)

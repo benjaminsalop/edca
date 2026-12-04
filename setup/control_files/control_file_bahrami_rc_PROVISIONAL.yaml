@@ -1,0 +1,64 @@
+# =============================================================================
+# EDCA VALIDATION CONTROL FILE — PROVISIONAL
+# Bahrami et al. (2026), existing RC reference building, Gävle, Sweden.
+# Generated 2026-08-26 from the paper's published geometry and loading data.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Bahrami 2026 Gävle RC reference — gravity-equivalent screening"
+LOCATION: "Gävle, Sweden; existing apartment building"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 21.700
+  width: 17.736
+
+FLOOR_TO_FLOOR_HEIGHT: 2.700
+NUM_FLOORS: 9
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+NOTES: "Source-defined structural extents are 21.700 m x 17.736 m. Stories 1-9 are the RC portion used here; story 10/attic and roof are timber in the existing reference and are excluded from this gravity-equivalent comparison because they are common to both alternatives. Structural grid spacings visible in Fig. 4 are X: 3.480, 4.071, 6.114, 4.071 m and Y: 5.445, 2.760, 6.260, 4.511, 2.724 m; 6.260 m is used as the governing scalar EDCA span. The source building is wall-dominant, not a conventional beam-column gravity frame; therefore this control is PROVISIONAL and is intended for floor/gravity material-intensity screening, not exact whole-building reconstruction. Source loads: self-weight automatic; additional interior-wall/floor load 1.0 kN/m2 for stories 1-9; live load 2.0 kN/m2 for stories 1-9; snow 2.5 kN/m2. Residential EC occupancy is the nearest current preset."
+
+SPANS:
+  mode: list
+  range:
+    - 6.260
+  sweep: false
+  step: 0.5
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN: 6.114
+ONE_WAY_BEAM_MIN_SPAN: 6.260
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+
+PROGRAM:
+  - floors: [0, 8]
+    occupancy: residential
+PROGRAM_DEFAULT: residential
+
+RESULTS_SCOPE: PER_ROW

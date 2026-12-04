@@ -1,0 +1,41 @@
+manufacturer,floor_system_id,retained_provenance_status,rows,source,notes,deck_depth,rib_depth,slab_depth,overall_depth,concrete_volume,steel_volume
+ComFlor,comflor46_normal_weight,source_flattened_or_not_retained,144,,ComFlor46 single FR60 SD120 A142 G0.9,0.0009,0.046,0.12,0.1669,0.125,0.001137
+ComFlor,comflor60_normal_weight,source_flattened_or_not_retained,217,,ComFlor60 single_continuous FR60 SD120 A142 G0.9,0.0009,0.06,0.12,0.1809,0.125,0.001276
+Precast Flooring Federation members,spcf_nu_150_75_propped,explicitly_labelled_heuristic,8,heuristic,spcf_nu_150_75_propped_LL0.75_S7.3,,,0.15,0.225,0.15,0.005
+Precast Flooring Federation members,spcf_nu_150_75_unpropped,explicitly_labelled_heuristic,8,heuristic,spcf_nu_150_75_unpropped_LL0.75_S3.8,,,0.15,0.225,0.15,0.005
+Precast Flooring Federation members,spcf_nu_175_100_propped,explicitly_labelled_heuristic,8,heuristic,spcf_nu_175_100_propped_LL0.75_S8.1,,,0.175,0.275,0.175,0.005
+Precast Flooring Federation members,spcf_nu_175_100_unpropped,explicitly_labelled_heuristic,8,heuristic,spcf_nu_175_100_unpropped_LL0.75_S5.0,,,0.175,0.275,0.175,0.005
+Precast Flooring Federation members,spcf_wu_165_up50_unpropped,explicitly_labelled_heuristic,4,heuristic,spcf_wu_165_up50_unpropped_LL25_S3.0,,,0.165,0.22,0.165,0.005
+Precast Flooring Federation members,spcf_wu_200_up85_unpropped,explicitly_labelled_heuristic,6,heuristic,spcf_wu_200_up85_unpropped_LL33_S3.0,,,0.2,0.255,0.2,0.005
+Precast Flooring Federation members,spcf_wu_225_up110_unpropped,explicitly_labelled_heuristic,7,heuristic,spcf_wu_225_up110_unpropped_LL39_S3.0,,,0.225,0.28,0.225,0.005
+Precast Flooring Federation members,spcf_wu_250_up135_unpropped,explicitly_labelled_heuristic,7,heuristic,spcf_wu_250_up135_unpropped_LL45_S3.0,,,0.25,0.305,0.25,0.005
+Precast Flooring Federation members,spcf_wu_275_up160_unpropped,explicitly_labelled_heuristic,6,heuristic,spcf_wu_275_up160_unpropped_LL51_S3.0,,,0.275,0.33,0.275,0.005
+Precast Flooring Federation members,spcf_wu_300_up185_unpropped,explicitly_labelled_heuristic,6,heuristic,spcf_wu_300_up185_unpropped_LL57_S3.0,,,0.3,0.355,0.3,0.005
+SMD,S350_normal_weight,source_flattened_or_not_retained,144,,SMD_single_FR1.0_SD130_MA142_G0.9,0.0009,0.05,0.08,0.1309,0.09616667,0.00127771
+Tata,ComFlor100_normal_weight,source_flattened_or_not_retained,72,,ComFlor100_single_or_continuous_propped_FR1.0_SD170_MA142_G0.9,0.0009,0.1,0.07,0.1709,0.09616667,0.001511
+Tata,ComFlor210_normal_weight,source_flattened_or_not_retained,69,,ComFlor210_single_unpropped_FR1.0_SD280_MA142_B16,0.00125,0.21,0.07,0.28125,0.16504167,0.002009
+Tata,ComFlor80_normal_weight,source_flattened_or_not_retained,648,,ComFlor80_single_unpropped_FR1.0_SD140_MA142_G0.9,0.0009,0.08,0.06,0.1409,0.09616667,0.001382
+"Verco Decking, Inc.",verco_2_0D_LWC,named_source_retained,96,Verco Deck Solutions p104 LWC,verco_2_0D_LWC_d4in_g22_L10ft_W350psf,0.00333333,,0.33464567,0.337979,0.33363636,0.004285714
+"Verco Decking, Inc.",verco_2_0D_NWC,named_source_retained,96,Verco Deck Solutions p103 NWC,verco_2_0D_NWC_d4in_g22_L10ft_W354psf,0.00333333,,0.33464567,0.337979,0.33310345,0.004285714
+"Verco Decking, Inc.",verco_BR_LWC,named_source_retained,96,Verco Deck Solutions p128 LWC,verco_BR_36_LWC_d3p5in_g22_L4ft_W1885psf,0.00333333,,0.29199475,0.29532808,0.29181818,0.003877551
+"Verco Decking, Inc.",verco_BR_NWC,named_source_retained,96,Verco Deck Solutions p127 NWC,verco_BR_36_NWC_d3p5in_g22_L4ft_W1963psf,0.00333333,,0.29199475,0.29532808,0.29172414,0.003877551
+"Verco Decking, Inc.",verco_PLB_LWC,named_source_retained,96,Verco Deck Solutions p120 LWC,verco_PLB_36_B_36_LWC_d3p5in_g22_L4ft_W1295psf,0.00333333,,0.29199475,0.29532808,0.29181818,0.003877551
+"Verco Decking, Inc.",verco_PLB_NWC,named_source_retained,96,Verco Deck Solutions p119 NWC,verco_PLB_36_B_36_NWC_d3p5in_g22_L4ft_W1365psf,0.00333333,,0.29199475,0.29532808,0.29172414,0.003877551
+"Verco Decking, Inc.",verco_PLW2_LWC,named_source_retained,96,Verco Deck Solutions p116 LWC,verco_PLW2_36_W2_36_LWC_d4in_g22_L6ft_W739psf,0.00333333,,0.33464567,0.337979,0.33363636,0.003673469
+"Verco Decking, Inc.",verco_PLW2_NWC,named_source_retained,96,Verco Deck Solutions p115 NWC,verco_PLW2_36_W2_36_NWC_d4in_g22_L6ft_W765psf,0.00333333,,0.33464567,0.337979,0.33310345,0.003673469
+"Verco Decking, Inc.",verco_PLW3_LWC,named_source_retained,96,Verco Deck Solutions p112 LWC,verco_PLW3_36_W3_36_LWC_d5in_g22_L8ft_W573psf,0.00333333,,0.41666667,0.42,0.41636364,0.003877551
+"Verco Decking, Inc.",verco_PLW3_NWC,named_source_retained,96,Verco Deck Solutions p111 NWC,verco_PLW3_36_W3_36_NWC_d5in_g22_L8ft_W587psf,0.00333333,,0.41666667,0.42,0.41655172,0.003877551
+Vulcraft,Vulcraft_2VLI36_LW110pcf,source_flattened_or_not_retained,135,,Vulcraft_2VLI36_LW110pcf_D4.0in_G22,,,0.33333333,0.33333333,0.2511,0.003265306
+Vulcraft,Vulcraft_2VLI36_NW145pcf,source_flattened_or_not_retained,135,,Vulcraft_2VLI36_NW145pcf_D4.0in_G22,,,0.33333333,0.33333333,0.2511,0.003265306
+Vulcraft (Nucor),vulcraft_1_5VLR_LWC,named_source_retained,42,"Vulcraft Deck Solutions July 2023, p87",vulcraft_1_5VLR_LWC_d3p5in_g20_L10ft_W125psf,0.00333333,,0.291666667,0.294999997,0.291666667,0.003265306
+Vulcraft (Nucor),vulcraft_1_5VLR_NWC,named_source_retained,42,"Vulcraft Deck Solutions July 2023, p86",vulcraft_1_5VLR_NWC_d3p5in_g20_L10ft_W160psf,0.00333333,,0.291666667,0.294999997,0.291666667,0.004081633
+Vulcraft (Nucor),vulcraft_1_5VL_LWC,named_source_retained,42,"Vulcraft Deck Solutions July 2023, p83",vulcraft_1_5VL_LWC_d3p5in_g20_L10ft_W97psf,0.00333333,,0.291666667,0.294999997,0.291666667,0.003265306
+Vulcraft (Nucor),vulcraft_1_5VL_NWC,named_source_retained,42,"Vulcraft Deck Solutions July 2023, p82",vulcraft_1_5VL_NWC_d3p5in_g20_L10ft_W124psf,0.00333333,,0.291666667,0.294999997,0.291666667,0.004081633
+Vulcraft (Nucor),vulcraft_2VLI_LWC,named_source_retained,70,"Vulcraft Deck Solutions July 2023, p91",vulcraft_2VLI_LWC_d4in_g20_L10ft_W150psf,0.00333333,,0.333333333,0.336666663,0.333333333,0.003877551
+Vulcraft (Nucor),vulcraft_2VLI_NWC,named_source_retained,70,"Vulcraft Deck Solutions July 2023, p90",vulcraft_2VLI_NWC_d4in_g20_L10ft_W190psf,0.00333333,,0.333333333,0.336666663,0.333333333,0.003877551
+Vulcraft (Nucor),vulcraft_2_0D_LWC,named_source_retained,108,"Vulcraft Deck Solutions July 2023, p75",vulcraft_2_0D_LWC_d4in_g22_L10ft_W193psf,0.00333333,,0.333333333,0.336666663,0.333333333,0.004285714
+Vulcraft (Nucor),vulcraft_2_0D_NWC,named_source_retained,108,"Vulcraft Deck Solutions July 2023, p74",vulcraft_2_0D_NWC_d4in_g22_L10ft_W229psf,0.00333333,,0.333333333,0.336666663,0.333333333,0.004285714
+Vulcraft (Nucor),vulcraft_3VLI_LWC,named_source_retained,84,"Vulcraft Deck Solutions July 2023, p95",vulcraft_3VLI_LWC_d5in_g20_L10ft_W270psf,0.00333333,,0.416666667,0.419999997,0.416666667,0.004285714
+Vulcraft (Nucor),vulcraft_3VLI_NWC,named_source_retained,84,"Vulcraft Deck Solutions July 2023, p94",vulcraft_3VLI_NWC_d5in_g20_L10ft_W285psf,0.00333333,,0.416666667,0.419999997,0.416666667,0.004285714
+Vulcraft (Nucor),vulcraft_3_5D_LWC,named_source_retained,81,"Vulcraft Deck Solutions July 2023, p79",vulcraft_3_5D_LWC_d5p5in_g20_L15ft_W144psf,0.00333333,,0.458333333,0.461666663,0.458333333,0.006734694
+Vulcraft (Nucor),vulcraft_3_5D_NWC,named_source_retained,81,"Vulcraft Deck Solutions July 2023, p78",vulcraft_3_5D_NWC_d5p5in_g20_L15ft_W184psf,0.00333333,,0.458333333,0.461666663,0.458333333,0.006734694

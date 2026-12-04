@@ -1,0 +1,64 @@
+# =============================================================================
+# EDCA VALIDATION CONTROL FILE — PROVISIONAL
+# Mutlu, Şener & Anıl (2025), seven-story RC reference, Türkiye.
+# Generated 2026-08-26 from the paper's published geometry.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Mutlu 2025 Türkiye RC shear-wall reference — gravity-equivalent screening"
+LOCATION: "Kahramanmaraş region, Türkiye; representative residential prototype"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+
+FLOOR_PLATE:
+  mode: dims
+  area_per_floor:
+  length: 27.0
+  width: 12.0
+
+FLOOR_TO_FLOOR_HEIGHT: 3.0
+NUM_FLOORS: 7
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+NOTES: "Paper-defined prototype: one basement plus six above-grade stories; approximate footprint 27 m x 12 m; typical floor-to-floor height 3.0 m; RC shear-wall structure with 250 mm walls, 140 mm cast-in-place floor slabs, and 250 x 600 mm peripheral/opening beams. The source's CLT floor design is explicitly checked for spans up to 7 m; 7.0 m is used here as the common governing scalar span for the like-for-like geometry. The source design is lateral-wall dominated and EDCA does not reconstruct its seismic wall system exactly, so INCLUDE_LATERAL_SYSTEM is intentionally false. Use this as a gravity/floor material-intensity benchmark, not an exact full seismic-model reconstruction. The source uses TBDY 2018; EC is the nearest supported metric code family and this approximation must remain disclosed."
+
+SPANS:
+  mode: list
+  range:
+    - 7.0
+  sweep: false
+  step: 0.5
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN: 7.0
+ONE_WAY_BEAM_MIN_SPAN: 7.0
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+STEEL_BEAM_SLS_CHECKS: true
+STEEL_BEAM_MAX_SPAN_DEPTH_RATIO: 16
+STEEL_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+STEEL_PRIMARY_BEAM_MOMENT_CAPACITY_FACTOR: 1.0
+STEEL_SECONDARY_BEAM_MOMENT_CAPACITY_FACTOR: 0.75
+STEEL_BEAM_INCLUDE_SELF_WEIGHT: true
+RC_BEAM_SPAN_DEPTH_CHECKS: true
+RC_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+RC_SECONDARY_BEAM_MAX_SPAN_DEPTH_RATIO: 12
+FIRE_RESISTANCE_MINIMA: true
+
+FACTORED_LOADS: false
+
+PROGRAM:
+  - floors: [0, 6]
+    occupancy: residential
+PROGRAM_DEFAULT: residential
+
+RESULTS_SCOPE: PER_ROW

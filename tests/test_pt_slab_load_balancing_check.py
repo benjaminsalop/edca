@@ -50,6 +50,8 @@ def test_load_balancing_hand_calculation():
     assert r["P_e_kN_per_m"] == pytest.approx(P_e)
     assert r["A_p_mm2_per_m"] == pytest.approx(A_p)
     assert r["pt_volume_m3_per_m"] == pytest.approx(A_p * 1e-6)
+    assert r["f_bal"] == pytest.approx(0.80)
+    assert "not_code_not_calibration" in r["f_bal_provenance"]
 
 
 def test_tendon_force_scales_with_span_squared():
@@ -194,6 +196,10 @@ def test_pt_slab_check_does_not_fire_for_non_pt_slab_floor_types(materials_df):
     populated pt_volume (a fixed manufacturer strand spec) must not be
     routed through this check -- only floor_type == 'pt_slab' rows."""
     row = _pt_slab_row(floor_type="hollowcore", pt_volume=0.0005)
+    # V3 requires a manufacturer panel mass before a hollowcore material
+    # boundary is eligible for takeoff; this fixture is testing PT scope, not
+    # the separate hollowcore product-data gate.
+    row["panel_mass_kg_per_m2"] = 304.0
     r = _evaluate(materials_df, row, governing_bay_span_m=9.0)
     assert r["pt_volume_per_m2"] == pytest.approx(0.0005)
 

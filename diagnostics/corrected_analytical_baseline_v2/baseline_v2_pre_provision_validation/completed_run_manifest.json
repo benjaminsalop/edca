@@ -1,0 +1,28 @@
+{
+  "milestone_name": "Baseline V2 \u2014 corrected analytical model, pre-provision",
+  "frozen_v2_manifest": "diagnostics/corrected_analytical_baseline_v2/baseline_v2_manifest.json",
+  "frozen_v2_commit": "fe259bc902037df0810db36fa8a1182a70f5a513",
+  "frozen_v2_timestamp": "2026-08-25T21:52:58.595110+00:00",
+  "completed_run_directories": [
+    "hemmati_adohi_mt",
+    "pierobon_rc",
+    "pierobon_hybrid_fireproofing",
+    "pierobon_hybrid_charring",
+    "dodoo_clt_synergy_provisional",
+    "alnajjar_modular_clt_provisional",
+    "iqbal_concrete",
+    "iqbal_hybrid_4p5",
+    "iqbal_hybrid_3p0",
+    "gu_iuc_timber_provisional",
+    "liang_mass_timber_provisional",
+    "liang_concrete_provisional",
+    "robertson_concrete_provisional",
+    "robertson_timber_provisional"
+  ],
+  "calibration": {
+    "fitted_calibration_applied": false,
+    "evidence": "all detail rows factor=1.0, version=none"
+  },
+  "industry_calibration_created": false,
+  "blocker": "No immutable observation-level reference-to-current-prediction crosswalk in completed run artifacts."
+}

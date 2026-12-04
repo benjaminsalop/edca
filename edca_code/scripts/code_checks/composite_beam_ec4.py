@@ -1,15 +1,9 @@
 """Simplified Eurocode 4 (EN 1994-1-1) composite steel-primary-beam check.
 
-Warneford's "Composite Deck Floor, Steel Primary Beams" structural class
-over-predicts primary-beam steel by ~59% at the 9.0m span even though the
-selected bare-steel section passes every check this codebase implements.
-That structural class is explicitly named for composite construction, but
-every existing beam check (steel_beam.py) treats the beam as bare steel --
-no shear-stud composite action with the slab is modeled anywhere. Real
-composite design (shear-connected to the deck) routinely needs a
-substantially lighter section than an equivalent bare-steel beam for the
-same span/load, because the concrete flange does the bulk of the
-compression work. This module adds that missing capability.
+Composite design with verified shear connection can need a lighter section
+than an equivalent bare-steel beam because the concrete flange contributes
+to compression resistance.  This module is generic and accepts project
+geometry and separate ULS/SLS actions explicitly.
 
 Methodology (EN 1994-1-1, "minimum needed" scope -- full shear connection
 declared, not iterated to a minimum stud count; construction stage reuses
@@ -26,11 +20,10 @@ the existing bare-steel EC3 check rather than duplicating it):
      resistance Rc = 0.567 * f_ck * b_eff * h_c (0.567 = 0.85/gamma_c,
      gamma_c = 1.5, EN1994's own rectangular-stress-block factor); steel
      design yield resistance Rs = f_y * A_steel / gamma_M0 (gamma_M0=1.0).
-     If Rc >= Rs, the plastic neutral axis (PNA) falls in the slab (rare
-     for a thin topping on a substantial UB) and M_pl,Rd = Rs * z with
+     If Rc >= Rs, the plastic neutral axis (PNA) falls in the slab and
+     M_pl,Rd = Rs * z with
      z = h_steel/2 + h_c - x/2, x = Rs/(0.567*f_ck*b_eff). If Rc < Rs, the
-     PNA falls within the steel section (the governing case at Warneford's
-     thin topping): resistance is computed by direct force/lever-arm
+     PNA falls within the steel section: resistance is computed by direct force/lever-arm
      equilibrium, splitting the steel cross-section into a compression
      zone above the PNA and a tension zone below it (first checking
      whether the PNA falls in the top flange, then the web), and summing
@@ -206,7 +199,8 @@ def check_composite_beam_ec4(
     h_c_mm: float,
     f_ck_MPa: float,
     f_y_MPa: float,
-    w_final_kN_per_m: float,
+    w_final_uls_kN_per_m: float,
+    w_final_sls_kN_per_m: float,
     w_construction_kN_per_m: float,
     construction_live_load_kpa: float = CONSTRUCTION_LIVE_LOAD_KPA_DEFAULT,
     E_steel_MPa: float = E_STEEL_MPA_DEFAULT,
@@ -217,8 +211,9 @@ def check_composite_beam_ec4(
     """Full-shear-connection EC4 composite beam check for a given parent
     steel section acting compositely with a concrete slab.
 
-    w_final_kN_per_m: factored post-composite (final-stage) UDL used for the
+    w_final_uls_kN_per_m: factored post-composite UDL used for the
       plastic moment/shear check (dead + live, ULS).
+    w_final_sls_kN_per_m: explicit serviceability UDL used for deflection.
     w_construction_kN_per_m: characteristic (unfactored) construction-stage
       DEAD line load only (steel self-weight + wet concrete) -- the
       construction LIVE load is added separately from
@@ -259,14 +254,14 @@ def check_composite_beam_ec4(
                 fy_MPa=f_y_MPa, Rc_kN=Rc_kN, h_c_mm=h_c_mm,
             )
         res.Mpl_Rd_kNm = Mpl_Rd_kNm
-        Med_kNm = w_final_kN_per_m * L_m ** 2 / 8.0
+        Med_kNm = w_final_uls_kN_per_m * L_m ** 2 / 8.0
         res.Med_kNm = Med_kNm
         res.moment_pass = Mpl_Rd_kNm >= Med_kNm
 
         # ── 4. Vertical shear (EC4 6.2.2.2 -- steel web alone) ─────────────
         Av_mm2 = parent_depth_mm * parent_web_thickness_mm
         Vpl_Rd_kN = Av_mm2 * f_y_MPa / (math.sqrt(3.0) * GAMMA_M0) / 1000.0
-        Ved_kN = w_final_kN_per_m * L_m / 2.0
+        Ved_kN = w_final_uls_kN_per_m * L_m / 2.0
         res.Vpl_Rd_kN, res.Ved_kN = Vpl_Rd_kN, Ved_kN
         res.shear_pass = Vpl_Rd_kN >= Ved_kN
 
@@ -310,7 +305,7 @@ def check_composite_beam_ec4(
         )
         res.I_composite_mm4 = I_comp_mm4
         L_mm = L_m * 1000.0
-        w_N_per_mm = w_final_kN_per_m  # kN/m == N/mm numerically
+        w_N_per_mm = w_final_sls_kN_per_m  # kN/m == N/mm numerically
         delta_mm = 5.0 * w_N_per_mm * L_mm ** 4 / (384.0 * E_steel_MPa * I_comp_mm4)
         delta_limit_mm = deflection_limit_ratio * L_mm
         res.deflection_mm, res.deflection_limit_mm = delta_mm, delta_limit_mm
@@ -331,6 +326,8 @@ def check_composite_beam_ec4(
         "success": res.status == "OK",
         "status": res.status,
         "error": res.error,
+        "w_final_uls_kN_per_m": w_final_uls_kN_per_m,
+        "w_final_sls_kN_per_m": w_final_sls_kN_per_m,
         "b_eff_mm": res.b_eff_mm,
         "Rc_kN": res.Rc_kN, "Rs_kN": res.Rs_kN, "pna_location": res.pna_location,
         "Mpl_Rd_kNm": res.Mpl_Rd_kNm, "Med_kNm": res.Med_kNm, "moment_pass": res.moment_pass,

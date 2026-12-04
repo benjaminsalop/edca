@@ -96,8 +96,11 @@ class AssemblyTakeoffEngine:
         if candidate.secondary_beam_variant_id:
             v = self.query.get_variant(ComponentType.BEAM, candidate.secondary_beam_variant_id)
             n_sec = self._secondary_beam_count(candidate, span_x_m, span_y_m)
-            bom += self._volumes(v, scale=n_sec * span_y_m / bay_area, category="secondary_beam",
-                                 rebar_overrides=rebar_ov, concrete_overrides=concrete_ov, steel_overrides=steel_ov)
+            # V5.2 repair R-E: n_sec == 0 is a valid layout result and must
+            # contribute no secondary-beam quantity at all.
+            if n_sec > 0:
+                bom += self._volumes(v, scale=n_sec * span_y_m / bay_area, category="secondary_beam",
+                                     rebar_overrides=rebar_ov, concrete_overrides=concrete_ov, steel_overrides=steel_ov)
 
         if candidate.column_variant_id:
             v = self.query.get_variant(ComponentType.COLUMN, candidate.column_variant_id)
@@ -131,7 +134,13 @@ class AssemblyTakeoffEngine:
         represented by the primary-beam framing, only intermediate beams
         are counted: n_intermediate = ceil(span_x / spacing) - 1.
 
-        Returns at least 1.  If neither field is populated, defaults to 1.
+        V5.2 repair R-E: the return value is no longer floored at 1.  When the
+        floor spans the full bay there is one slab bay and therefore ZERO
+        intermediate secondary-beam lines; billing one anyway added a member the
+        layout does not contain.  Zero is a valid, meaningful result and callers
+        must treat it as "no secondary beam in this assembly", not as missing
+        data.  If the spacing field is unusable the count is still 1, because
+        that is a genuine absence of information rather than a derived zero.
         """
         if not candidate.floor_variant_id:
             return 1
@@ -154,7 +163,7 @@ class AssemblyTakeoffEngine:
             return 1
         # Intermediate secondary beams between the two primary-beam column lines.
         n_intermediate = math.ceil(span_x_m / spacing) - 1
-        return max(1, n_intermediate)
+        return max(0, n_intermediate)
 
     # ------------------------------------------------------------------
     def _volumes(

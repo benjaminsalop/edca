@@ -73,16 +73,12 @@ Sheet: 6.6x6.6
   - 46: Updated Weight Percent
   - 47: Updated Carbon Contrast
   - 48: Updated Carbon Percent
-- suspicious/missing values: 48 flagged
-  - 6.6x6.6!R2C31: formula/error value #VALUE!
-  - 6.6x6.6!R2C32: formula/error value #VALUE!
+- suspicious/missing values: 31 flagged
   - 6.6x6.6!R2C33: formula/error value #VALUE!
   - 6.6x6.6!R2C34: formula/error value #VALUE!
   - 6.6x6.6!R2C35: formula/error value #VALUE!
   - 6.6x6.6!R2C36: formula/error value #VALUE!
-  - 6.6x6.6!R2C43: unusually large value -91062.38818952936
-  - 6.6x6.6!R5C37: unusually large value 26270.790785338886
-  - 6.6x6.6!R5C43: unusually large value -91585.13818952936
+  - 6.6x6.6!R5C37: unusually large value 26270.7907853389
   - 6.6x6.6!R8C31: formula/error value #VALUE!
   - 6.6x6.6!R8C32: formula/error value #VALUE!
   - 6.6x6.6!R8C33: formula/error value #VALUE!
@@ -90,10 +86,14 @@ Sheet: 6.6x6.6
   - 6.6x6.6!R8C35: formula/error value #VALUE!
   - 6.6x6.6!R8C36: formula/error value #VALUE!
   - 6.6x6.6!R8C37: formula/error value #VALUE!
-  - 6.6x6.6!R8C43: unusually large value -2894508.186346369
-  - 6.6x6.6!R9C43: unusually large value -1986474.5235798105
-  - 6.6x6.6!R11C37: unusually large value 302153.2477599995
-  - 6.6x6.6!R11C43: unusually large value -908163.0327665583
+  - 6.6x6.6!R11C37: unusually large value 302153.24776
+  - 6.6x6.6!R13C37: unusually large value 28941.5953276696
+  - 6.6x6.6!R16C31: formula/error value #VALUE!
+  - 6.6x6.6!R16C32: formula/error value #VALUE!
+  - 6.6x6.6!R16C33: formula/error value #VALUE!
+  - 6.6x6.6!R16C34: formula/error value #VALUE!
+  - 6.6x6.6!R16C35: formula/error value #VALUE!
+  - 6.6x6.6!R16C36: formula/error value #VALUE!
 
 Sheet: 6.6x7.5
 - row count: 61 (47 non-empty)
@@ -146,27 +146,27 @@ Sheet: 6.6x7.5
   - 45: Updated Weight Percent
   - 46: Updated Carbon Contrast
   - 47: Updated Carbon Percent
-- suspicious/missing values: 41 flagged
-  - 6.6x7.5!R2C30: formula/error value #VALUE!
-  - 6.6x7.5!R2C31: formula/error value #VALUE!
+- suspicious/missing values: 26 flagged
   - 6.6x7.5!R2C32: formula/error value #VALUE!
   - 6.6x7.5!R2C33: formula/error value #VALUE!
   - 6.6x7.5!R2C34: formula/error value #VALUE!
   - 6.6x7.5!R2C35: formula/error value #VALUE!
-  - 6.6x7.5!R2C38: formula/error value #VALUE!
   - 6.6x7.5!R8C30: formula/error value #VALUE!
   - 6.6x7.5!R8C31: formula/error value #VALUE!
   - 6.6x7.5!R8C32: formula/error value #VALUE!
   - 6.6x7.5!R8C34: formula/error value #VALUE!
   - 6.6x7.5!R8C38: formula/error value #VALUE!
-  - 6.6x7.5!R12C37: unusually large value 83470.9968
-  - 6.6x7.5!R12C43: unusually large value -19411.321615068664
-  - 6.6x7.5!R13C37: unusually large value 58472.25389495246
-  - 6.6x7.5!R13C43: unusually large value -56046.340664046504
   - 6.6x7.5!R16C30: formula/error value #VALUE!
   - 6.6x7.5!R16C31: formula/error value #VALUE!
   - 6.6x7.5!R16C32: formula/error value #VALUE!
   - 6.6x7.5!R16C33: formula/error value #VALUE!
+  - 6.6x7.5!R16C34: formula/error value #VALUE!
+  - 6.6x7.5!R16C35: formula/error value #VALUE!
+  - 6.6x7.5!R16C36: formula/error value #VALUE!
+  - 6.6x7.5!R16C37: formula/error value #VALUE!
+  - 6.6x7.5!R16C38: formula/error value #VALUE!
+  - 6.6x7.5!R24C32: formula/error value #VALUE!
+  - 6.6x7.5!R24C33: formula/error value #VALUE!
 
 Sheet: 6.6x9.0
 - row count: 190 (53 non-empty)
@@ -219,27 +219,27 @@ Sheet: 6.6x9.0
   - 45: Updated Weight Percent
   - 46: Updated Carbon Contrast
   - 47: Updated Carbon Percent
-- suspicious/missing values: 86 flagged
+- suspicious/missing values: 69 flagged
   - 6.6x9.0!R2C30: formula/error value #VALUE!
   - 6.6x9.0!R2C31: formula/error value #VALUE!
   - 6.6x9.0!R2C32: formula/error value #VALUE!
   - 6.6x9.0!R2C34: formula/error value #VALUE!
   - 6.6x9.0!R2C38: formula/error value #VALUE!
-  - 6.6x9.0!R8C30: formula/error value #VALUE!
-  - 6.6x9.0!R8C31: formula/error value #VALUE!
   - 6.6x9.0!R8C32: formula/error value #VALUE!
   - 6.6x9.0!R8C34: formula/error value #VALUE!
-  - 6.6x9.0!R8C38: formula/error value #VALUE!
-  - 6.6x9.0!R11C37: unusually large value 52600.235489999905
-  - 6.6x9.0!R13C37: unusually large value 40240.45652944989
-  - 6.6x9.0!R13C43: unusually large value -42224.554415042585
-  - 6.6x9.0!R16C30: formula/error value #VALUE!
-  - 6.6x9.0!R16C31: formula/error value #VALUE!
   - 6.6x9.0!R16C32: formula/error value #VALUE!
   - 6.6x9.0!R16C33: formula/error value #VALUE!
   - 6.6x9.0!R16C34: formula/error value #VALUE!
   - 6.6x9.0!R16C35: formula/error value #VALUE!
   - 6.6x9.0!R16C36: formula/error value #VALUE!
+  - 6.6x9.0!R16C37: formula/error value #VALUE!
+  - 6.6x9.0!R24C30: formula/error value #VALUE!
+  - 6.6x9.0!R24C31: formula/error value #VALUE!
+  - 6.6x9.0!R24C32: formula/error value #VALUE!
+  - 6.6x9.0!R24C33: formula/error value #VALUE!
+  - 6.6x9.0!R24C34: formula/error value #VALUE!
+  - 6.6x9.0!R24C35: formula/error value #VALUE!
+  - 6.6x9.0!R24C36: formula/error value #VALUE!
 
 Parsed table counts:
 - totals: 23 rows, 15 columns

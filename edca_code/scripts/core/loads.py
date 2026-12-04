@@ -351,6 +351,8 @@ class LoadDistributionEngine:
             tributary_width_m=tributary_width,
             unfactored_line_load_kn_per_m=(case.total_gravity_unfactored_kpa * tributary_width if tributary_width is not None else None),
             factored_line_load_kn_per_m=line_load,
+            dead_line_load_kn_per_m=(case.superimposed_dead_kpa * tributary_width if tributary_width is not None else None),
+            live_line_load_kn_per_m=(case.live_kpa * tributary_width if tributary_width is not None else None),
             envelope=DemandEnvelope(
                 governing_combination_id=(combo.combination_id if combo else None),
                 effects=ForceEffects(moment_major=moment, shear_major=shear),
@@ -373,6 +375,8 @@ class LoadDistributionEngine:
             tributary_width_m=tributary_width,
             unfactored_line_load_kn_per_m=(case.total_gravity_unfactored_kpa * tributary_width if tributary_width is not None else None),
             factored_line_load_kn_per_m=line_load,
+            dead_line_load_kn_per_m=(case.superimposed_dead_kpa * tributary_width if tributary_width is not None else None),
+            live_line_load_kn_per_m=(case.live_kpa * tributary_width if tributary_width is not None else None),
             envelope=DemandEnvelope(
                 governing_combination_id=(combo.combination_id if combo else None),
                 effects=ForceEffects(moment_major=moment, shear_major=shear),
@@ -1174,8 +1178,11 @@ def build_load_context(
             gamma_q = float(_legacy_get_by_path(load_values, "EN1990.gamma.ULS.Q"))
         else:
             combos = _legacy_compute_asce7_lrfd_combos(raw_sdl, raw_ll, load_combos, debug=debug)
-            gamma_g = None
-            gamma_q = None
+            # Explicit component traces for the ordinary gravity LRFD
+            # combination.  The governing total below still comes from the
+            # complete configured ASCE alternative set (including 1.4D).
+            gamma_g = 1.20
+            gamma_q = 1.60
 
         factored_sdl = (gamma_g * raw_sdl) if gamma_g is not None else raw_sdl
         factored_ll  = (gamma_q * raw_ll)  if gamma_q is not None else raw_ll
@@ -1234,9 +1241,13 @@ def build_load_context(
     loads_df_floor = _pd.DataFrame(rows)
 
     required_loads = {
-        "max_sdl": float(max_design_sdl),
-        "max_ll": float(max_design_ll),
-        "max_total": float(max_design_total),
+        # These three public keys are characteristic actions.  Structural
+        # routines apply their own declared code-family combination exactly
+        # once; returning factored actions here caused EC routines to factor
+        # an already-factored G/Q pair a second time.
+        "max_sdl": float(max_raw_sdl),
+        "max_ll": float(max_raw_ll),
+        "max_total": float(max_characteristic_total),
         "max_characteristic_sdl": float(max_raw_sdl),
         "max_characteristic_ll": float(max_raw_ll),
         "max_characteristic_total": float(max_characteristic_total),

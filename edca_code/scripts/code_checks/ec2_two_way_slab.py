@@ -43,12 +43,13 @@ def _v_rdc(as_mm2: float, b_mm: float, d_mm: float, fck: float) -> float:
 
 
 def _deflection_limit(rho: float, fck: float) -> float:
-    """EC2 7.4.2 modified basic span/depth limit for a continuous slab."""
-    rho0 = 1e-3 * math.sqrt(fck)
-    rho = max(rho, 1e-6)
-    if rho <= rho0:
-        return 1.3 * (11.0 + 1.5 * math.sqrt(fck) * rho0 / rho + (math.sqrt(fck) / 12.0) * math.sqrt(rho0 / rho))
-    return 1.3 * (11.0 + 1.5 * math.sqrt(fck) * rho0 / max(rho - rho0, 1e-6) + (math.sqrt(fck) / 12.0) * math.sqrt(rho / rho0))
+    """EC2 7.4.2 Eq. 7.16a/b limit for a continuous (end-span, K=1.3) slab.
+
+    ``rho`` must be the mid-span (positive-moment) tension steel ratio.
+    Repair 2026-12-04: delegates to the corrected shared implementation.
+    """
+    from edca_code.scripts.code_checks.rc_beam import ec2_span_depth_limit
+    return ec2_span_depth_limit(rho, fck, 1.3)
 
 
 def check_ec2_two_way_slab(*, h_m: float, lx_m: float, ly_m: float, g_k: float, q_k: float,
@@ -70,7 +71,7 @@ def check_ec2_two_way_slab(*, h_m: float, lx_m: float, ly_m: float, g_k: float, 
     d_mm = h_m * 1000.0 - cover_mm - bar_dia_mm / 2.0
     if d_mm <= 0:
         return {"success": False, "status": "invalid_effective_depth"}
-    g_total = g_k + 24.0 * h_m  # EC2 normal-weight RC self weight, kN/m²
+    g_total = g_k + 25.0 * h_m  # EN 1991-1-1 Table A.1 reinforced concrete, 25 kN/m³
     n_uls = max(1.35 * g_total + 1.5 * q_k, 1.25 * g_total + 1.5 * q_k)
     # Elastic orthotropic plate approximation: the shorter direction attracts
     # the greater share. At a square panel each direction carries one half.
@@ -99,8 +100,10 @@ def check_ec2_two_way_slab(*, h_m: float, lx_m: float, ly_m: float, g_k: float, 
     vrd_x = _v_rdc(max(as_pos_x, as_neg_x), 1000.0, d_mm, f_ck_MPa)
     vrd_y = _v_rdc(max(as_pos_y, as_neg_y), 1000.0, d_mm, f_ck_MPa)
     shear_pass = v_ed_x <= vrd_x and v_ed_y <= vrd_y
-    rho_x = max(as_pos_x, as_neg_x) / (1000.0 * d_mm)
-    rho_y = max(as_pos_y, as_neg_y) / (1000.0 * d_mm)
+    # Eq. 7.16 uses the mid-span tension steel (repair 2026-12-04: was the
+    # larger support steel, which understated the permissible L/d).
+    rho_x = as_pos_x / (1000.0 * d_mm)
+    rho_y = as_pos_y / (1000.0 * d_mm)
     ld_x, ld_y = lx * 1000.0 / d_mm, ly * 1000.0 / d_mm
     # Keep the EC2 modification within the usual slab-screening applicability
     # range.  Very high calculated support steel must not make a 180 mm / 9 m

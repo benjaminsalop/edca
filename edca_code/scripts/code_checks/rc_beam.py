@@ -2,13 +2,15 @@
 EC2 continuous RC beam design check.
 
 Methodology follows the CCIP worked-example coefficients:
-  - Span moment:    M_span    = (1.25*g_k*0.09 + 1.5*q_k*0.10) * L²
+  - Span moment:    M_span    = (γG*g_k*0.09 + γQ*q_k*0.10) * L², γG/γQ from the
+                   governing EN 1990 combination (0.10*n*L² when only n_ULS is given)
   - Support moment: M_support = n * 0.106 * L²  (n = governing ULS load)
   - Shear (ext):   V_ext     = n * 0.45 * L
   - Shear (int):   V_int     = n * 0.63 * L  (governing)
   - Lever arm:     z_span    = d*(0.5 + sqrt(0.25 - K/1.134))  (K-formula)
                    z_support = min(z_formula, 0.95d), capped at 0.85d when K>K_bal
   - Links:         A_sw/s from V_Ed at d from face of support
+  - Deflection:    EC2 Eq. 7.16a/b on mid-span tension steel (ec2_span_depth_limit)
 
 Returns a dict compatible with the post-ranking A_s substitution pipeline.
 """
@@ -156,6 +158,27 @@ def _v_Rd_max(f_ck_MPa: float, cot_theta: float = _COT_THETA_DEFAULT) -> float:
     return nu1 * fcd * cot_theta / (1 + cot_theta ** 2)
 
 
+def _select_cot_theta(v_Ed_MPa: float, f_ck_MPa: float,
+                      cot_max: float = _COT_THETA_DEFAULT) -> Optional[float]:
+    """Largest cot(theta) in [1.0, cot_max] with v_Ed <= v_Rd,max (EC2 6.2.3(2)).
+
+    Returns None when even cot(theta) = 1.0 (theta = 45 deg) is insufficient,
+    i.e. the web crushes and the section must be enlarged.
+    """
+    if v_Ed_MPa <= _v_Rd_max(f_ck_MPa, cot_max):
+        return cot_max
+    if v_Ed_MPa > _v_Rd_max(f_ck_MPa, 1.0):
+        return None
+    lo, hi = 1.0, cot_max            # v_Rd,max decreases as cot(theta) increases above 1
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if v_Ed_MPa <= _v_Rd_max(f_ck_MPa, mid):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
 def _Asw_s_required(V_Ed_kN: float, b_m: float, d_m: float,
                     f_yk_MPa: float, cot_theta: float = _COT_THETA_DEFAULT) -> float:
     """Required A_sw/s in mm²/mm from EC2 6.2.3(3)."""
@@ -172,40 +195,68 @@ def _Asw_s_min(b_m: float, f_ck_MPa: float, f_yk_MPa: float) -> float:
     return rho_w_min * b_m * 1000  # mm²/mm (s in mm, b in mm)
 
 
+def ec2_span_depth_limit(rho: float, f_ck_MPa: float, K: float,
+                         rho_prime: float = 0.0) -> float:
+    """EN 1992-1-1 7.4.2 Eq. (7.16a)/(7.16b) limiting span/effective depth.
+
+    ``rho`` is the required MID-SPAN tension reinforcement ratio and
+    ``rho_prime`` the mid-span compression reinforcement ratio (both as
+    fractions).  ``K`` is the structural-system factor from Table 7.4N
+    (1.0 simply supported, 1.3 end span, 1.5 interior span, 1.2 flat slab).
+
+      rho <= rho0: K[11 + 1.5 sqrt(fck) rho0/rho + 3.2 sqrt(fck) (rho0/rho - 1)^1.5]
+      rho >  rho0: K[11 + 1.5 sqrt(fck) rho0/(rho - rho') + (1/12) sqrt(fck) sqrt(rho'/rho0)]
+
+    Repair 2026-12-04: the previous implementations used the 7.16b third
+    term in the 7.16a branch and divided by (rho - rho0) instead of
+    (rho - rho') in the 7.16b branch, which made the limit discontinuous
+    (it exploded towards infinity just above rho0).
+    """
+    s = math.sqrt(max(f_ck_MPa, 0.0))
+    rho0 = 1e-3 * s
+    rho = max(float(rho), 1e-9)
+    rho_prime = max(float(rho_prime), 0.0)
+    if rho <= rho0:
+        return K * (11.0 + 1.5 * s * rho0 / rho + 3.2 * s * (rho0 / rho - 1.0) ** 1.5)
+    denom = max(rho - rho_prime, 1e-9)
+    return K * (11.0 + 1.5 * s * rho0 / denom + (1.0 / 12.0) * s * math.sqrt(rho_prime / rho0))
+
+
 def _deflection_check(L_m: float, d_m: float, rho: float,
-                      f_ck_MPa: float) -> tuple[float, float, bool]:
+                      f_ck_MPa: float, K_def: float = 1.3,
+                      rho_prime: float = 0.0) -> tuple[float, float, bool]:
     """
     EC2 7.4.2 span/effective-depth check.
     Returns (actual_L_over_d, limit, pass).
-    Basic ratio for simply-supported: 20; for continuous beam end-span: 26.
-    Modification factor K_def = 1.3 for end span of continuous beam.
+    ``rho`` must be the mid-span tension reinforcement ratio.
+    K_def = 1.3 (end span of a continuous beam) by default.
     """
-    rho_0 = 1e-3 * math.sqrt(f_ck_MPa)   # reference reinforcement ratio
-    K_def = 1.3  # continuous beam (end span)
-    if rho <= rho_0:
-        factor = K_def * (11 + 1.5 * math.sqrt(f_ck_MPa) * rho_0 / rho
-                          + (1 / 12) * math.sqrt(f_ck_MPa) * math.sqrt(rho_0 / rho))
-    else:
-        factor = K_def * (11 + 1.5 * math.sqrt(f_ck_MPa) * rho_0 / (rho - rho_0)
-                          + (1 / 12) * math.sqrt(f_ck_MPa) * math.sqrt(rho / rho_0))
-    limit = factor
+    limit = ec2_span_depth_limit(rho, f_ck_MPa, K_def, rho_prime)
     actual = L_m / d_m
     return actual, limit, actual <= limit
 
 
 def _link_rebar_volume(phi_link_mm: float, Asw_s_prov: float,
-                       L_m: float, b_m: float) -> float:
+                       L_m: float, b_m: float,
+                       h_m: float = 0.0, c_nom_mm: float = 0.0,
+                       code_family: str = "EC") -> float:
+    """Volume of link steel per m-run of beam (m³/m).
+
+    V5.2 repair R-C/R-D.  Previously this multiplied the two-leg ``A_sw`` by
+    1000 stirrups/m (double-counting the legs) and used a hard-coded 400 mm
+    stirrup leg height irrespective of the beam depth.  Both are now handled by
+    ``core.stirrup_geometry``, which derives the closed-stirrup centreline
+    perimeter from the actual section and cover and divides by the leg count.
     """
-    Approximate volume of link steel per m-run of beam (m³/m).
-    Uses provided A_sw/s and perimeter of rectangular stirrup.
-    """
-    perimeter_mm = 2 * (b_m * 1000 + 400)  # approx height for link
-    # A_sw/s in mm²/mm; convert to m³ per m-run
-    # volume per mm of beam length = A_sw/s [mm²/mm] * perimeter/circumference_of_bar...
-    # simpler: density approach via cross-section
-    # A_sw is for one pair of legs: A_sw/s * beam_length = total link area * length
-    # volume per m of beam = (A_sw/s [mm²/mm]) * 1000mm/m * perimeter_mm / 1e9
-    return Asw_s_prov * 1000 * perimeter_mm / 1e9  # m³/m
+    from edca_code.scripts.core.stirrup_geometry import link_volume_m3_per_m
+    return link_volume_m3_per_m(
+        asw_over_s_mm2_per_mm=Asw_s_prov,
+        b_mm=b_m * 1000.0,
+        h_mm=h_m * 1000.0,
+        cover_mm=c_nom_mm,
+        link_diameter_mm=phi_link_mm,
+        code_family=code_family,
+    )
 
 
 def check_rc_beam(
@@ -214,8 +265,8 @@ def check_rc_beam(
     b_m: float = 0.30,
     L_m: float = 6.0,
     support_width_m: float = 0.30,
-    g_k: float = 30.2,          # kN/m (line load — already includes slab SW)
-    q_k: float = 11.5,          # kN/m
+    g_k: Optional[float] = None,   # kN/m characteristic permanent line load (incl. slab SW)
+    q_k: Optional[float] = None,   # kN/m characteristic variable line load
     f_ck_MPa: float = 30.0,
     f_yk_MPa: float = 500.0,
     c_nom_mm: float = 35.0,
@@ -259,15 +310,38 @@ def check_rc_beam(
             raise ValueError(f"Effective depth d={d_m*1000:.1f}mm ≤ 0; check cover/section.")
 
         # ── 2. ULS load ────────────────────────────────────────────────────────
-        if n_ULS is None:
-            n_610  = 1.35 * g_k + 1.5 * q_k
-            n_610a = 1.35 * g_k + 1.05 * q_k   # ψ₀=0.7 → 0.7*1.5=1.05
-            n_610b = 1.25 * g_k + 1.5 * q_k
-            n_ULS  = max(n_610, n_610a, n_610b)
+        # Repair 2026-12-04: callers that pass only n_ULS previously had their
+        # span moment computed from the CCIP example loads (g=30.2, q=11.5 kN/m)
+        # that were the g_k/q_k defaults.  The span moment now always derives
+        # from the loads actually supplied, and one combination governs both
+        # span and support moments.
+        if g_k is None and q_k is None and n_ULS is None:
+            g_k, q_k = 30.2, 11.5      # CCIP worked-example loads (stand-alone demo only)
+        if g_k is not None or q_k is not None:
+            g_k = float(g_k or 0.0)
+            q_k = float(q_k or 0.0)
+            res.g_k, res.q_k = g_k, q_k
+            combos = (
+                (1.35, 1.5),            # EN 1990 Eq. 6.10
+                (1.35, 1.05),           # Eq. 6.10a (psi0 = 0.7)
+                (1.25, 1.5),            # Eq. 6.10b (xi = 0.925, UK NA)
+            )
+            gam_g, gam_q = max(combos, key=lambda c: c[0] * g_k + c[1] * q_k)
+            n_from_gq = gam_g * g_k + gam_q * q_k
+            M_span = (gam_g * g_k * _COEFF_M_SPAN_G + gam_q * q_k * _COEFF_M_SPAN_Q) * L_m ** 2
+            if n_ULS is None:
+                n_ULS = n_from_gq
+            elif n_from_gq > 0:
+                # explicit n_ULS override (e.g. another code family): scale the
+                # pattern-loaded span moment to the same total load
+                M_span *= n_ULS / n_from_gq
+        else:
+            # Only the factored total is known: the variable-action span
+            # coefficient (0.10) is applied to the whole load (conservative).
+            M_span = _COEFF_M_SPAN_Q * n_ULS * L_m ** 2
         res.n_ULS = n_ULS
 
         # ── 3. Design moments ──────────────────────────────────────────────────
-        M_span    = (1.25 * g_k * _COEFF_M_SPAN_G + 1.5 * q_k * _COEFF_M_SPAN_Q) * L_m ** 2
         M_support = n_ULS * _COEFF_M_SUP * L_m ** 2
         res.M_span_kNm    = M_span
         res.M_support_kNm = M_support
@@ -332,16 +406,20 @@ def check_rc_beam(
         V_Ed = V_int - n_ULS * (support_width_m / 2 + d_m)
         V_Ed = max(V_Ed, 0.0)
 
-        v_Ed     = V_Ed * 1000 / (b_m * 1000 * d_m * 1000)   # MPa
-        v_Rd_max = _v_Rd_max(f_ck_MPa, cot_theta)
+        # EC2 6.2.3(3): V_Rd,max = b_w z nu1 f_cd /(cot + tan), z = 0.9d, so the
+        # design shear stress is taken on b_w * z (was b_w * d, ~10% unconservative).
+        v_Ed     = V_Ed * 1000 / (b_m * 1000 * 0.9 * d_m * 1000)   # MPa
+        cot_used = _select_cot_theta(v_Ed, f_ck_MPa, cot_theta)
+        v_Rd_max = _v_Rd_max(f_ck_MPa, cot_used if cot_used is not None else 1.0)
 
         res.V_int_kN    = V_int
         res.V_Ed_kN     = V_Ed
         res.v_Ed_MPa    = v_Ed
         res.v_Rd_max_MPa = v_Rd_max
 
-        if v_Ed > v_Rd_max:
-            raise ValueError(f"v_Ed={v_Ed:.3f} > v_Rd,max={v_Rd_max:.3f} MPa — section fails shear.")
+        if cot_used is None:
+            raise ValueError(f"v_Ed={v_Ed:.3f} > v_Rd,max={v_Rd_max:.3f} MPa at cot(theta)=1 — section fails shear.")
+        cot_theta = cot_used
 
         Asw_s_req = _Asw_s_required(V_Ed, b_m, d_m, f_yk_MPa, cot_theta)
         Asw_s_min = _Asw_s_min(b_m, f_ck_MPa, f_yk_MPa)
@@ -352,8 +430,11 @@ def check_rc_beam(
         res.Asw_s_prov = Asw_s_prov
 
         # ── 8. Deflection (span/d check) ───────────────────────────────────────
-        rho_prov = As_req / (b_m * 1000 * d_m * 1000)
-        L_over_d, L_over_d_limit, defl_pass = _deflection_check(L_m, d_m, rho_prov, f_ck_MPa)
+        # Repair 2026-12-04: Eq. 7.16 uses the MID-SPAN tension steel; the
+        # governing max(span, support, min) area previously used here
+        # overstated rho whenever the support moment governed.
+        rho_span = max(As_span, As_min) / (b_m * 1000 * d_m * 1000)
+        L_over_d, L_over_d_limit, defl_pass = _deflection_check(L_m, d_m, rho_span, f_ck_MPa)
         res.L_over_d       = L_over_d
         res.L_over_d_limit = L_over_d_limit
         res.deflection_pass = defl_pass
@@ -363,9 +444,16 @@ def check_rc_beam(
 
         # ── 9. Material quantities (per m-run of beam) ────────────────────────
         res.concrete_volume_m3_per_m = h_m * b_m          # m³/m
-        # longitudinal rebar: As_req [mm²] tension + As2 [mm²] compression steel → m³/m
+        # Longitudinal reinforcement: peak As applied uniformly over the
+        # member.  V5.2 Amendment 01 (2026-09-01) WITHDRAWS the proposed
+        # R-G bar schedule: it is retained as a KNOWN, DISCLOSED early-design
+        # simplification for this release, not a repaired defect.  See
+        # outputs/validation_v5_2/V5_2_METHODOLOGY_REPAIR_PREREGISTRATION.md A01.1.
         res.rebar_volume_m3_per_m    = (As_req + res.As2_mm2) / 1e6  # mm² → m²/m = m³/m
-        res.link_volume_m3_per_m     = _link_rebar_volume(phi_link_mm, Asw_s_prov, L_m, b_m)
+        res.link_volume_m3_per_m     = _link_rebar_volume(
+            phi_link_mm, Asw_s_prov, L_m, b_m, h_m=h_m, c_nom_mm=c_nom_mm,
+            code_family="EC",
+        )
 
         res.status = "OK"
 

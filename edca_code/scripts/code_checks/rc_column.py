@@ -99,17 +99,14 @@ def _sigma(epsilon: float, f_yk: float) -> float:
 
 
 def _As_min_col(A_c_mm2: float, f_ck: float, f_yk: float, N_Ed_kN: float) -> float:
-    """EC2 9.5.2 minimum column reinforcement in mm², with practical lower bound.
+    """EC2 9.5.2 code minimum column reinforcement in mm2.
 
-    EC2 gives max(0.1*N_Ed/fyd, 0.002*Ac).  In practice, columns are rarely
-    detailed below ~0.5% because of buildability, lap-zone requirements, and
-    robustness.  We apply 0.5% as a practical minimum so that oversized columns
-    (upsized to satisfy axial capacity) don't end up with unrealistically low rebar.
+    Constructability, bar-count, lap and anchorage allowances are intentionally
+    excluded from this code-based function and belong to the separately
+    reported early-design/takeoff layer.
     """
     fyd = _fyd(f_yk)
-    ec2_min = max(0.1 * N_Ed_kN * 1000 / fyd, 0.002 * A_c_mm2)
-    practical_min = 0.005 * A_c_mm2   # 0.5% practical lower bound
-    return max(ec2_min, practical_min)
+    return max(0.1 * N_Ed_kN * 1000 / fyd, 0.002 * A_c_mm2)
 
 
 def _As_max_col(A_c_mm2: float) -> float:
@@ -295,6 +292,7 @@ def check_rc_column(
     A_factor: float = _A_DEFAULT,
     B_factor: float = _B_DEFAULT,
     C_factor: Optional[float] = None,  # if None, computed from M_01/M_02
+    reject_slender: bool = True,
     log_messages: bool = True,
 ) -> Dict[str, Any]:
     """
@@ -337,6 +335,11 @@ def check_rc_column(
         if log_messages and res.is_slender:
             logger.warning("[rc_column] Column is slender (λ=%.1f > λ_lim=%.1f); "
                            "second-order effects should be included.", lam, lam_lim)
+        if res.is_slender and reject_slender:
+            raise ValueError(
+                f"Slender EC2 column outside implemented first-order domain: "
+                f"lambda={lam:.1f} > lambda_lim={lam_lim:.1f}; second-order design required."
+            )
 
         # ── 3. Design moment including imperfections ───────────────────────────
         e_i = l0 / 400   # EC2 5.2(7) geometric imperfection

@@ -112,19 +112,23 @@ def _seeded_floor(family_id: str) -> pd.DataFrame:
     return seed
 
 
-def test_pt_family_generates_9_10_11_12in_geometry_only():
-    """The catalog-generation step must NOT bake in any span/load/column --
-    it only emits a thickness grid with zero reinforcement/tendon and a
-    generous placeholder max_span. This is the change from the original
-    (reverted) version, which computed and stored one fixed MKA-demand
-    capacity per row at generation time."""
-    out = _add_pt_flat_plate_punching_reinforced_options(_seeded_floor("pt_flat_12in_aci"))
+def test_pt_family_generates_independent_span_grid():
+    """Grid bounds use the supplied design span, never a reference thickness."""
+    out = _add_pt_flat_plate_punching_reinforced_options(_seeded_floor("pt_flat_12in_aci"), span_m=_L_M)
     new_rows = out[out["system_variant"].astype(str).str.startswith("aci_pt_flatplate_punch_")]
-    assert set(new_rows["slab_depth"]) == {9.0, 10.0, 11.0, 12.0}
-    assert (new_rows["concrete_volume"] <= 1.0).all()
+    # V5.2 repair R-B: the ladder starts at the span/45 guidance seed (8.0 in at
+    # this 9.0 m span), not at span/48, because no deflection/transfer check is
+    # performed; and the span/30 ceiling is replaced by an enumeration cap.
+    from edca_code.scripts.early_design_assumptions.independent_rc_pt_space import (
+        enumerate_pt_thickness_in, pt_seed_thickness_in,
+    )
+    assert set(new_rows["slab_depth"]) == set(enumerate_pt_thickness_in(span_m=_L_M))
+    assert min(new_rows["slab_depth"]) == pt_seed_thickness_in(span_m=_L_M) == 8.0
+    # concrete_volume is the thickness in feet for this catalogue convention
+    assert (new_rows["concrete_volume"] * 12 - new_rows["slab_depth"]).abs().max() < 1e-9
     assert (new_rows["rebar_volume"] == 0.0).all()
     assert (new_rows["pt_volume"] == 0.0).all()
-    assert (new_rows["max_span"] > 50.0).all()  # generous placeholder, not a rated capacity
+    assert (new_rows["max_span"] == _L_M/.3048).all()
 
 
 def test_rc_family_generates_9_10_11in_geometry_only():
@@ -137,8 +141,8 @@ def test_rc_family_generates_9_10_11in_geometry_only():
 
 def test_pt_family_is_additive_only():
     seed = _seeded_floor("pt_flat_12in_aci")
-    once = _add_pt_flat_plate_punching_reinforced_options(seed)
-    twice = _add_pt_flat_plate_punching_reinforced_options(once)
+    once = _add_pt_flat_plate_punching_reinforced_options(seed, span_m=_L_M)
+    twice = _add_pt_flat_plate_punching_reinforced_options(once, span_m=_L_M)
     assert len(once) == len(twice)
 
 
@@ -152,7 +156,7 @@ def test_rc_family_is_additive_only():
 # ── _flat_plate_punching_code_check_rows: real per-project selection-time check ──
 
 def _generated_pt_and_rc_rows() -> pd.DataFrame:
-    pt = _add_pt_flat_plate_punching_reinforced_options(_seeded_floor("pt_flat_12in_aci"))
+    pt = _add_pt_flat_plate_punching_reinforced_options(_seeded_floor("pt_flat_12in_aci"), span_m=_L_M)
     pt_new = pt[pt["system_variant"].astype(str).str.startswith("aci_pt_flatplate_punch_")]
     rc = _add_rc_flat_plate_punching_reinforced_options(_seeded_floor("aci_cip_flatplate_12p0in"))
     rc_new = rc[rc["system_variant"].astype(str).str.startswith("aci_rc_flatplate_punch_")]

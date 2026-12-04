@@ -1,0 +1,430 @@
+author,split,case_id,component,material,ref_t,uncal_t,cal_t,category,label,factor
+AlNajjar,FILTERED OUT (SCOPE),alnajjar_modular_clt_provisional,CLT volumetric units,Timber,263.0,63.225477707,66.386751592,wood,CLT / timber frame,1.0499999999944643
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_10p0,Columns - concrete,Concrete,192.0,95.55,95.55,concrete,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_10p0,Columns - rebar,Rebar,11.055,9.55443125,9.55443125,rebar,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_10p0,Slabs - concrete,Concrete,1196.16,3456.0,2972.16,concrete,2-way slab / timber frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_10p0,Slabs - rebar,Rebar,32.396,78.9250304,78.9250304,rebar,2-way slab / timber frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Beams - concrete,Concrete,893.904,2595.84,1335.040512,concrete,2-way slab / RC frame,0.5143
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Beams - rebar,Rebar,26.302,270.39168,270.39168,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Columns - rebar,Rebar,7.461,30.95635725,30.95635725,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Slabs - concrete,Concrete,1104.936,3072.0,2641.92,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_5p0,Slabs - rebar,Rebar,23.0195,68.7891104,68.7891104,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Beams - concrete,Concrete,1084.752,1579.5,812.33685,concrete,2-way slab / RC frame,0.5143
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Beams - rebar,Rebar,33.801,164.5261875,164.5261875,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Columns - concrete,Concrete,162.0,137.592,137.592,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Columns - rebar,Rebar,8.409,13.758381,13.758381,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Slabs - concrete,Concrete,972.312,2700.0,2322.0,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_a_7p5,Slabs - rebar,Rebar,22.2822,60.459179063,60.459179063,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_10p0,Columns - concrete,Concrete,192.0,95.55,95.55,concrete,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_10p0,Columns - rebar,Rebar,10.958,9.55443125,9.55443125,rebar,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_10p0,Slabs - concrete,Concrete,1179.648,3072.0,2641.92,concrete,2-way slab / timber frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_10p0,Slabs - rebar,Rebar,34.4064,68.7891104,68.7891104,rebar,2-way slab / timber frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_12p5,Columns - concrete,Concrete,180.0,61.152,61.152,concrete,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_12p5,Columns - rebar,Rebar,11.295,6.114836,6.114836,rebar,2-way slab / timber beams / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_12p5,Slabs - concrete,Concrete,1181.256,2700.0,2322.0,concrete,2-way slab / timber frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_12p5,Slabs - rebar,Rebar,36.9142,60.459179063,60.459179063,rebar,2-way slab / timber frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Beams - concrete,Concrete,756.48,2595.84,1335.040512,concrete,2-way slab / RC frame,0.5143
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Beams - rebar,Rebar,22.164,270.39168,270.39168,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Columns - rebar,Rebar,7.839,30.95635725,30.95635725,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Slabs - concrete,Concrete,1152.984,3072.0,2641.92,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_5p0,Slabs - rebar,Rebar,26.4226,68.7891104,68.7891104,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Beams - concrete,Concrete,911.52,1579.5,812.33685,concrete,2-way slab / RC frame,0.5143
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Beams - rebar,Rebar,28.485,164.5261875,164.5261875,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Columns - concrete,Concrete,162.0,137.592,137.592,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Columns - rebar,Rebar,8.978,13.758381,13.758381,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Slabs - concrete,Concrete,1036.8,2700.0,2322.0,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_b_7p5,Slabs - rebar,Rebar,25.92,60.459179063,60.459179063,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_10p0,Columns - concrete,Concrete,192.0,126.2625,126.2625,concrete,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_10p0,Columns - rebar,Rebar,13.815,11.787412813,11.787412813,rebar,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Beams - concrete,Concrete,547.08,1347.84,693.194112,concrete,2-way slab / RC frame,0.5143000000000001
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Beams - rebar,Rebar,15.945,140.39568,140.39568,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Columns - rebar,Rebar,7.852,30.95635725,30.95635725,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Slabs - concrete,Concrete,1362.36,3072.0,2641.92,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_5p0,Slabs - rebar,Rebar,29.5178,68.7891104,68.7891104,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Beams - concrete,Concrete,680.4,842.4,433.24632,concrete,2-way slab / RC frame,0.5143000000000001
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Beams - rebar,Rebar,21.263,87.7473,87.7473,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Columns - concrete,Concrete,162.0,137.592,137.592,concrete,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Columns - rebar,Rebar,10.053,13.758381,13.758381,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Slabs - concrete,Concrete,1390.512,3037.5,2612.25,concrete,2-way slab / RC frame,0.86
+Belizario,FILTERED OUT (SCOPE),belizario_2025_c_7p5,Slabs - rebar,Rebar,37.6597,69.3677025,69.3677025,rebar,2-way slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_10p0,Columns - concrete,Concrete,192.0,126.2625,126.2625,concrete,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_10p0,Columns - rebar,Rebar,14.724,11.787412813,11.787412813,rebar,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Beams - concrete,Concrete,471.0,1347.84,693.194112,concrete,solid slab / RC frame,0.5143000000000001
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Beams - rebar,Rebar,13.933,140.39568,140.39568,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Columns - rebar,Rebar,8.436,30.95635725,30.95635725,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Slabs - concrete,Concrete,1458.624,2764.8,2285.66016,concrete,solid slab / RC frame,0.8266999999999999
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_5p0,Slabs - rebar,Rebar,31.6035,32.5233664,32.5233664,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Beams - concrete,Concrete,558.912,842.4,433.24632,concrete,solid slab / RC frame,0.5143000000000001
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Beams - rebar,Rebar,17.72,87.7473,87.7473,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Columns - concrete,Concrete,162.0,137.592,137.592,concrete,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Columns - rebar,Rebar,10.676,13.758381,13.758381,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Slabs - concrete,Concrete,1552.512,2160.0,1785.672,concrete,solid slab / RC frame,0.8267
+Belizario,FILTERED OUT (SCOPE),belizario_2025_d_7p5,Slabs - rebar,Rebar,42.0472,24.756643125,24.756643125,rebar,solid slab / RC frame,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_10p0,Columns - concrete,Concrete,192.0,126.2625,126.2625,concrete,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_10p0,Columns - rebar,Rebar,17.77,11.787412813,11.787412813,rebar,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_5p0,Columns - rebar,Rebar,9.91,30.95635725,30.95635725,rebar,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_5p0,Slab + peripheral band beams — concrete,Concrete,2004.672,3456.0,3456.0,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_5p0,Slab + peripheral band beams — rebar,Rebar,50.9848,112.68832,97.159869504,rebar,flat slab / RC columns,0.8622
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_7p5,Columns - concrete,Concrete,162.0,159.354,159.354,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_7p5,Columns - rebar,Rebar,12.506,14.72734575,14.72734575,rebar,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_7p5,Slab + peripheral band beams — concrete,Concrete,2258.712,3421.0755,3421.0755,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_e_7p5,Slab + peripheral band beams — rebar,Rebar,70.8148,120.41409375,103.821031631,rebar,drop-panel slab / RC columns,0.8621999999979237
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_10p0,Columns - concrete,Concrete,192.0,126.2625,126.2625,concrete,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_10p0,Columns - rebar,Rebar,19.84,11.787412813,11.787412813,rebar,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_5p0,Columns - rebar,Rebar,10.452,30.95635725,30.95635725,rebar,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_5p0,Slab + peripheral band beams — concrete,Concrete,2296.32,3456.0,3456.0,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_5p0,Slab + peripheral band beams — rebar,Rebar,58.276,112.68832,97.159869504,rebar,flat slab / RC columns,0.8622
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_7p5,Columns - concrete,Concrete,162.0,159.354,159.354,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_7p5,Columns - rebar,Rebar,13.638,14.72734575,14.72734575,rebar,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_7p5,Slab + peripheral band beams — concrete,Concrete,2639.256,3421.0755,3421.0755,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_f_7p5,Slab + peripheral band beams — rebar,Rebar,82.7068,120.41409375,103.821031631,rebar,drop-panel slab / RC columns,0.8621999999979237
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_10p0,Columns - concrete,Concrete,192.0,126.2625,126.2625,concrete,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_10p0,Columns - rebar,Rebar,20.375,11.787412813,11.787412813,rebar,PT flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_5p0,Columns - concrete,Concrete,144.768,309.582,309.582,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_5p0,Columns - rebar,Rebar,10.72,30.95635725,30.95635725,rebar,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_5p0,Slabs - concrete,Concrete,2296.32,3456.0,3456.0,concrete,flat slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_5p0,Slabs - rebar,Rebar,57.408,112.68832,97.159869504,rebar,flat slab / RC columns,0.8622
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_7p5,Columns - concrete,Concrete,162.0,159.354,159.354,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_7p5,Columns - rebar,Rebar,14.025,14.72734575,14.72734575,rebar,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_7p5,Slabs - concrete,Concrete,2639.256,3421.0755,3421.0755,concrete,drop-panel slab / RC columns,1.0
+Belizario,FILTERED OUT (SCOPE),belizario_2025_g_7p5,Slabs - rebar,Rebar,82.4768,120.41409375,103.821031631,rebar,drop-panel slab / RC columns,0.8621999999979237
+Chen,FILTERED OUT (SCOPE),chen_hybrid_basic,CLT floor and roof,Timber,2770.0,1752.148710865,1839.756146409,wood,CLT / steel frame,1.050000000000428
+Chen,FILTERED OUT (SCOPE),chen_hybrid_stretch,CLT floor and roof,Timber,3870.0,2319.515510183,2435.491285693,wood,CLT / steel frame,1.0500000000003664
+Gu,FILTERED OUT (SCOPE),gu_iuc_steel_provisional,Columns/beams - Reinforcing steel,Rebar,3.52,30.245231622,30.245231622,rebar,CLT / timber beams / RC columns,1.0
+Gu,FILTERED OUT (SCOPE),gu_iuc_steel_provisional,Floor - 30 MPa concrete,Concrete,338.352,1252.8,1252.8,concrete,composite deck / steel frame,1.0
+Gu,FILTERED OUT (SCOPE),gu_iuc_steel_provisional,Floor - Galvanized decking,Structural Steel,17.38,48.81915,48.81915,steel,composite deck / steel frame,1.0
+Gu,FILTERED OUT (SCOPE),gu_iuc_timber_provisional,Columns/beams - Glulam sections,Timber,78.91147,15.7696,21.446656,wood,CLT / timber frame,1.36
+Gu,FILTERED OUT (SCOPE),gu_iuc_timber_provisional,Floor - Cross Laminated Timber,Timber,149.4927,197.579617834,207.458598726,wood,CLT / timber frame,1.0500000000015184
+Hafez,DEVELOPMENT,hafez_10st_5m_flatslab,Columns C30/37 — concrete,Concrete,379.248,343.98,343.98,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_flatslab,Columns C30/37 — rebar,Rebar,7.78,34.3959525,34.3959525,rebar,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_flatslab,Slab + peripheral band beams — concrete,Concrete,2508.0,2835.0,2835.0,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_flatslab,Slab + peripheral band beams — rebar,Rebar,68.2,92.4396375,79.701455452,rebar,flat slab / RC columns,0.8621999999945911
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,Beam C30/37 — concrete,Concrete,390.0,1179.36,606.544848,concrete,2-way slab / RC frame,0.5143000000000001
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,Beam C30/37 — rebar,Rebar,15.1,122.84622,122.84622,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,Columns C30/37 — concrete,Concrete,244.224,343.98,343.98,concrete,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,Columns C30/37 — rebar,Rebar,11.62,34.3959525,34.3959525,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,"Story slab C30/37
+160 mm — concrete",Concrete,2016.0,2520.0,2167.2,concrete,2-way slab / RC frame,0.8599999999999999
+Hafez,DEVELOPMENT,hafez_10st_5m_slabonbeams,"Story slab C30/37
+160 mm — rebar",Rebar,53.6,56.428567125,56.428567125,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_flatslab,Columns C30/37 — concrete,Concrete,244.224,369.0375,369.0375,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_flatslab,Columns C30/37 — rebar,Rebar,14.44,35.004512367,35.004512367,rebar,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_flatslab,Slab + peripheral band beams — concrete,Concrete,3324.0,3465.0,3465.0,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_flatslab,Slab + peripheral band beams — rebar,Rebar,115.1,110.748716704,95.487543542,rebar,flat slab / RC columns,0.8621999999982952
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,Beam C30/37 — concrete,Concrete,468.0,819.0,421.2117,concrete,2-way slab / RC frame,0.5143
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,Beam C30/37 — rebar,Rebar,21.3,85.309875,85.309875,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,Columns C30/37 — concrete,Concrete,196.128,334.425,334.425,concrete,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,Columns C30/37 — rebar,Rebar,14.5,33.583966162,33.583966162,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,"Story slab C30/37
+220 mm — concrete",Concrete,2772.0,2835.0,2438.1,concrete,2-way slab / RC frame,0.86
+Hafez,DEVELOPMENT,hafez_10st_7p5m_slabonbeams,"Story slab C30/37
+220 mm — rebar",Rebar,73.7,64.743189,64.743189,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_flatslab,Columns C30/37 — concrete,Concrete,184.56,171.99,171.99,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_flatslab,Columns C30/37 — rebar,Rebar,3.2,17.19797625,17.19797625,rebar,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_flatslab,Slab + peripheral band beams — concrete,Concrete,1254.0,1417.5,1417.5,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_flatslab,Slab + peripheral band beams — rebar,Rebar,34.1,46.21981875,39.850727726,rebar,flat slab / RC columns,0.8621999999945911
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,Beam C30/37 — concrete,Concrete,195.0,589.68,303.272424,concrete,2-way slab / RC frame,0.5143000000000001
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,Beam C30/37 — rebar,Rebar,7.55,61.42311,61.42311,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,Columns C30/37 — concrete,Concrete,121.056,171.99,171.99,concrete,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,Columns C30/37 — rebar,Rebar,3.16,17.19797625,17.19797625,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,"Story slab C30/37
+160 mm — concrete",Concrete,1008.0,1260.0,1083.6,concrete,2-way slab / RC frame,0.8599999999999999
+Hafez,DEVELOPMENT,hafez_5st_5m_slabonbeams,"Story slab C30/37
+160 mm — rebar",Rebar,26.8,28.214283563,28.214283563,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_flatslab,Columns C30/37 — concrete,Concrete,119.688,134.55,134.55,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_flatslab,Columns C30/37 — rebar,Rebar,3.67,12.61593125,12.61593125,rebar,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_flatslab,Slab + peripheral band beams — concrete,Concrete,1662.0,1732.5,1732.5,concrete,flat slab / RC columns,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_flatslab,Slab + peripheral band beams — rebar,Rebar,57.55,55.374358352,47.743771771,rebar,flat slab / RC columns,0.8621999999982952
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,Beam C30/37 — concrete,Concrete,234.0,409.5,210.60585,concrete,2-way slab / RC frame,0.5143
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,Beam C30/37 — rebar,Rebar,10.65,42.6549375,42.6549375,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,Columns C30/37 — concrete,Concrete,98.664,119.4375,119.4375,concrete,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,Columns C30/37 — rebar,Rebar,5.05,11.943039063,11.943039063,rebar,2-way slab / RC frame,1.0
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,"Story slab C30/37
+220 mm — concrete",Concrete,1386.0,1417.5,1219.05,concrete,2-way slab / RC frame,0.86
+Hafez,DEVELOPMENT,hafez_5st_7p5m_slabonbeams,"Story slab C30/37
+220 mm — rebar",Rebar,36.85,32.3715945,32.3715945,rebar,2-way slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_001_rc,Concrete floors (beams + slabs),Concrete,161.111409264,227.245354752,164.645496988,concrete,solid slab / RC frame,0.7245274481746076
+Hart,DEVELOPMENT,hart_001_rc,Concrete floors (slabs only),Concrete,141.412382064,152.923210752,126.421618329,concrete,solid slab / RC frame,0.8267000000021031
+Hart,DEVELOPMENT,hart_001_rc,Concrete frame (rationalised),Concrete,167.269631828,246.465898752,183.866040988,concrete,solid slab / RC frame,0.7460100643497563
+Hart,DEVELOPMENT,hart_001_rc,Reinforcement steel,Rebar,14.606124992,11.416307222,11.416307222,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_001_timber,Timber floors (glulam beams + CLT slabs),Timber,33.3391164,35.271744575,36.146007004,wood,CLT / timber frame,1.0247864810639296
+Hart,DEVELOPMENT,hart_001_timber,Timber frame (rationalised),Timber,35.10673816,36.840768575,38.279879644,wood,CLT / timber frame,1.0390630034243253
+Hart,DEVELOPMENT,hart_002_rc,Concrete floors (beams + slabs),Concrete,228.056395709,346.405450752,248.024961561,concrete,solid slab / RC frame,0.7159961283015926
+Hart,DEVELOPMENT,hart_002_rc,Concrete floors (slabs only),Concrete,205.424995709,223.651210752,184.892455929,concrete,solid slab / RC frame,0.826700000001438
+Hart,DEVELOPMENT,hart_002_rc,Concrete frame (rationalised),Concrete,236.535280598,380.104906752,281.724417561,concrete,solid slab / RC frame,0.7411754296158337
+Hart,DEVELOPMENT,hart_002_rc,Reinforcement steel,Rebar,20.536047754,18.720197823,18.720197823,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_002_timber,Timber floors (glulam beams + CLT slabs),Timber,44.54576888,49.7334441,51.012058705,wood,CLT / timber frame,1.02570935168755
+Hart,DEVELOPMENT,hart_002_timber,Timber frame (rationalised),Timber,46.211284256,52.5302697,54.815741521,wood,CLT / timber frame,1.0435077115356977
+Hart,DEVELOPMENT,hart_003_rc,Concrete floors (beams + slabs),Concrete,244.160487054,504.6765696,377.186133784,concrete,solid slab / RC frame,0.7473819006159782
+Hart,DEVELOPMENT,hart_003_rc,Concrete floors (slabs only),Concrete,224.370077454,376.5396096,311.285295256,concrete,solid slab / RC frame,0.8266999999991501
+Hart,DEVELOPMENT,hart_003_rc,Concrete frame (rationalised),Concrete,253.139922344,540.6433536,413.152917784,concrete,solid slab / RC frame,0.7641875462500831
+Hart,DEVELOPMENT,hart_003_rc,Reinforcement steel,Rebar,21.881436866,22.098161769,22.098161769,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_003_timber,Timber floors (glulam beams + CLT slabs),Timber,50.62484368,52.774886579,54.152600508,wood,CLT / timber frame,1.0261054834658463
+Hart,DEVELOPMENT,hart_003_timber,Timber frame (rationalised),Timber,52.667610208,56.053491379,58.611503036,wood,CLT / timber frame,1.0456351887111592
+Hart,DEVELOPMENT,hart_004_rc,Concrete floors (beams + slabs),Concrete,276.533664,423.59659776,305.361406248,concrete,solid slab / RC frame,0.7208778537475664
+Hart,DEVELOPMENT,hart_004_rc,Concrete floors (slabs only),Concrete,264.536592,280.10779776,231.565116408,concrete,solid slab / RC frame,0.8266999999993145
+Hart,DEVELOPMENT,hart_004_rc,Concrete frame (rationalised),Concrete,287.22919016,477.75139776,359.516206248,concrete,solid slab / RC frame,0.7525173300039285
+Hart,DEVELOPMENT,hart_004_rc,Reinforcement steel,Rebar,24.63135177,23.656459519,23.656459519,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_004_timber,Timber floors (glulam beams + CLT slabs),Timber,43.57973576,45.344189738,46.767636024,wood,CLT / timber frame,1.0313920326777193
+Hart,DEVELOPMENT,hart_004_timber,Timber frame (rationalised),Timber,45.5387396,48.291389738,50.775828024,wood,CLT / timber frame,1.0514468169062656
+Hart,DEVELOPMENT,hart_005_rc,Concrete floors (beams + slabs),Concrete,273.951219967,396.036642816,290.892459886,concrete,solid slab / RC frame,0.7345089530545021
+Hart,DEVELOPMENT,hart_005_rc,Concrete floors (slabs only),Concrete,254.704439167,279.163938816,230.784828219,concrete,solid slab / RC frame,0.8266999999993294
+Hart,DEVELOPMENT,hart_005_rc,Concrete frame (rationalised),Concrete,283.538746367,429.999522816,324.855339886,concrete,solid slab / RC frame,0.7554783729957952
+Hart,DEVELOPMENT,hart_005_rc,Reinforcement steel,Rebar,24.428683731,18.769563288,18.769563288,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_005_timber,Timber floors (glulam beams + CLT slabs),Timber,51.1541896,62.88589257,64.481873598,wood,CLT / timber frame,1.0253789993713371
+Hart,DEVELOPMENT,hart_005_timber,Timber frame (rationalised),Timber,52.7682928,65.70458057,68.315289278,wood,CLT / timber frame,1.039734044192225
+Hart,DEVELOPMENT,hart_006_rc,Concrete floors (beams + slabs),Concrete,317.854925179,595.69038336,447.643424935,concrete,solid slab / RC frame,0.7514699539214665
+Hart,DEVELOPMENT,hart_006_rc,Concrete floors (slabs only),Concrete,285.315936379,452.24027136,373.867032333,concrete,solid slab / RC frame,0.8266999999993101
+Hart,DEVELOPMENT,hart_006_rc,Concrete frame (rationalised),Concrete,329.051578603,631.43137536,483.384416935,concrete,solid slab / RC frame,0.7655375323397677
+Hart,DEVELOPMENT,hart_006_rc,Reinforcement steel,Rebar,28.56538771,24.007012304,24.007012304,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_007_rc,Concrete floors (beams + slabs),Concrete,338.91341094,694.3331232,519.666186997,concrete,solid slab / RC frame,0.7484392860331857
+Hart,DEVELOPMENT,hart_007_rc,Concrete floors (slabs only),Concrete,312.14058534,520.3926432,430.208598133,concrete,solid slab / RC frame,0.8266999999991546
+Hart,DEVELOPMENT,hart_007_rc,Concrete frame (rationalised),Concrete,350.894924942,730.2152352,555.548298997,concrete,solid slab / RC frame,0.7608007505415026
+Hart,DEVELOPMENT,hart_007_rc,Reinforcement steel,Rebar,30.298240695,28.829959291,28.829959291,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_007_timber,Timber floors (glulam beams + CLT slabs),Timber,63.82902224,86.535951543,88.440006721,wood,CLT / timber frame,1.0220030535754134
+Hart,DEVELOPMENT,hart_007_timber,Timber frame (rationalised),Timber,65.72908076,89.806837943,92.888412225,wood,CLT / timber frame,1.034313359122563
+Hart,DEVELOPMENT,hart_008_rc,Concrete floors (beams + slabs),Concrete,407.2698,603.0083664,442.737805863,concrete,solid slab / RC frame,0.7342150300603193
+Hart,DEVELOPMENT,hart_008_rc,Concrete floors (slabs only),Concrete,392.681592,424.4897664,350.925689883,concrete,solid slab / RC frame,0.8267000000002828
+Hart,DEVELOPMENT,hart_008_rc,Concrete frame (rationalised),Concrete,422.078666989,658.0157664,497.745205863,concrete,solid slab / RC frame,0.756433555667155
+Hart,DEVELOPMENT,hart_008_rc,Reinforcement steel,Rebar,36.094179374,29.211564789,29.211564789,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_008_timber,Timber floors (glulam beams + CLT slabs),Timber,62.32613416,65.072707139,67.014154496,wood,CLT / timber frame,1.0298350482461553
+Hart,DEVELOPMENT,hart_008_timber,Timber frame (rationalised),Timber,65.003131024,68.141147139,71.187232896,wood,CLT / timber frame,1.0447025899165792
+Hart,DEVELOPMENT,hart_009_rc,Concrete floors (beams + slabs),Concrete,338.857188948,541.10398464,386.953990822,concrete,solid slab / RC frame,0.7151194628134978
+Hart,DEVELOPMENT,hart_009_rc,Concrete floors (slabs only),Concrete,317.302462548,347.83678464,287.556669862,concrete,solid slab / RC frame,0.8267000000003218
+Hart,DEVELOPMENT,hart_009_rc,Concrete frame (rationalised),Concrete,350.516812012,575.00100864,420.851014822,concrete,solid slab / RC frame,0.7319135244952046
+Hart,DEVELOPMENT,hart_009_rc,Reinforcement steel,Rebar,30.144608762,27.508507009,27.508507009,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_009_timber,Timber floors (glulam beams + CLT slabs),Timber,70.18222208,77.811570983,79.800154865,wood,CLT / timber frame,1.0255564032042799
+Hart,DEVELOPMENT,hart_009_timber,Timber frame (rationalised),Timber,72.813478568,80.624793383,83.626137329,wood,CLT / timber frame,1.03722606682218
+Hart,DEVELOPMENT,hart_010_rc,Concrete floors (beams + slabs),Concrete,420.302904,620.0613936,455.431992729,concrete,solid slab / RC frame,0.7344949990916513
+Hart,DEVELOPMENT,hart_010_rc,Concrete floors (slabs only),Concrete,404.273544,437.0499936,361.309229709,concrete,solid slab / RC frame,0.8266999999997255
+Hart,DEVELOPMENT,hart_010_rc,Concrete frame (rationalised),Concrete,436.252192315,678.0675936,513.438192729,concrete,solid slab / RC frame,0.7572079798166599
+Hart,DEVELOPMENT,hart_010_rc,Reinforcement steel,Rebar,37.352848039,30.130790949,30.130790949,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_010_timber,Timber floors (glulam beams + CLT slabs),Timber,64.6950716,66.88209681,68.880989651,wood,CLT / timber frame,1.029886814803048
+Hart,DEVELOPMENT,hart_010_timber,Timber frame (rationalised),Timber,67.518008432,70.11781681,73.281568851,wood,CLT / timber frame,1.0451205155113843
+Hart,DEVELOPMENT,hart_011_rc,Concrete floors (beams + slabs),Concrete,314.734685296,601.44528192,446.023226115,concrete,solid slab / RC frame,0.7415857094948944
+Hart,DEVELOPMENT,hart_011_rc,Concrete floors (slabs only),Concrete,299.692675696,437.57976192,361.747189179,concrete,solid slab / RC frame,0.8266999999993966
+Hart,DEVELOPMENT,hart_011_rc,Concrete frame (rationalised),Concrete,328.172138318,659.96598192,504.543926115,concrete,solid slab / RC frame,0.7644998983843988
+Hart,DEVELOPMENT,hart_011_rc,Reinforcement steel,Rebar,28.220947269,28.194321627,28.194321627,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_011_timber,Timber floors (glulam beams + CLT slabs),Timber,62.42070464,69.354042202,71.355357992,wood,CLT / timber frame,1.0288565125616036
+Hart,DEVELOPMENT,hart_011_timber,Timber frame (rationalised),Timber,65.268680192,73.335042202,76.769517992,wood,CLT / timber frame,1.0468326694425267
+Hart,DEVELOPMENT,hart_012_rc,Concrete floors (beams + slabs),Concrete,382.5814995,812.3711616,607.650105727,concrete,solid slab / RC frame,0.7479956631279314
+Hart,DEVELOPMENT,hart_012_rc,Concrete floors (slabs only),Concrete,364.5348435,607.7068416,502.391245951,concrete,solid slab / RC frame,0.8267000000004607
+Hart,DEVELOPMENT,hart_012_rc,Concrete frame (rationalised),Concrete,397.178020385,849.7209216,644.999865727,concrete,solid slab / RC frame,0.7590725958735768
+Hart,DEVELOPMENT,hart_012_rc,Reinforcement steel,Rebar,34.082328736,33.372279105,33.372279105,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_012_timber,Timber floors (glulam beams + CLT slabs),Timber,73.87520512,98.885270192,101.108797702,wood,CLT / timber frame,1.0224859324920963
+Hart,DEVELOPMENT,hart_012_timber,Timber frame (rationalised),Timber,77.25769276,102.289942192,105.739151622,wood,CLT / timber frame,1.0337199274541164
+Hart,DEVELOPMENT,hart_013_rc,Concrete floors (beams + slabs),Concrete,425.05981353,654.2976,468.74342592,concrete,solid slab / RC frame,0.7164070690768237
+Hart,DEVELOPMENT,hart_013_rc,Concrete floors (slabs only),Concrete,388.81185273,423.2976,349.94012592,concrete,solid slab / RC frame,0.8267000000000001
+Hart,DEVELOPMENT,hart_013_rc,Concrete frame (rationalised),Concrete,438.722871805,687.696,502.14182592,concrete,solid slab / RC frame,0.7301799427654079
+Hart,DEVELOPMENT,hart_013_rc,Reinforcement steel,Rebar,37.884699262,32.254094727,32.254094727,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_013_timber,Timber floors (glulam beams + CLT slabs),Timber,83.2097128,93.866538217,96.286531794,wood,CLT / timber frame,1.0257812168528626
+Hart,DEVELOPMENT,hart_013_timber,Timber frame (rationalised),Timber,85.5612328,96.638378217,100.056234194,wood,CLT / timber frame,1.0353674807054942
+Hart,DEVELOPMENT,hart_014_rc,Concrete floors (beams + slabs),Concrete,425.99875891,796.01249952,601.304527049,concrete,solid slab / RC frame,0.7553958353814669
+Hart,DEVELOPMENT,hart_014_rc,Concrete floors (slabs only),Concrete,401.30561011,614.32553952,507.862923521,concrete,solid slab / RC frame,0.8266999999997006
+Hart,DEVELOPMENT,hart_014_rc,Concrete frame (rationalised),Concrete,440.636949025,848.53559952,653.827627049,concrete,solid slab / RC frame,0.7705364717978331
+Hart,DEVELOPMENT,hart_014_rc,Reinforcement steel,Rebar,37.84411094,31.635960488,31.635960488,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_115_timber,Timber floors (glulam beams + CLT slabs),Timber,676.31166408,681.283244073,701.034078677,wood,CLT / timber frame,1.0289906360912697
+Hart,DEVELOPMENT,hart_115_timber,Timber frame (rationalised),Timber,792.87476892,741.604568073,783.071079317,wood,CLT / timber frame,1.0559145844418778
+Hart,DEVELOPMENT,hart_116_rc,Concrete floors (beams + slabs),Concrete,4126.4145936,6286.3422336,4478.050855999,concrete,solid slab / RC frame,0.7123460176991596
+Hart,DEVELOPMENT,hart_116_rc,Concrete floors (slabs only),Concrete,3985.2274176,3985.2274176,3294.58750613,concrete,solid slab / RC frame,0.82670000000002
+Hart,DEVELOPMENT,hart_116_rc,Concrete frame (rationalised),Concrete,4852.802265328,6979.4581116,5171.166733999,concrete,solid slab / RC frame,0.7409123532677152
+Hart,DEVELOPMENT,hart_116_rc,Reinforcement steel,Rebar,437.607741266,354.675867552,354.675867552,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_116_timber,Timber floors (glulam beams + CLT slabs),Timber,676.0490464,675.948786161,698.732342589,wood,CLT / timber frame,1.0337060394137216
+Hart,DEVELOPMENT,hart_116_timber,Timber frame (rationalised),Timber,770.304722824,755.800377841,807.330507273,wood,CLT / timber frame,1.068179549710202
+Hart,DEVELOPMENT,hart_117_rc,Concrete floors (beams + slabs),Concrete,3070.14877008,4271.17701024,3100.070032845,concrete,solid slab / RC frame,0.7258116499064986
+Hart,DEVELOPMENT,hart_117_rc,Concrete floors (slabs only),Concrete,2972.14546608,2891.81721024,2390.665287705,concrete,solid slab / RC frame,0.826699999999859
+Hart,DEVELOPMENT,hart_117_rc,Concrete frame (rationalised),Concrete,3645.73056536,4732.25526024,3561.148282845,concrete,solid slab / RC frame,0.7525266679431813
+Hart,DEVELOPMENT,hart_117_rc,Reinforcement steel,Rebar,329.83519075,234.247543883,234.247543883,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_117_timber,Timber floors (glulam beams + CLT slabs),Timber,458.47354336,496.689274262,511.384853976,wood,CLT / timber frame,1.0295870687681654
+Hart,DEVELOPMENT,hart_117_timber,Timber frame (rationalised),Timber,535.98012832,553.186436762,588.220994976,wood,CLT / timber frame,1.063332279835113
+Hart,DEVELOPMENT,hart_118_rc,Concrete floors (beams + slabs),Concrete,2033.7074208,3137.1473232,2259.368829289,concrete,solid slab / RC frame,0.7201985104685377
+Hart,DEVELOPMENT,hart_118_rc,Concrete floors (slabs only),Concrete,1952.7808608,2067.6503232,1709.326522189,concrete,solid slab / RC frame,0.8266999999997872
+Hart,DEVELOPMENT,hart_118_rc,Concrete frame (rationalised),Concrete,2460.516046078,3618.0155232,2740.237029289,concrete,solid slab / RC frame,0.7573867529637801
+Hart,DEVELOPMENT,hart_118_rc,Reinforcement steel,Rebar,224.51266656,180.464483318,180.464483318,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_118_timber,Timber floors (glulam beams + CLT slabs),Timber,322.1062416,335.92705335,346.434398018,wood,CLT / timber frame,1.0312786498235749
+Hart,DEVELOPMENT,hart_118_timber,Timber frame (rationalised),Timber,382.6721232,393.90833835,425.288945618,wood,CLT / timber frame,1.079664744847613
+Hart,DEVELOPMENT,hart_119_rc,Concrete floors (beams + slabs),Concrete,1649.90290944,2915.08119552,2038.892384016,concrete,solid slab / RC frame,0.6994290200730744
+Hart,DEVELOPMENT,hart_119_rc,Concrete floors (slabs only),Concrete,1565.53273344,1727.48439552,1428.111349776,concrete,solid slab / RC frame,0.8266999999997777
+Hart,DEVELOPMENT,hart_119_rc,Concrete frame (rationalised),Concrete,2018.740444364,3349.73079552,2473.541984016,concrete,solid slab / RC frame,0.7384300814036061
+Hart,DEVELOPMENT,hart_119_rc,Reinforcement steel,Rebar,185.354312985,186.965971346,186.965971346,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_119_timber,Timber floors (glulam beams + CLT slabs),Timber,292.58260992,286.844183589,296.720216768,wood,CLT / timber frame,1.0344299579494025
+Hart,DEVELOPMENT,hart_119_timber,Timber frame (rationalised),Timber,357.93676032,336.854759589,364.734600128,wood,CLT / timber frame,1.082765167317263
+Hart,DEVELOPMENT,hart_120_rc,Concrete floors (beams + slabs),Concrete,2938.64830157,5610.341695488,3920.898727762,concrete,solid slab / RC frame,0.6988698622252011
+Hart,DEVELOPMENT,hart_120_rc,Concrete floors (slabs only),Concrete,2796.74494157,3314.660671488,2740.229977119,concrete,solid slab / RC frame,0.8266999999999609
+Hart,DEVELOPMENT,hart_120_rc,Concrete frame (rationalised),Concrete,3617.711365508,6509.737087488,4820.294119762,concrete,solid slab / RC frame,0.740474470009982
+Hart,DEVELOPMENT,hart_120_rc,Reinforcement steel,Rebar,332.726561456,367.050948873,367.050948873,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_120_timber,Timber floors (glulam beams + CLT slabs),Timber,554.878401792,535.968131511,554.918055953,wood,CLT / timber frame,1.0353564388027632
+Hart,DEVELOPMENT,hart_120_timber,Timber frame (rationalised),Timber,649.090162752,631.962911371,685.470956563,wood,CLT / timber frame,1.0846695972646843
+Hart,DEVELOPMENT,hart_121_rc,Concrete floors (beams + slabs),Concrete,2595.45363168,3836.207766528,2776.404547341,concrete,solid slab / RC frame,0.7237367515821006
+Hart,DEVELOPMENT,hart_121_rc,Concrete floors (slabs only),Concrete,2500.40023968,2571.840246528,2126.140331805,concrete,solid slab / RC frame,0.8267000000001177
+Hart,DEVELOPMENT,hart_121_rc,Concrete frame (rationalised),Concrete,3204.274494234,4462.005366528,3402.202147341,concrete,solid slab / RC frame,0.7624827555929947
+Hart,DEVELOPMENT,hart_121_rc,Reinforcement steel,Rebar,294.370689459,190.014856753,190.014856753,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_121_timber,Timber floors (glulam beams + CLT slabs),Timber,415.131622264,434.295501687,447.365028772,wood,CLT / timber frame,1.0300936275743866
+Hart,DEVELOPMENT,hart_121_timber,Timber frame (rationalised),Timber,523.083907064,514.974253687,557.088131492,wood,CLT / timber frame,1.0817786083546552
+Hart,DEVELOPMENT,hart_122_rc,Concrete floors (beams + slabs),Concrete,4230.72631031,8092.41705216,6018.06951598,concrete,solid slab / RC frame,0.7436677419354799
+Hart,DEVELOPMENT,hart_122_rc,Concrete floors (slabs only),Concrete,4068.94251911,5941.54745856,4911.877283992,concrete,solid slab / RC frame,0.8267000000000754
+Hart,DEVELOPMENT,hart_122_rc,Concrete frame (rationalised),Concrete,5144.326292863,9198.00052416,7123.65298798,concrete,solid slab / RC frame,0.7744784281397464
+Hart,DEVELOPMENT,hart_122_rc,Reinforcement steel,Rebar,470.131019328,384.679734851,384.679734851,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_122_timber,Timber floors (glulam beams + CLT slabs),Timber,877.463096522,931.377365124,958.551640036,wood,CLT / timber frame,1.0291764390348719
+Hart,DEVELOPMENT,hart_122_timber,Timber frame (rationalised),Timber,1076.21396436,1073.477129604,1151.807319729,wood,CLT / timber frame,1.0729686622703323
+Hart,DEVELOPMENT,hart_123_rc,Concrete floors (beams + slabs),Concrete,2268.07319808,3844.220746752,2697.371347276,concrete,solid slab / RC frame,0.701669213339276
+Hart,DEVELOPMENT,hart_123_rc,Concrete floors (slabs only),Concrete,2161.55755008,2305.661386752,1906.090268428,concrete,solid slab / RC frame,0.8267000000000527
+Hart,DEVELOPMENT,hart_123_rc,Concrete frame (rationalised),Concrete,2847.44353489,4413.425746752,3266.576347276,concrete,solid slab / RC frame,0.74014530541949
+Hart,DEVELOPMENT,hart_123_rc,Reinforcement steel,Rebar,263.646467941,240.593334428,240.593334428,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_123_timber,Timber floors (glulam beams + CLT slabs),Timber,408.294861408,395.130253501,408.311726176,wood,CLT / timber frame,1.0333598163091973
+Hart,DEVELOPMENT,hart_123_timber,Timber frame (rationalised),Timber,518.587525008,462.903595501,500.483471296,wood,CLT / timber frame,1.0811829421076917
+Hart,DEVELOPMENT,hart_124_rc,Concrete floors (beams + slabs),Concrete,2760.18449645,4448.313801216,3190.616996617,concrete,solid slab / RC frame,0.7172643700956544
+Hart,DEVELOPMENT,hart_124_rc,Concrete floors (slabs only),Concrete,2649.20542445,2890.042281216,2389.197953881,concrete,solid slab / RC frame,0.8266999999999076
+Hart,DEVELOPMENT,hart_124_rc,Concrete frame (rationalised),Concrete,3450.609261211,5056.753401216,3799.056596617,concrete,solid slab / RC frame,0.7512837378432254
+Hart,DEVELOPMENT,hart_124_rc,Reinforcement steel,Rebar,318.630534299,273.70159141,273.70159141,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_124_timber,Timber floors (glulam beams + CLT slabs),Timber,436.303981728,476.994583876,491.681143789,wood,CLT / timber frame,1.0307897833842448
+Hart,DEVELOPMENT,hart_124_timber,Timber frame (rationalised),Timber,528.869521368,553.115049376,595.204976869,wood,CLT / timber frame,1.0760961531248951
+Hart,DEVELOPMENT,hart_125_rc,Concrete floors (beams + slabs),Concrete,2777.26313779,5085.113499648,3557.51138099,concrete,solid slab / RC frame,0.6995933092223521
+Hart,DEVELOPMENT,hart_125_rc,Concrete floors (slabs only),Concrete,2639.10953779,3016.125186048,2493.430691306,concrete,solid slab / RC frame,0.8267000000000392
+Hart,DEVELOPMENT,hart_125_rc,Concrete frame (rationalised),Concrete,3462.222763452,5827.996035648,4300.39391699,concrete,solid slab / RC frame,0.7378855254337611
+Hart,DEVELOPMENT,hart_125_rc,Reinforcement steel,Rebar,319.936748024,322.966731843,322.966731843,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_125_timber,Timber floors (glulam beams + CLT slabs),Timber,517.570664832,500.480139577,517.723335804,wood,CLT / timber frame,1.034453307660867
+Hart,DEVELOPMENT,hart_125_timber,Timber frame (rationalised),Timber,636.454246572,585.206448817,632.95111637,wood,CLT / timber frame,1.0815860242988031
+Hart,DEVELOPMENT,hart_126_rc,Concrete floors (beams + slabs),Concrete,4374.64346227,6952.264349184,4932.809081829,concrete,solid slab / RC frame,0.7095255350018406
+Hart,DEVELOPMENT,hart_126_rc,Concrete floors (slabs only),Concrete,4208.85136627,4344.620765184,3591.697986578,concrete,solid slab / RC frame,0.826700000000089
+Hart,DEVELOPMENT,hart_126_rc,Concrete frame (rationalised),Concrete,5435.33515273,8086.519289184,6067.064021829,concrete,solid slab / RC frame,0.7502689111177795
+Hart,DEVELOPMENT,hart_126_rc,Reinforcement steel,Rebar,500.594085164,427.080415957,427.080415957,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_126_timber,Timber floors (glulam beams + CLT slabs),Timber,747.908613216,719.639704271,744.477913485,wood,CLT / timber frame,1.0345147843658256
+Hart,DEVELOPMENT,hart_126_timber,Timber frame (rationalised),Timber,912.520312416,857.999639621,932.647425561,wood,CLT / timber frame,1.0870021180579676
+Hart,DEVELOPMENT,hart_127_rc,Concrete floors (beams + slabs),Concrete,4850.6829912,7166.27051712,5193.934006308,concrete,solid slab / RC frame,0.7247750407830477
+Hart,DEVELOPMENT,hart_127_rc,Concrete floors (slabs only),Concrete,4694.0565672,4828.17246912,3991.450180222,concrete,solid slab / RC frame,0.8267000000001028
+Hart,DEVELOPMENT,hart_127_rc,Concrete frame (rationalised),Concrete,6039.4756138,8199.95320512,6227.616694308,concrete,solid slab / RC frame,0.7594697845860284
+Hart,DEVELOPMENT,hart_127_rc,Reinforcement steel,Rebar,556.085710925,353.496045875,353.496045875,rebar,solid slab / RC frame,1.0
+Hart,DEVELOPMENT,hart_127_timber,Timber floors (glulam beams + CLT slabs),Timber,722.38419596,767.822151001,792.357862711,wood,CLT / timber frame,1.0319549412295714
+Hart,DEVELOPMENT,hart_127_timber,Timber frame (rationalised),Timber,870.451640408,897.111159961,968.190914897,wood,CLT / timber frame,1.0792318255622748
+Hawkins,HOLDOUT,hawkins_concrete,"C32/40 concrete (C20/25 excluded, see R-I)",Concrete,9100.0,6832.2816,6832.2816,concrete,drop-panel slab / RC columns,1.0
+Hawkins,HOLDOUT,hawkins_concrete,Reinforcement,Rebar,499.4,247.831408,218.97950544,rebar,drop-panel slab / RC columns,0.8835825418867006
+Hawkins,HOLDOUT,hawkins_steel,"C32/40 concrete (C20/25 excluded, see R-I)",Concrete,2911.0,2227.2,2227.2,concrete,composite deck / steel frame,1.0
+Hawkins,HOLDOUT,hawkins_steel,Profile decking,Structural Steel,107.6,86.7896,86.7896,steel,composite deck / steel frame,1.0
+Hawkins,HOLDOUT,hawkins_steel,Reinforcement,Rebar,35.5,59.0399756,59.0399756,rebar,composite deck / steel frame,1.0
+Hawkins,HOLDOUT,hawkins_timber,CLT,Timber,388.8,351.252653928,368.815286624,wood,CLT / timber frame,1.0499999999988614
+Hawkins,HOLDOUT,hawkins_timber,Glulam,Timber,716.5,410.88,410.88,wood,CLT / timber frame,1.0
+Kumar,HOLDOUT,kumar_mt,Cross Laminated Timber,Timber,1675.26,501.623915074,526.705110828,wood,CLT / timber frame,1.050000000000598
+Kumar,HOLDOUT,kumar_mt,GluLam Sections,Timber,486.231,175.879584629,175.879584629,wood,CLT / timber frame,1.0
+Kumar,HOLDOUT,kumar_rc,Concrete Benchmark  USA 4000 psi + Concrete Benchmark  USA 5000 psi,Concrete,10016.8608,12493.867955272,9398.896197565,concrete,2-way slab / RC frame,0.7522807373355483
+Kumar,HOLDOUT,kumar_rc,"Rebar, Rod, Light Sections",Rebar,366.477,382.292616286,382.292616286,rebar,2-way slab / RC frame,1.0
+Kumar,HOLDOUT,kumar_steel,Concrete Benchmark  USA 4000 psi + Concrete Benchmark  USA 5000 psi,Concrete,4340.304915647,3180.66432,3180.66432,concrete,composite deck / steel frame,1.0
+Kumar,HOLDOUT,kumar_steel,Galvanized Decking,Structural Steel,147.065,123.94422776,123.94422776,steel,composite deck / steel frame,1.0
+Kumar,HOLDOUT,kumar_steel,"Rebar, Rod, Light Sections",Rebar,72.70058327,84.314989154,84.314989154,rebar,composite deck / steel frame,1.0
+Liang,DEVELOPMENT,liang_concrete_provisional,Floor concrete,Concrete,4507.2,4622.913792,4622.913792,concrete,flat slab / RC columns,1.0
+Liang,DEVELOPMENT,liang_concrete_provisional,Floor rebar,Rebar,170.348,189.830273317,163.671661654,rebar,flat slab / RC columns,0.8622000000004351
+Liang,DEVELOPMENT,liang_concrete_provisional,Post-and-beam concrete,Concrete,388.8,945.168839433,945.168839433,concrete,flat slab / RC columns,1.0
+Liang,DEVELOPMENT,liang_concrete_provisional,Post-and-beam rebar,Rebar,22.089,74.195753895,74.195753895,rebar,flat slab / RC columns,1.0
+Liang,DEVELOPMENT,liang_mass_timber_provisional,Floor CLT (wall excluded),Timber,703.45,657.424226832,690.295438173,wood,CLT / timber frame,1.0499999999990872
+Liang,DEVELOPMENT,liang_mass_timber_provisional,Post-and-beam glulam,Timber,306.35,205.060172068,230.496643021,wood,CLT / timber frame,1.1240439364527843
+MKA,DEVELOPMENT,mka_A,Concrete Columns,Concrete,304.598655421,831.57596041,831.57596041,concrete,CLT / timber beams / RC columns,1.0
+MKA,DEVELOPMENT,mka_A,"Glulam Beam, Spruce-Pine-Fir",Timber,303.023389245,624.725031461,624.725031461,wood,CLT / timber frame,1.0
+MKA,DEVELOPMENT,mka_A,"Glulam Columns, Spruce-Pine-Fir",Timber,105.608282514,85.72084009,116.580342522,wood,CLT / timber frame,1.3599999999953336
+MKA,DEVELOPMENT,mka_B,Concrete (slab on metal deck),Concrete,4749.278858275,7229.873325489,7229.873325489,concrete,composite deck / steel frame,1.0
+MKA,DEVELOPMENT,mka_B,Concrete Columns,Concrete,304.598655421,831.57596041,831.57596041,concrete,CLT / timber beams / RC columns,1.0
+MKA,DEVELOPMENT,mka_B,Metal Deck (Roof + Composite Deck),Structural Steel,240.907806505,281.733932278,281.733932278,steel,composite deck / steel frame,1.0
+MKA,DEVELOPMENT,mka_C,Concrete Columns,Concrete,1167.016535227,831.57596041,831.57596041,concrete,PT flat slab / RC columns,1.0
+MKA,DEVELOPMENT,mka_C,Post-Tensioned Concrete Slabs + Mild Reinforced Concrete Slabs,Concrete,11664.228872627,12664.743618443,12664.743618443,concrete,PT flat slab / RC columns,1.0
+Pierobon,DEVELOPMENT,pierobon_hybrid_charring,CLT floor panels,Timber,934.5,934.479312462,981.203278085,wood,CLT / timber frame,1.0499999999998928
+Pierobon,DEVELOPMENT,pierobon_hybrid_charring,Glulam beams,Timber,412.5,191.0145024,191.0145024,wood,CLT / timber frame,1.0
+Pierobon,DEVELOPMENT,pierobon_hybrid_charring,Glulam columns,Timber,114.5,60.9292152,82.863732672,wood,CLT / timber frame,1.3599999999999999
+Pierobon,DEVELOPMENT,pierobon_hybrid_fireproofing,CLT floor panels,Timber,560.5,352.430345066,370.051862319,wood,CLT / timber frame,1.049999999999149
+Pierobon,DEVELOPMENT,pierobon_hybrid_fireproofing,Glulam beams,Timber,258.0,68.855593037,68.855593037,wood,CLT / timber frame,1.0
+Pierobon,DEVELOPMENT,pierobon_hybrid_fireproofing,Glulam columns,Timber,67.0,62.6882922,85.256077392,wood,CLT / timber frame,1.3599999999999999
+Pierobon,DEVELOPMENT,pierobon_rc,Columns - concrete,Concrete,1370.4,554.4327015,554.4327015,concrete,PT flat slab / RC columns,1.0
+Pierobon,DEVELOPMENT,pierobon_rc,Columns - reinforcement,Rebar,186.595,43.522967068,43.522967068,rebar,PT flat slab / RC columns,1.0
+Pierobon,DEVELOPMENT,pierobon_rc,Slabs and beams - concrete,Concrete,7204.8,5219.361163837,5219.361163837,concrete,PT flat slab / RC columns,1.0
+Pierobon,DEVELOPMENT,pierobon_rc,Slabs and beams - reinforcement,Rebar,273.768,172.07314669,216.812164829,rebar,PT flat slab / RC columns,1.2599999999976756
+Robertson,FILTERED OUT (SCOPE),robertson_timber_provisional,Above-grade columns,Timber,57.95,33.22984,45.1925824,wood,CLT / timber frame,1.3599999999999999
+Robertson,FILTERED OUT (SCOPE),robertson_timber_provisional,Above-grade floors and roof,Timber,1401.25,439.06581741,461.01910828,wood,CLT / timber frame,1.0499999999988612
+SEAOC,DEVELOPMENT,seaoc_concrete_pt_provisional,Superstructure concrete,Concrete,2328.66419634,1774.759706309,1774.759706309,concrete,PT flat slab / RC columns,1.0
+SEAOC,DEVELOPMENT,seaoc_heavy_timber_provisional,Wood framing/panels subtotal,Timber,304.129976214,284.998820119,298.956979992,wood,CLT / timber frame,1.0489762023125984
+SEAOC,DEVELOPMENT,seaoc_steel_composite_provisional,Metal deck,Structural Steel,38.419273739,38.803272587,38.803272587,steel,composite deck / steel frame,1.0
+UCSB,HOLDOUT,ucsb,Superstructure - Column Concrete,Concrete,95.961887477,93.606487488,93.606487488,concrete,PT flat slab / RC frame,1.0
+UCSB,HOLDOUT,ucsb,Superstructure - Column Rebar,Rebar,10.659420695,7.348109268,7.348109268,rebar,PT flat slab / RC frame,1.0
+UCSB,HOLDOUT,ucsb,Superstructure - Floor Concrete,Concrete,622.731397459,439.477459108,439.477459108,concrete,PT flat slab / RC frame,1.0
+UCSB,HOLDOUT,ucsb,Superstructure - Floor Rebar,Rebar,23.042492396,14.54380013,18.325188164,rebar,PT flat slab / RC frame,1.2600000000137517
+UCSB,HOLDOUT,ucsb,Superstructure - Wall Concrete,Concrete,419.237749546,419.19557437,419.19557437,concrete,PT flat slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Beam rebar,Rebar,228.0,273.176253409,273.176253409,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Beams,Concrete,2478.0,2622.572727273,1348.789153636,concrete,2-way slab / RC frame,0.5142999999998079
+Warneford,DEVELOPMENT,warneford_6.6,Column,Concrete,462.0,462.0798,462.0798,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Column rebar,Rebar,69.0,46.205229525,46.205229525,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Column rebar,Rebar,69.0,46.205229525,46.205229525,rebar,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Column rebar,Rebar,69.0,46.205229525,46.205229525,rebar,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Column rebar,Rebar,69.0,46.205229525,46.205229525,rebar,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Columns,Concrete,462.0,462.0798,462.0798,concrete,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Columns,Concrete,462.0,462.0798,462.0798,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Columns,Concrete,462.0,462.0798,462.0798,concrete,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Glulam columns,Timber,216.0,49.204688,66.91837568,wood,CLT / timber frame,1.36
+Warneford,DEVELOPMENT,warneford_6.6,Metal Deck (ComFlor 60),Metal Deck,189.0,185.187309,185.187309,steel,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Primary beam + Secondary beam,Timber,861.0,617.278787879,617.278787879,wood,CLT / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Screed,Concrete,2817.0,3687.12,3687.12,concrete,CLT / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab,Concrete,7374.0,9217.8,7927.308,concrete,2-way slab / RC frame,0.8600000000000001
+Warneford,DEVELOPMENT,warneford_6.6,Slab,Concrete,6486.0,4752.288,4752.288,concrete,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab,Concrete,8193.0,8193.6,8193.6,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab,Concrete,9219.0,10391.819976,10391.819976,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab rebar,Rebar,237.0,210.50785452,210.50785452,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab rebar,Rebar,126.0,125.976547936,125.976547937,rebar,composite deck / timber frame,1.000000000007938
+Warneford,DEVELOPMENT,warneford_6.6,Slab rebar,Rebar,120.0,116.839122032,147.21729376,rebar,PT flat slab / RC columns,1.259999999997261
+Warneford,DEVELOPMENT,warneford_6.6,Slab rebar,Rebar,351.0,384.310566,331.352570005,rebar,drop-panel slab / RC columns,0.8621999999994796
+Warneford,DEVELOPMENT,warneford_6.6,Slab rebar,Rebar,360.0,356.995169923,356.995169923,rebar,hollowcore / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_6.6,Slab tendon,Structural Steel,171.0,112.026529989,152.356080785,steel,PT flat slab / RC columns,1.3599999999996428
+Warneford,DEVELOPMENT,warneford_6.6,Slabs,Concrete,5292.0,4103.211368518,3392.124838354,concrete,hollowcore / timber frame,0.8267000000000413
+Warneford,DEVELOPMENT,warneford_6.6,Slabs (120mm CLT),Timber,954.0,1002.8625,962.748,wood,CLT / timber frame,0.9600000000000001
+Warneford,DEVELOPMENT,warneford_6.6,Slabs (200mm CLT),Timber,1587.0,1002.8625,1604.58,wood,CLT / timber frame,1.6
+Warneford,DEVELOPMENT,warneford_7.5,Beam rebar,Rebar,263.94958755,275.08657686,275.08657686,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Beams,Concrete,2879.450046,2640.912396694,1358.22124562,concrete,2-way slab / RC frame,0.5143000000001045
+Warneford,DEVELOPMENT,warneford_7.5,Column,Concrete,399.2625,393.7248,393.7248,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Column rebar,Rebar,58.22578125,39.3701364,39.3701364,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Column rebar,Rebar,58.22578125,39.3701364,39.3701364,rebar,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Column rebar,Rebar,58.22578125,39.3701364,39.3701364,rebar,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Column rebar,Rebar,58.22578125,39.3701364,39.3701364,rebar,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Columns,Concrete,399.2625,393.7248,393.7248,concrete,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Columns,Concrete,399.2625,393.7248,393.7248,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Columns,Concrete,399.2625,393.7248,393.7248,concrete,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Metal Deck (ComFlor 60),Metal Deck,187.77,185.187309,185.187309,steel,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab,Concrete,8193.6,9217.8,7927.308,concrete,2-way slab / RC frame,0.8600000000000001
+Warneford,DEVELOPMENT,warneford_7.5,Slab,Concrete,6486.6,4752.288,4752.288,concrete,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab,Concrete,9217.8,8193.6,8193.6,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab,Concrete,11266.2,10381.823784,10381.823784,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab rebar,Rebar,269.706,210.50785452,210.50785452,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab rebar,Rebar,126.180060606,125.976547936,125.976547937,rebar,composite deck / timber frame,1.000000000007938
+Warneford,DEVELOPMENT,warneford_7.5,Slab rebar,Rebar,153.63,122.834527661,154.771504852,rebar,PT flat slab / RC columns,1.2599999999929987
+Warneford,DEVELOPMENT,warneford_7.5,Slab rebar,Rebar,431.871,404.946489,349.144862816,rebar,drop-panel slab / RC columns,0.8622000000004939
+Warneford,DEVELOPMENT,warneford_7.5,Slab rebar,Rebar,359.325224242,356.995169923,356.995169923,rebar,hollowcore / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_7.5,Slab tendon,Structural Steel,204.84,146.318342034,198.992945166,steel,PT flat slab / RC columns,1.3599999999983596
+Warneford,DEVELOPMENT,warneford_7.5,Slabs,Concrete,5291.7,4103.211368518,3392.124838354,concrete,hollowcore / timber frame,0.8267000000000413
+Warneford,DEVELOPMENT,warneford_7.5,Slabs (200mm CLT),Timber,1587.51,1002.8625,1604.58,wood,CLT / timber frame,1.6
+Warneford,DEVELOPMENT,warneford_9.0,Beam rebar,Rebar,269.6857416,373.41194,373.41194,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Beams,Concrete,2942.026272,3584.7,1843.61121,concrete,2-way slab / RC frame,0.5143
+Warneford,DEVELOPMENT,warneford_9.0,Column,Timber,206.043564375,43.301544,58.89009984,wood,CLT / timber frame,1.3599999999999999
+Warneford,DEVELOPMENT,warneford_9.0,Column,Concrete,360.9333,330.8382,330.8382,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Column rebar,Rebar,52.63610625,33.081850725,33.081850725,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Column rebar,Rebar,52.63610625,33.081850725,33.081850725,rebar,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Column rebar,Rebar,52.63610625,36.18833515,36.18833515,rebar,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Column rebar,Rebar,61.045425,33.081850725,33.081850725,rebar,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Columns,Concrete,360.9333,330.8382,330.8382,concrete,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Columns,Concrete,360.9333,400.6068,400.6068,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Columns,Concrete,418.5972,330.8382,330.8382,concrete,solid plank / timber beams / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Metal Deck (ComFlor 60),Metal Deck,187.77,185.187309,185.187309,steel,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Primary beam + Secondary beam,Timber,1126.748768256,1008.750787879,1008.750787879,wood,CLT / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Screed,Concrete,2816.55,3687.12,3687.12,concrete,CLT / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab,Concrete,9217.8,10242.0,8808.12,concrete,2-way slab / RC frame,0.8600000000000001
+Warneford,DEVELOPMENT,warneford_9.0,Slab,Concrete,6486.6,4752.288,4752.288,concrete,composite deck / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab,Concrete,11266.2,9217.8,9217.8,concrete,PT flat slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab,Concrete,13314.6,13533.082344,13533.082344,concrete,drop-panel slab / RC columns,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab rebar,Rebar,307.26,235.73996037,235.73996037,rebar,2-way slab / RC frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab rebar,Rebar,126.180060606,125.976547936,125.976547937,rebar,composite deck / timber frame,1.000000000007938
+Warneford,DEVELOPMENT,warneford_9.0,Slab rebar,Rebar,187.77,132.795380493,167.322179421,rebar,PT flat slab / RC columns,1.2599999999986444
+Warneford,DEVELOPMENT,warneford_9.0,Slab rebar,Rebar,460.46325,491.9121645,424.126668232,rebar,drop-panel slab / RC columns,0.8622000000002032
+Warneford,DEVELOPMENT,warneford_9.0,Slab rebar,Rebar,359.3235,356.995169923,356.995169923,rebar,hollowcore / timber frame,1.0
+Warneford,DEVELOPMENT,warneford_9.0,Slab tendon,Structural Steel,238.98,170.668061177,232.1085632,steel,PT flat slab / RC columns,1.3599999999957813
+Warneford,DEVELOPMENT,warneford_9.0,Slabs,Concrete,5291.7,4103.211368518,3392.124838354,concrete,hollowcore / timber frame,0.8267000000000413
+Warneford,DEVELOPMENT,warneford_9.0,Slabs (120mm CLT),Timber,952.506,1002.8625,962.748,wood,CLT / timber frame,0.9600000000000001
+Warneford,DEVELOPMENT,warneford_9.0,Slabs (200mm CLT),Timber,1587.51,1002.8625,1604.58,wood,CLT / timber frame,1.6

@@ -1,0 +1,9 @@
+load_pattern,upper_floor_uls_kpa,feasible_assemblies,feasible_options
+Parking_EC,4.35,63,63
+Residential_EC,4.95,63,63
+Balcony_EC,5.1,63,63
+Office_EC,6.45,63,63
+Corridor_EC,7.35,63,63
+Assembly_EC,8.85,63,63
+Social_EC,8.85,63,63
+Laboratory_EC,10.455,56,56

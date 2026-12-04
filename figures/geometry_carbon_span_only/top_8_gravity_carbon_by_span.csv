@@ -1,103 +1,65 @@
 demand_span_m,rank_carbon,gravity_carbon_per_m2,total_embodied_carbon_per_m2,assembly_family,floor_type,beam_material,column_material,floor_overall_depth,beam_depth,column_depth
-4.0,1.0,40.86375916407065,40.86375916407065,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.4,0.1866666666666666
-4.0,2.0,49.58942585680334,49.58942585680334,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.48,0.1866666666666666
-4.0,3.0,50.89651451164735,50.89651451164735,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1309,0.48,0.2133333333333333
-4.0,4.0,52.48252891792666,52.48252891792666,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.4,350.0
-4.0,5.0,52.678294697424,52.678294697424,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.4,0.1866666666666666
-4.0,6.0,54.354569290891995,54.354569290891995,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.48,0.1999999999999999
-4.0,7.0,54.991542830926655,54.991542830926655,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.4,0.2445
-4.0,8.0,61.208195610659345,61.208195610659345,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.48,350.0
-5.0,1.0,42.29744842688922,42.29744842688922,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.2133333333333333
-5.0,2.0,49.62530106938266,49.62530106938266,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,350.0
-5.0,3.0,50.636727751292305,50.636727751292305,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.24
-5.0,4.0,50.80085458184542,50.80085458184542,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1309,0.6,0.2666666666666666
-5.0,5.0,54.10071729357857,54.10071729357857,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.6,0.1999999999999999
-5.0,6.0,54.407179973702654,54.407179973702654,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,0.3239
-5.0,7.0,54.8799692492667,54.8799692492667,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.6,0.2266666666666666
-5.0,8.0,57.85642039381135,57.85642039381135,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,350.0
-6.0,1.0,43.643524279046666,43.643524279046666,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.8,0.2333333333333333
-6.0,2.0,48.52708802094334,48.52708802094334,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.8,350.0
-6.0,3.0,50.84511524820509,50.84511524820509,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.8,0.2466666666666666
-6.0,4.0,52.87208314499784,52.87208314499784,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1309,0.8,0.2466666666666666
-6.0,5.0,54.10640437116556,54.10640437116556,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.8,0.3239
-6.0,6.0,54.2801481083509,54.2801481083509,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.8,0.24
-6.0,7.0,55.67660734562803,55.67660734562803,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.8,350.0
-6.0,8.0,55.71058605550386,55.71058605550386,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.8,0.26
-7.0,1.0,45.779816847173024,45.779816847173024,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.8,0.26
-7.0,2.0,49.239277555418084,49.23927755541808,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.8,350.0
-7.0,3.0,51.58822379128154,51.58822379128154,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.8,0.2866666666666667
-7.0,4.0,53.65610451670971,53.65610451670971,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1309,0.8,0.28
-7.0,5.0,54.99816830900334,54.99816830900334,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.8,350.0
-7.0,6.0,55.90094994677812,55.90094994677812,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.8,0.26
-7.0,7.0,56.514477118846656,56.514477118846656,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.8,0.3556000000000001
-7.0,8.0,57.00356696596049,57.00356696596049,Composite Deck + Timber Beam/Concrete Col,composite_deck,timber,concrete,0.1309,0.8,350.0
-8.0,1.0,50.24572710096566,50.24572710096566,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.2799999999999999
-8.0,2.0,52.73432887188916,52.73432887188916,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,350.0
-8.0,3.0,55.25746242620434,55.25746242620434,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.2966666666666666
-8.0,4.0,55.508639591300586,55.508639591300586,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1309,0.6,0.2966666666666666
-8.0,5.0,57.72064819708584,57.72064819708584,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,350.0
-8.0,6.0,57.94958636214534,57.94958636214534,Composite Deck + Timber Beam/Concrete Col,composite_deck,timber,concrete,0.1309,0.6,350.0
-8.0,7.0,58.59582206756782,58.59582206756782,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.6,0.2833333333333333
-8.0,8.0,60.44827778763916,60.44827778763916,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,0.3499999999999999
-9.0,1.0,54.089562312264725,54.089562312264725,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.3266666666666666
-9.0,2.0,55.94461319283579,55.94461319283579,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,350.0
-9.0,3.0,57.00654823880862,57.00654823880862,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.3266666666666666
-9.0,4.0,58.82782140741914,58.82782140741914,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,350.0
-9.0,5.0,61.85007542568281,61.85007542568281,Clt Floor + Timber Frame,clt_floor,timber,timber,0.18,0.6,0.2966666666666666
-9.0,6.0,63.7580153927358,63.7580153927358,Clt Floor + Timber Beam/Concrete Col,clt_floor,timber,concrete,0.18,0.6,350.0
-9.0,7.0,64.07856937318147,64.07856937318147,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,0.3556000000000001
-9.0,8.0,66.96177758776481,66.96177758776481,Beam Block + Timber Beam/Steel Col,beam_block,timber,steel,0.33,0.6,0.3556000000000001
-10.0,1.0,91.02194578233312,91.02194578233312,Waffle Slab + Timber Columns,waffle_slab,,timber,450.0,,0.4166666666666667
-10.0,2.0,92.70122684164332,92.70122684164332,Pt Slab + Concrete Columns,pt_slab,,concrete,250.0,,483.3333333333333
-10.0,3.0,93.11121042736559,93.1112104273656,Waffle Slab + Concrete Columns,waffle_slab,,concrete,450.0,,500.0
-10.0,4.0,101.31078582096559,101.3107858209656,Waffle Slab + Steel Columns,waffle_slab,,steel,450.0,,0.457
-10.0,5.0,102.04861897455,102.04861897455,Pt Slab + Steel Columns,pt_slab,,steel,250.0,,0.508
-10.0,6.0,173.086757409,173.086757409,Solid Slab + Steel Frame,solid_slab,steel,steel,250.0,0.8349,0.4000000000000001
-10.0,7.0,178.65571517396873,178.65571517396873,Pt Slab + Steel Frame,pt_slab,steel,steel,160.0,0.7622,0.508
-10.0,8.0,179.70319429375004,179.70319429375004,Double Tee + Steel Frame,double_tee,steel,steel,0.56,0.6929,0.508
-11.0,1.0,91.0077128223096,91.0077128223096,Waffle Slab + Timber Columns,waffle_slab,,timber,450.0,,0.4333333333333333
-11.0,2.0,92.45018415121353,92.45018415121352,Waffle Slab + Concrete Columns,waffle_slab,,concrete,450.0,,433.3333333333333
-11.0,3.0,101.42890561435402,101.42890561435402,Waffle Slab + Steel Columns,waffle_slab,,steel,450.0,,0.4063999999999999
-11.0,4.0,102.45568866164476,102.45568866164476,Pt Slab + Concrete Columns,pt_slab,,concrete,275.0,,483.3333333333333
-11.0,5.0,112.60392576635,112.60392576635,Pt Slab + Steel Columns,pt_slab,,steel,275.0,,0.457
-11.0,6.0,186.8182935045562,186.8182935045562,Pt Slab + Steel Frame,pt_slab,steel,steel,160.0,0.8407,0.508
-11.0,7.0,193.07844323436365,193.0784432343636,Solid Slab + Steel Frame,solid_slab,steel,steel,275.0,0.9703,0.457
-11.0,8.0,204.89555055798996,204.89555055798996,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,0.8349,0.4000000000000001
-12.0,1.0,95.55830640263406,95.55830640263406,Waffle Slab + Timber Columns,waffle_slab,,timber,500.0,,0.45
-12.0,2.0,97.01022027955291,97.01022027955293,Waffle Slab + Concrete Columns,waffle_slab,,concrete,500.0,,466.6666666666667
-12.0,3.0,105.59986820677796,105.59986820677796,Waffle Slab + Steel Columns,waffle_slab,,steel,500.0,,0.508
-12.0,4.0,112.94598435237312,112.94598435237312,Pt Slab + Concrete Columns,pt_slab,,concrete,300.0,,450.0
-12.0,5.0,126.39733359995,126.39733359995,Pt Slab + Steel Columns,pt_slab,,steel,300.0,,0.3653
-12.0,6.0,207.57494594097216,207.57494594097216,Double Tee + Steel Frame,double_tee,steel,steel,0.56,0.9703,0.508
-12.0,7.0,212.13341505380822,212.13341505380825,Pt Slab + Steel Frame,pt_slab,steel,steel,180.0,0.9801,0.457
-12.0,8.0,232.66578480500556,232.66578480500556,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,0.9703,0.508
-13.0,1.0,107.63996934286278,107.63996934286278,Waffle Slab + Concrete Columns,waffle_slab,,concrete,550.0,,500.0
-13.0,2.0,118.94866334499295,118.94866334499297,Waffle Slab + Steel Columns,waffle_slab,,steel,550.0,,0.3653
-13.0,3.0,230.78952978876976,230.78952978876976,Double Tee + Steel Frame,double_tee,steel,steel,0.56,0.9901,0.508
-13.0,4.0,236.17540915322175,236.17540915322175,Pt Slab + Steel Frame,pt_slab,steel,steel,180.0,0.932,0.508
-13.0,5.0,256.79655422972615,256.79655422972615,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,0.9801,0.508
-13.0,6.0,272.2111756548594,272.21117565485946,Hollowcore + Steel Frame,hollowcore,steel,steel,0.16,0.9801,0.508
-13.0,7.0,279.5026096301287,279.5026096301287,Beam Block + Steel Frame,beam_block,steel,steel,0.33,0.915,0.508
-13.0,8.0,330.7342318649531,330.734231864953,Clt Floor + Steel Frame,clt_floor,steel,steel,0.18,0.9703,0.508
-14.0,1.0,107.54103282533575,107.54103282533576,Waffle Slab + Concrete Columns,waffle_slab,,concrete,550.0,,550.0
-14.0,2.0,119.45052784626091,119.45052784626093,Waffle Slab + Steel Columns,waffle_slab,,steel,550.0,,0.4063999999999999
-14.0,3.0,250.3605726974419,250.3605726974419,Pt Slab + Steel Frame,pt_slab,steel,steel,180.0,1.008,0.3936
-14.0,4.0,252.4149932425595,252.4149932425595,Double Tee + Steel Frame,double_tee,steel,steel,0.56,0.9118,0.3653
-14.0,5.0,294.58970744289286,294.58970744289286,Beam Block + Steel Frame,beam_block,steel,steel,0.33,0.9901,0.3653
-14.0,6.0,295.4159685317262,295.4159685317262,Hollowcore + Steel Frame,hollowcore,steel,steel,0.16,0.932,0.3653
-14.0,7.0,309.04006710659286,309.04006710659286,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,0.932,0.3653
-14.0,8.0,376.25614198540956,376.2561419854096,Clt Floor + Steel Frame,clt_floor,steel,steel,0.18,0.9801,0.3653
-15.0,1.0,267.9417058631944,267.9417058631944,Double Tee + Steel Frame,double_tee,steel,steel,0.56,1.02,0.3936
-15.0,2.0,289.9240094390606,289.9240094390606,Pt Slab + Steel Frame,pt_slab,steel,steel,200.0,0.971,0.4063999999999999
-15.0,3.0,316.9063048938944,316.9063048938944,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,1.008,0.3936
-15.0,4.0,342.4491882079166,342.4491882079166,Hollowcore + Steel Frame,hollowcore,steel,steel,0.16,0.951,0.3936
-15.0,5.0,345.9157170635278,345.9157170635278,Beam Block + Steel Frame,beam_block,steel,steel,0.33,1.008,0.3936
-15.0,6.0,427.1737946060444,427.1737946060444,Clt Floor + Steel Frame,clt_floor,steel,steel,0.18,0.9999,0.3936
-15.0,7.0,564.0954474062778,564.0954474062778,Solid Plank + Steel Frame,solid_plank,steel,steel,0.125,0.9999,0.3936
-16.0,1.0,335.1925432893447,335.1925432893447,Pt Slab + Steel Frame,pt_slab,steel,steel,200.0,1.056,0.419
-16.0,2.0,360.087384140625,360.087384140625,Double Tee + Steel Frame,double_tee,steel,steel,0.56,1.036,0.4063999999999999
-16.0,3.0,410.86501262965834,410.8650126296583,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1309,1.026,0.4063999999999999
-16.0,4.0,426.27963405479164,426.2796340547916,Hollowcore + Steel Frame,hollowcore,steel,steel,0.16,1.026,0.4063999999999999
-16.0,5.0,447.6492774034583,447.6492774034583,Beam Block + Steel Frame,beam_block,steel,steel,0.33,1.02,0.4063999999999999
-16.0,6.0,562.633673008475,562.633673008475,Clt Floor + Steel Frame,clt_floor,steel,steel,0.18,1.008,0.4063999999999999
-16.0,7.0,827.8569360170416,827.8569360170416,Solid Plank + Steel Frame,solid_plank,steel,steel,0.125,1.0159,0.4063999999999999
+4.0,1.0,40.4104810940025,166.6856314940025,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.4,0.2
+4.0,2.0,49.80640041815549,176.0815508181555,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.4,0.2
+4.0,3.0,51.362354131239854,177.63750453123987,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.4,0.21
+4.0,4.0,51.9250341812165,178.2001845812165,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.4,350.0
+4.0,5.0,54.65870086976738,180.9338512697674,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.48,0.22
+4.0,6.0,56.220609969216504,182.4957603692165,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.4,0.273
+4.0,7.0,57.01605777314323,183.2912081731432,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1609,0.48,0.22
+4.0,8.0,61.32095350536949,187.5961039053695,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.4,350.0
+5.0,1.0,42.549371093496255,168.82452149349626,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.2299999999999999
+5.0,2.0,49.76726106934906,176.04241146934908,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,350.0
+5.0,3.0,50.03959441810029,176.31474481810028,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.25
+5.0,4.0,53.25450413079201,179.52965453079202,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.6,0.22
+5.0,5.0,55.233869350460964,181.50901975046096,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.6,0.255
+5.0,6.0,56.83418138789807,183.10933178789807,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,1.062992
+5.0,7.0,57.0455064138104,183.3206568138104,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1609,0.6,0.265
+5.0,8.0,57.1763643939723,183.4515147939723,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,350.0
+6.0,1.0,43.92132410161608,170.19647450161608,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.8,0.245
+6.0,2.0,48.662673206096436,174.93782360609643,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.8,350.0
+6.0,3.0,51.688252715074725,177.96340311507473,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.8,0.25
+6.0,4.0,53.492863760905394,179.7680141609054,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.8,0.255
+6.0,5.0,56.19189709299916,182.46704749299917,Two Way Slab + Timber Frame,two_way_slab,timber,timber,200.0,0.8,0.295
+6.0,6.0,56.413081419527785,182.6882318195278,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.8,350.0
+6.0,7.0,57.36341559797578,183.63856599797575,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.8,1.167979
+6.0,8.0,57.77767054448092,184.0528209444809,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1609,0.8,0.26
+7.0,1.0,45.64379607333461,171.9189464733346,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.8,0.27
+7.0,2.0,48.962732100938084,175.2378825009381,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.8,350.0
+7.0,3.0,51.85748731664636,178.13263771664637,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.8,0.2825
+7.0,4.0,55.090269029228004,181.365419429228,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.8,0.2825
+7.0,5.0,55.15619428299191,181.43134468299192,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.8,350.0
+7.0,6.0,58.45879085280572,184.73394125280572,Clt Floor + Timber Beam/Concrete Col,clt_floor,timber,concrete,0.17,0.8,350.0
+7.0,7.0,58.51788295212975,184.79303335212975,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.8,1.499344
+7.0,8.0,59.48666740664906,185.76181780664905,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1609,0.8,0.2975
+8.0,1.0,49.65135001168976,175.92650041168974,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.3
+8.0,2.0,52.01399715735723,178.28914755735724,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,350.0
+8.0,3.0,54.135328334240896,180.41047873424088,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.3125
+8.0,4.0,56.46294905485048,182.7380994548505,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,350.0
+8.0,5.0,57.350925309822316,183.62607570982232,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.6,0.3
+8.0,6.0,59.76384848057287,186.03899888057288,Clt Floor + Timber Beam/Concrete Col,clt_floor,timber,concrete,0.17,0.6,350.0
+8.0,7.0,61.377802353833644,187.65295275383363,Composite Deck + Timber Frame,composite_deck,timber,timber,0.1609,0.6,0.335
+8.0,8.0,61.61221154367655,187.88736194367655,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,1.83399
+9.0,1.0,52.168065622190205,178.4432160221902,Solid Plank + Timber Frame,solid_plank,timber,timber,0.125,0.6,0.395
+9.0,2.0,54.62934075448665,180.90449115448664,Solid Plank + Timber Beam/Concrete Col,solid_plank,timber,concrete,0.125,0.6,387.5
+9.0,3.0,56.5849480092874,182.8600984092874,Beam Block + Timber Frame,beam_block,timber,timber,0.33,0.6,0.37
+9.0,4.0,59.01477119093666,185.28992159093667,Beam Block + Timber Beam/Concrete Col,beam_block,timber,concrete,0.33,0.6,387.5
+9.0,5.0,59.71226384418333,185.98741424418333,Clt Floor + Timber Frame,clt_floor,timber,timber,0.17,0.6,0.31
+9.0,6.0,62.10847223239383,188.38362263239384,Clt Floor + Timber Beam/Concrete Col,clt_floor,timber,concrete,0.17,0.6,350.0
+9.0,7.0,63.35587973537808,189.63103013537807,Solid Plank + Timber Beam/Steel Col,solid_plank,timber,steel,0.125,0.6,2.165354
+9.0,8.0,67.74131017182809,194.01646057182808,Beam Block + Timber Beam/Steel Col,beam_block,timber,steel,0.33,0.6,2.165354
+10.0,1.0,90.47630671467164,216.75145711467164,Waffle Slab + Timber Columns,waffle_slab,,timber,450.0,,0.4375
+10.0,2.0,92.22389933221001,218.49904973221,Pt Slab + Concrete Columns,pt_slab,,concrete,250.0,,450.0
+10.0,3.0,92.2604110439256,218.5355614439256,Waffle Slab + Concrete Columns,waffle_slab,,concrete,450.0,,450.0
+10.0,4.0,103.4187927929656,229.6939431929656,Waffle Slab + Steel Columns,waffle_slab,,steel,450.0,,0.508
+10.0,5.0,104.71437142388126,230.9895218238813,Pt Slab + Steel Columns,pt_slab,,steel,250.0,,2.165354
+10.0,6.0,181.52309623449244,307.79824663449244,Solid Slab + Steel Frame,solid_slab,steel,steel,250.0,2.742782,2.165354
+10.0,7.0,190.831601725313,317.106752125313,Pt Slab + Steel Frame,pt_slab,steel,steel,160.0,0.6929,2.332677
+10.0,8.0,193.08309199490455,319.35824239490455,Double Tee + Steel Frame,double_tee,steel,steel,0.56,2.483596,2.332677
+11.0,1.0,92.09117673307668,218.36632713307668,Waffle Slab + Concrete Columns,waffle_slab,,concrete,450.0,,475.0
+11.0,2.0,102.67173919836765,228.94688959836765,Waffle Slab + Steel Columns,waffle_slab,,steel,450.0,,1.83399
+11.0,3.0,102.85733260353173,229.13248300353172,Pt Slab + Concrete Columns,pt_slab,,concrete,275.0,,537.5
+11.0,4.0,115.31806513932631,241.5932155393263,Pt Slab + Steel Columns,pt_slab,,steel,275.0,,2.165354
+11.0,5.0,193.38348758386005,319.65863798386005,Solid Slab + Steel Frame,solid_slab,steel,steel,250.0,3.182415,2.001312
+11.0,6.0,203.76630144729828,330.0414518472983,Pt Slab + Steel Frame,pt_slab,steel,steel,160.0,2.759186,2.165354
+11.0,7.0,246.931517946202,373.2066683462021,Double Tee + Steel Frame,double_tee,steel,steel,0.56,2.759186,2.165354
+11.0,8.0,265.5703236260902,391.8454740260902,Composite Deck + Steel Frame,composite_deck,steel,steel,0.1609,2.742782,2.165354

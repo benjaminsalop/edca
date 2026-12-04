@@ -66,6 +66,12 @@ STRUCTURAL_GRID:
 VALIDATION_PROFILE:
   line_items: []
 
+# Optional immutable observation-level crosswalk.  The default repository
+# crosswalk is used when omitted.  Only reviewed rows with an exact assembly
+# selector are emitted to industry_calibration.csv; rank and row position are
+# not valid selectors.
+VALIDATION_CROSSWALK:
+
 #╓───────────╖
 #║  PROGRAM  ║
 #╙───────────╜

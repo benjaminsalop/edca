@@ -6,6 +6,13 @@ Component rows used for material deviation charts after AO/AP + hidden-row filte
 Option-total rows: 27
 
 Detected sheets:
+  - Calibration_Complete.xlsx::Material Template | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::Project Comparison | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::Reinforcement | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::Steel | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::Timber | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::Screed | ref weight col D, tool weight col U
+  - Calibration_Complete.xlsx::PT | ref weight col D, tool weight col U
   - Structural_Literature_Comparison.xlsx::hawkins | ref weight col D, tool weight col U
   - Structural_Literature_Comparison.xlsx::kumar | ref weight col D, tool weight col U
   - Structural_Literature_Comparison.xlsx::mka | ref weight col D, tool weight col U
@@ -16,13 +23,6 @@ Detected sheets:
   - Warneford_Comparison.xlsx::6.6x6.6 | ref weight col C, tool weight col U
   - Warneford_Comparison.xlsx::6.6x7.5 | ref weight col C, tool weight col T
   - Warneford_Comparison.xlsx::6.6x9.0 | ref weight col C, tool weight col T
-  - Calibration_Complete.xlsx::Material Template | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::Project Comparison | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::Reinforcement | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::Steel | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::Timber | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::Screed | ref weight col D, tool weight col U
-  - Calibration_Complete.xlsx::PT | ref weight col D, tool weight col U
 
 Weight option-total error (%):
   median: -0.25

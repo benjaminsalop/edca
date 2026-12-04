@@ -72,6 +72,10 @@ def test_ucsb_resolved_load_context_is_100_psf_live_20_psf_sdl():
     assert loads_df["characteristic_sdl"].max() == pytest.approx(expected_sdl_kpa, rel=1e-3)
     assert required_loads["max_characteristic_ll"] == pytest.approx(expected_ll_kpa, rel=1e-3)
     assert required_loads["max_characteristic_sdl"] == pytest.approx(expected_sdl_kpa, rel=1e-3)
+    assert required_loads["max_ll"] == pytest.approx(expected_ll_kpa, rel=1e-3)
+    assert required_loads["max_sdl"] == pytest.approx(expected_sdl_kpa, rel=1e-3)
+    assert required_loads["max_factored_ll"] == pytest.approx(1.6 * expected_ll_kpa, rel=1e-3)
+    assert required_loads["max_factored_sdl"] == pytest.approx(1.2 * expected_sdl_kpa, rel=1e-3)
 
     resolved_occupancies = set(loads_df["occupancy"].unique())
     assert resolved_occupancies == {"Assembly_ASCE"}, (

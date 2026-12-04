@@ -1,0 +1,68 @@
+# =============================================================================
+# EDCA CONTROL TEMPLATE — DO NOT RUN YET
+# Budiman & Vanhalen (2025), two-story RC case project, Padang, Indonesia.
+#
+# The supplied paper gives material quantities but does NOT publish enough
+# building geometry to reconstruct a unique EDCA control file.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Budiman 2025 Padang RC case — REQUIRES SOURCE GEOMETRY"
+LOCATION: "Padang, Indonesia"
+UNIT: metric
+CODE_FAMILY: ASCE
+REGION: US
+
+# PUBLISHED REFERENCE QUANTITIES:
+#   concrete total = 172.94 m3
+#     columns = 16.85 m3; beams = 54.20 m3; slabs = 101.89 m3
+#   rebar total = 25,850 kg
+#     columns = 6,550 kg; beams = 9,820 kg; slabs = 9,480 kg
+#
+# PUBLISHED DESIGN BASIS:
+#   SNI 2847:2013 structural concrete; SNI 1727:2013 minimum loads;
+#   SAP2000 + manual calculations.
+#
+# MISSING FROM THE ARTICLE:
+#   floor-plate dimensions/area, grid/spans, floor-to-floor height,
+#   occupancy and load magnitudes.
+#
+# ASCE is only a nearest supported ACI-like code-family proxy for SNI.
+
+FLOOR_PLATE:
+  mode: area
+  area_per_floor:
+  length:
+  width:
+
+FLOOR_TO_FLOOR_HEIGHT:
+NUM_FLOORS: 2
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+
+SPANS:
+  mode: list
+  range: []
+  sweep: false
+  step: 0.5
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN:
+ONE_WAY_BEAM_MIN_SPAN:
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+FACTORED_LOADS: false
+
+PROGRAM:
+  - floors: [0, 1]
+    occupancy: residential
+PROGRAM_DEFAULT: residential
+
+RESULTS_SCOPE: PER_ROW

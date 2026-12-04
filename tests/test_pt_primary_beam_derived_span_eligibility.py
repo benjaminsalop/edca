@@ -24,8 +24,16 @@ import pytest
 from edca_code.scripts.run_edca import _component_pass_flags
 
 
-def _control_file():
-    return SimpleNamespace(resolved_code_family="ASCE", num_floors=4, fire_resistance_period=60)
+def _control_file(resolved_code_family="EC"):
+    # V5.2 repair R-A: the fixture family is an EC2 catalogue row
+    # (``ec_pt_flatplate_300_primary_beams``), so the project code family must
+    # be EC for it to be admissible at all.  The subject of this test is
+    # half-span eligibility, not code-family admission; the original "ASCE"
+    # value was incidental and is corrected here so the two rules do not
+    # interfere.  Cross-code admission itself is covered by
+    # tests/test_v5_2_methodology_repairs.py::test_RA_*.
+    return SimpleNamespace(resolved_code_family=resolved_code_family,
+                           num_floors=4, fire_resistance_period=60)
 
 
 def _derived_pt_primary_beam_row(*, max_span, floor_type="pt_slab"):

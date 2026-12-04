@@ -1,0 +1,9 @@
+assembly_family,carbon_change_kgco2e_m2,absolute_carbon_change_kgco2e_m2,low_load_kpa,high_load_kpa,load_cases
+Composite Deck + Timber Beam/Steel Col,33.22284202890552,33.22284202890552,4.35,10.455,7
+Composite Deck + Timber Frame,28.785786418716327,28.785786418716327,4.35,10.455,7
+Composite Deck + Timber Beam/Concrete Col,28.458677028905612,28.458677028905612,4.35,10.455,7
+Composite Deck + Concrete Beam/Steel Col,26.274811898898662,26.274811898898662,4.35,10.455,7
+Composite Deck + Concrete Beam/Timber Col,21.83775628870947,21.83775628870947,4.35,10.455,7
+Composite Deck + Concrete Frame,21.5106468988987,21.5106468988987,4.35,10.455,7
+Composite Deck + Steel Frame,16.966262926994375,16.966262926994375,4.35,10.455,7
+Pt Slab + Steel Frame,15.87099182813779,15.87099182813779,4.35,10.455,7

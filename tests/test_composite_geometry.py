@@ -22,12 +22,16 @@ def test_takeoff_uses_explicit_composite_components_once():
         "concrete_in_deck_flutes_volume": 0.016,
         "concrete_volume": 999.0,  # must not be added to explicit components
         "material_concrete_id": "concrete",
-        "steel_volume": 0.001,
         "material_steel_id": "steel",
+        "deck_profile_id": "verified-profile",
+        "deck_gauge_mm": 1.0,
+        "deck_sheet_mass_kg_per_m2": 12.0,
+        "deck_depth": 0.06,
+        "overall_depth": 0.12,
     })
     bom = bom_per_m2_from_system_row(row)
     assert bom["concrete:concrete"] == pytest.approx(0.096)
-    assert bom["steel_m3:steel"] == pytest.approx(0.001)
+    assert bom["steel_kg:steel"] == pytest.approx(12.0)
 
 
 def test_composite_breakdown_rejects_negative_volume():

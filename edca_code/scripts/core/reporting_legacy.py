@@ -490,7 +490,12 @@ def _save_plotly_figure(
 
 
 def _write_placeholder_figure(out_path: Path, message: str) -> None:
-    fig = go.Figure()
+    components = sorted(D["component"].astype(str).unique().tolist())
+    row_for_component = {component: index for index, component in enumerate(components, start=1)}
+    fig = make_subplots(
+        rows=len(components), cols=1, shared_xaxes=True,
+        subplot_titles=[f"{component.title()} — {D.loc[D['component'].eq(component), 'load_basis'].iloc[0]}" for component in components],
+    )
     fig.add_annotation(
         x=0.02, y=0.7,
         xref="paper", yref="paper",
@@ -2520,6 +2525,73 @@ def plot_span_vs_total_and_carbon_for_lowest(
     return out
 
 
+def _normalise_unit(value: Any) -> str:
+    """Return a compact unit token suitable for the small conversion map below."""
+    return (
+        str(value or "")
+        .strip()
+        .lower()
+        .replace(" ", "")
+        .replace("²", "2")
+        .replace("^", "")
+    )
+
+
+def _prepare_span_load_points(df: pd.DataFrame) -> pd.DataFrame:
+    """Create physically comparable span/load points from canonical catalogues.
+
+    Floor catalogues express imposed design load per area and beam catalogues
+    express capacity per length.  They must not be plotted on one y-axis.  This
+    helper preserves that distinction in ``load_basis`` and converts each to
+    SI.  Columns and lateral systems are intentionally omitted until they have
+    both an explicit span and a comparable transverse load/capacity field.
+    """
+    if df is None or df.empty:
+        return pd.DataFrame()
+
+    D = df.copy()
+    if "component" not in D.columns:
+        D["component"] = "floor"
+    D["component"] = D["component"].astype(str).str.strip().str.lower()
+    D["_span"] = pd.to_numeric(D.get("max_span"), errors="coerce")
+
+    result: List[pd.DataFrame] = []
+    specs = {
+        "floor": {
+            "value": lambda d: (
+                pd.to_numeric(d["sdl"], errors="coerce") + pd.to_numeric(d["ll"], errors="coerce")
+                if "sdl" in d.columns and "ll" in d.columns
+                else pd.to_numeric(d.get("total_load"), errors="coerce")
+            ),
+            "unit": "floor_load_unit",
+            "basis": "area load (kN/m²)",
+            "factors": {"kn/m2": 1.0, "kn/m²": 1.0, "kgf/m2": 0.00980665, "lbf/ft2": 0.04788025898},
+        },
+        "beam": {
+            "value": lambda d: pd.to_numeric(
+                d["load_capacity"] if "load_capacity" in d.columns else d.get("total_load"), errors="coerce"
+            ),
+            "unit": "line_load_unit",
+            "basis": "line load / capacity (kN/m)",
+            "factors": {"kn/m": 1.0, "n/mm": 1.0, "kgf/m": 0.00980665, "lbf/ft": 0.01459390294},
+        },
+    }
+
+    for component, spec in specs.items():
+        sub = D[D["component"] == component].copy()
+        if sub.empty or spec["unit"] not in sub.columns:
+            continue
+        sub["_load_raw"] = spec["value"](sub)
+        factors = sub[spec["unit"]].map(lambda unit: spec["factors"].get(_normalise_unit(unit)))
+        sub["_load"] = sub["_load_raw"] * pd.to_numeric(factors, errors="coerce")
+        sub["load_basis"] = spec["basis"]
+        sub = sub.dropna(subset=["_span", "_load"])
+        if not sub.empty:
+            result.append(sub)
+
+    return pd.concat(result, ignore_index=True, sort=False) if result else pd.DataFrame()
+
+
 def plot_span_vs_load_curves_by_family_grid(
     df: pd.DataFrame,
     out_fp: Union[str, Path],
@@ -2536,22 +2608,11 @@ def plot_span_vs_load_curves_by_family_grid(
     out_fp = Path(out_fp)
     out_fp.parent.mkdir(parents=True, exist_ok=True)
 
-    span_col = _get_span_col(df)
-    if not span_col:
-        _write_placeholder_figure(out_fp, "No span column found.")
+    D = _prepare_span_load_points(df)
+    if D.empty:
+        _write_placeholder_figure(out_fp, "No comparable span/load catalogue records found.")
         return str(out_fp)
-
-    D = df.copy()
     D = add_typology(D)
-
-    total_col = _infer_total_load_col(D)
-    if total_col is None:
-        _write_placeholder_figure(out_fp, "No total load column found.")
-        return str(out_fp)
-
-    D["_span"] = pd.to_numeric(D[span_col], errors="coerce")
-    D["_load"] = pd.to_numeric(D[total_col], errors="coerce")
-    D = D.dropna(subset=["_span", "_load"])
 
     pass_set: Optional[set[str]] = None
     if passing_variants is not None:
@@ -2570,6 +2631,9 @@ def plot_span_vs_load_curves_by_family_grid(
         return str(out_fp)
 
     variant_col = "system_variant" if "system_variant" in D.columns else family_col
+    # A family id is not globally unique across component catalogues.
+    D["_curve_family"] = D["component"].astype(str).str.title() + " — " + D[family_col].astype(str)
+    family_col = "_curve_family"
     hv: set[str] = set(str(x) for x in (highlight_variants or []))
 
     families: List[str] = []
@@ -2596,7 +2660,7 @@ def plot_span_vs_load_curves_by_family_grid(
         cols=ncols,
         subplot_titles=families,
         shared_xaxes=True,
-        shared_yaxes=True,
+        shared_yaxes=False,
     )
 
     typ_cmap = get_color_map_for("material_family", ["steel", "concrete", "timber", "other"])
@@ -2608,6 +2672,7 @@ def plot_span_vs_load_curves_by_family_grid(
         sub_f = D[D[family_col].astype(str) == str(fam)].copy()
         if sub_f.empty:
             continue
+        fig.update_yaxes(title_text=sub_f["load_basis"].iloc[0], row=row, col=col)
 
         for vname, sub_v in sub_f.groupby(variant_col):
             sub_v = sub_v.sort_values("_span")
@@ -2628,7 +2693,7 @@ def plot_span_vs_load_curves_by_family_grid(
                 go.Scatter(
                     x=sub_v["_span"],
                     y=sub_v["_load"],
-                    mode="lines",
+                    mode="lines+markers",
                     line=dict(color=line_color, width=line_width),
                     opacity=opacity,
                     showlegend=False,
@@ -2674,8 +2739,7 @@ def plot_span_vs_load_curves_by_family_grid(
         height=max(350, 280 * nrows),
         width=max(1000, 420 * ncols),
     )
-    fig.update_xaxes(title_text="Maximum Grid Span (m)")
-    fig.update_yaxes(title_text="Total load / capacity")
+    fig.update_xaxes(title_text="Maximum span (m)")
 
     return _save_plotly_figure(fig, out_fp, width=max(1000, 420 * ncols), height=max(350, 280 * nrows))
 
@@ -2695,20 +2759,10 @@ def plot_span_vs_load_curves_by_family_highlight(
     out_fp = Path(out_fp)
     out_fp.parent.mkdir(parents=True, exist_ok=True)
 
-    span_col = _get_span_col(df)
-    if not span_col:
-        _write_placeholder_figure(out_fp, "No span column found.")
+    D = _prepare_span_load_points(df)
+    if D.empty:
+        _write_placeholder_figure(out_fp, "No comparable span/load catalogue records found.")
         return str(out_fp)
-
-    D = df.copy()
-    total_col = _infer_total_load_col(D)
-    if total_col is None:
-        _write_placeholder_figure(out_fp, "No total load column found.")
-        return str(out_fp)
-
-    D["_span"] = pd.to_numeric(D[span_col], errors="coerce")
-    D["_load"] = pd.to_numeric(D[total_col], errors="coerce")
-    D = D.dropna(subset=["_span", "_load"])
 
     if success_only:
         D = D[_ensure_success_mask(D).fillna(False)].copy()
@@ -2752,23 +2806,25 @@ def plot_span_vs_load_curves_by_family_highlight(
             lw = 3.0 if is_h else 1.4
             opacity = 0.98 if is_h else 0.22
 
+        component = str(sub_v["component"].iloc[0])
         fig.add_trace(go.Scatter(
             x=sub_v["_span"],
             y=sub_v["_load"],
-            mode="lines",
+            mode="lines+markers",
             line=dict(color=color, width=lw),
             opacity=opacity,
             name=vkey if is_h else None,
             showlegend=bool(is_h),
             hovertemplate=f"Variant: {vkey}<br>Span: %{{x}}<br>Load: %{{y}}<extra></extra>",
-        ))
+        ), row=row_for_component[component], col=1)
 
-    fig.update_layout(
-        title="Span vs load curves with highlighted variants",
-        xaxis_title="Maximum Grid Span (m)",
-        yaxis_title="Total load",
-    )
-    return _save_plotly_figure(fig, out_fp, width=1100, height=700)
+    for row, component in enumerate(components, start=1):
+        fig.update_yaxes(
+            title_text=D.loc[D["component"].eq(component), "load_basis"].iloc[0], row=row, col=1,
+        )
+    fig.update_layout(title="Span vs load curves with highlighted variants")
+    fig.update_xaxes(title_text="Maximum span (m)", row=len(components), col=1)
+    return _save_plotly_figure(fig, out_fp, width=1100, height=max(500, 450 * len(components)))
 
 
 def scatter_successful_span_vs_carbon_by_type(
@@ -2804,15 +2860,9 @@ def plot_span_vs_load_curves_by_family(
     out_fp = Path(out_fp)
     out_fp.parent.mkdir(parents=True, exist_ok=True)
 
-    span_col = _get_span_col(df)
-    if not span_col:
-        _write_placeholder_figure(out_fp, "No span column found.")
-        return str(out_fp)
-
-    D = df.copy()
-    total_col = _infer_total_load_col(D)
-    if total_col is None:
-        _write_placeholder_figure(out_fp, "No total load column found.")
+    D = _prepare_span_load_points(df)
+    if D.empty:
+        _write_placeholder_figure(out_fp, "No comparable span/load catalogue records found.")
         return str(out_fp)
 
     if group_by not in D.columns:
@@ -2821,10 +2871,6 @@ def plot_span_vs_load_curves_by_family(
             _write_placeholder_figure(out_fp, f"Missing grouping column: {group_by}")
             return str(out_fp)
 
-    D["_span"] = pd.to_numeric(D[span_col], errors="coerce")
-    D["_load"] = pd.to_numeric(D[total_col], errors="coerce")
-    D = D.dropna(subset=["_span", "_load"])
-
     if success_only:
         D = D[_ensure_success_mask(D).fillna(False)].copy()
 
@@ -2832,29 +2878,29 @@ def plot_span_vs_load_curves_by_family(
         _write_placeholder_figure(out_fp, "No rows after filtering.")
         return str(out_fp)
 
-    names = sorted(D[group_by].astype(str).unique().tolist())
-    colmap = get_color_map_for(group_by, names)
-
-    fig = go.Figure()
-    for name, g in D.groupby(group_by):
-        g = g.sort_values("_span")
-        fig.add_trace(go.Scatter(
-            x=g["_span"], y=g["_load"],
-            mode="lines+markers",
-            name=str(name),
-            line=dict(color=colmap.get(str(name)), width=1.6),
-            marker=dict(size=5, color=colmap.get(str(name))),
-            showlegend=show_legend,
-        ))
-
-    fig.update_layout(
-        title=title,
-        xaxis_title="Maximum Grid Span (m)",
-        yaxis_title="Total load / capacity",
-        legend_title=group_by if show_legend else None,
+    components = sorted(D["component"].astype(str).unique().tolist())
+    fig = make_subplots(
+        rows=len(components), cols=1, shared_xaxes=True,
+        subplot_titles=[f"{component.title()} — {D.loc[D['component'].eq(component), 'load_basis'].iloc[0]}" for component in components],
     )
+    labels = sorted((D["component"].astype(str) + " — " + D[group_by].astype(str)).unique().tolist())
+    colmap = get_color_map_for(group_by, labels)
 
-    return _save_plotly_figure(fig, out_fp, width=1100, height=700)
+    for row, component in enumerate(components, start=1):
+        component_df = D[D["component"].astype(str) == component]
+        for name, g in component_df.groupby(group_by):
+            g = g.sort_values("_span")
+            label = f"{component.title()} — {name}"
+            fig.add_trace(go.Scatter(
+                x=g["_span"], y=g["_load"], mode="lines+markers", name=label,
+                line=dict(color=colmap.get(label), width=1.6),
+                marker=dict(size=5, color=colmap.get(label)), showlegend=show_legend,
+            ), row=row, col=1)
+        fig.update_yaxes(title_text=component_df["load_basis"].iloc[0], row=row, col=1)
+
+    fig.update_layout(title=title, legend_title=group_by if show_legend else None)
+    fig.update_xaxes(title_text="Maximum span (m)", row=len(components), col=1)
+    return _save_plotly_figure(fig, out_fp, width=1100, height=max(500, 450 * len(components)))
 
 
 def plot_lowest_per_group_aggregate(

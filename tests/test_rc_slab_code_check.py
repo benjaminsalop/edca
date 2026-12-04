@@ -128,15 +128,17 @@ def test_strength_check_is_monotonic_in_depth_for_fixed_span_and_load():
     [
         # Hand-calculated per the documented CCIP coefficients (see
         # rc_beam.py module docstring): n_ULS = max(1.35g+1.5q, 1.35g+1.05q,
-        # 1.25g+1.5q); M_span = (1.25*g*0.09 + 1.5*q*0.10)*L^2;
+        # 1.25g+1.5q); M_span = (gG*g*0.09 + gQ*q*0.10)*L^2 with gG/gQ from
+        # the SAME governing combination (here Eq. 6.10: 1.35/1.5 -- updated
+        # 2026-12-04; the span moment previously hard-coded 6.10b's 1.25);
         # M_support = n_ULS*0.106*L^2. g=3.3, q=5.0 kPa (=kN/m for a 1m
         # strip) matches the Assembly_EC/Laboratory_EC occupancy demand
         # used throughout Warneford. Depths are the actual catalogue depths
         # that were verified (commit c2e58c7) to produce exact-match
         # predictions against the Warneford reference at each span.
-        (6.6, 0.18, (1.25 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 6.6 ** 2, 11.955 * 0.106 * 6.6 ** 2),
-        (7.5, 0.20, (1.25 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 7.5 ** 2, 11.955 * 0.106 * 7.5 ** 2),
-        (9.0, 0.225, (1.25 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 9.0 ** 2, 11.955 * 0.106 * 9.0 ** 2),
+        (6.6, 0.18, (1.35 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 6.6 ** 2, 11.955 * 0.106 * 6.6 ** 2),
+        (7.5, 0.20, (1.35 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 7.5 ** 2, 11.955 * 0.106 * 7.5 ** 2),
+        (9.0, 0.225, (1.35 * 3.3 * 0.09 + 1.5 * 5.0 * 0.10) * 9.0 ** 2, 11.955 * 0.106 * 9.0 ** 2),
     ],
 )
 def test_moment_demand_matches_hand_calculation_at_each_warneford_span(
@@ -156,20 +158,25 @@ def test_moment_demand_matches_hand_calculation_at_each_warneford_span(
     assert result["success"] is True
 
 
-@pytest.mark.parametrize("span_m,expected_min_depth_m", [(7.5, 0.20), (9.0, 0.225)])
-def test_selected_depth_scales_with_span_not_stuck_at_one_value(span_m, expected_min_depth_m):
-    """Regression guard for the exact bug fixed this session: two-way
-    slab depth selection must not be stuck at a single depth (e.g. 250mm)
-    regardless of the evaluated span. The depth that just barely passes
-    at each span must be no deeper than the historically-selected 250mm
-    fallback, i.e. the real check must be discriminating by span."""
-    candidate_depths = [0.20, 0.225, 0.25, 0.275, 0.30]
-    d = pd.DataFrame([_slab_row(h) for h in candidate_depths])
-    result = _rc_slab_code_check_rows(d, span_m=span_m, sdl_kpa=3.3, ll_kpa=5.0)
-    passing_depths = [h for h, p in zip(candidate_depths, result) if p]
-    assert passing_depths, f"No candidate depth passed at span={span_m}"
-    assert min(passing_depths) <= expected_min_depth_m + 1e-9, (
-        f"At span={span_m}, thinnest passing depth was {min(passing_depths)}, "
-        f"expected something at or below {expected_min_depth_m} to pass "
-        f"(otherwise selection is still defaulting to an oversized depth)"
-    )
+def test_selected_depth_scales_with_span_not_stuck_at_one_value():
+    """Regression guard: slab depth selection must discriminate by span
+    rather than sticking at one depth.
+
+    Updated 2026-12-04.  The previous version asserted that 200 mm (7.5 m)
+    and 225 mm (9.0 m) pass.  Those passes depended on two defects now
+    repaired: the slab's self-weight was omitted from the strip load, and
+    the EC2 Eq. 7.16b limit diverged just above rho0.  With both repaired
+    the thinnest passing one-way-strip depth must still rise strictly with
+    span, and a passing depth must exist within the catalogue range.
+    """
+    candidate_depths = [round(0.20 + 0.025 * i, 3) for i in range(11)]   # 200-450 mm
+    thinnest = []
+    for span_m in (6.6, 7.5, 9.0):
+        d = pd.DataFrame([_slab_row(h) for h in candidate_depths])
+        result = _rc_slab_code_check_rows(d, span_m=span_m, sdl_kpa=3.3, ll_kpa=5.0)
+        passing = [h for h, p in zip(candidate_depths, result) if p]
+        assert passing, f"No candidate depth passed at span={span_m}"
+        # once a depth passes, every deeper candidate must pass too
+        assert passing == candidate_depths[candidate_depths.index(passing[0]):], (span_m, passing)
+        thinnest.append(passing[0])
+    assert thinnest[0] < thinnest[1] < thinnest[2], thinnest

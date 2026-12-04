@@ -1,181 +1,181 @@
 floor_family_id,component,floor_category,floor_type,span_behavior,manufacturer,material_family,construction_method,support_condition,unit,material_concrete_id,material_screed_id,material_pt_id,material_rebar_id,material_steel_id,material_timber_id,vibration_limit,fire_rating,acoustic_note,requires_rebar,requires_pt,requires_screed,requires_topping,requires_fireproofing,beam_requirements,can_span_to_columns,can_span_to_walls,source,notes
-bison_bb_ij1,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,IJ1
-bison_bb_ij2,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,IJ2
-bison_bb_ij3,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,IJ3
-bison_bb_rdj4,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,RDJ4
-bison_bb_rdj5,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,RDJ5
-bison_bb_rdj6,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,RDJ6
-bison_bb_tj1,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,TJ1
-bison_bb_tj2,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,TJ2
-bison_bb_tj3,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,TJ3
-cemex_bb_155_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_A
-cemex_bb_155_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_B
-cemex_bb_155_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_C
-cemex_bb_155_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_D
-cemex_bb_155_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_E
-cemex_bb_155_1450_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_1450_A
-cemex_bb_155_1450_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_1450_B
-cemex_bb_155_1450_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_1450_C
-cemex_bb_155_1450_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_1450_D
-cemex_bb_155_1450_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_155_1450_E
-cemex_bb_225_1900_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_225_1900_A
-cemex_bb_225_1900_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_225_1900_B
-cemex_bb_225_1900_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_225_1900_C
-cemex_bb_225_1900_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_225_1900_D
-cemex_bb_225_1900_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,,CEMEX_225_1900_E
-milbank_bb_155_md,floor,precast,beam_block,one-way,milbank,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,MILBANK_155MD_W
-lynx_bb_cs120,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,LYNX_CS120_S516
-lynx_bb_cs160,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,LYNX_CS160_S556
-lynx_bb_cs225,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,LYNX_CS225_S528
-S350_normal_weight,floor,composite,composite_deck,one-way,SMD,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,,SMD_single_FR1.0_SD130_MA142_G0.9
-bison_sp_100_solid_plank,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,100 SOLID solid_plank
-bison_sp_150,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,150
-bison_sp_150_sound_slab,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,150 SOUND SLAB
-bison_sp_200,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,200
-bison_sp_250,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,250
-bison_sp_260,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,260
-lynx_hc_L100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L100
-lynx_hc_L150,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150
-lynx_hc_L150E,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150E
-lynx_hc_L200,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L200
-lynx_hc_L250,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L250
-lynx_hc_L300,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L300
-lynx_hc_l100_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L100 + 50mm screed
-lynx_hc_l100_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L100 + 75mm screed
-lynx_hc_l100_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L100 + 100mm screed
-lynx_hc_l150_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150 + 50mm screed
-lynx_hc_l150_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150 + 75mm screed
-lynx_hc_l150_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150 + 100mm screed
-lynx_hc_l150e_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150E + 50mm screed
-lynx_hc_l150e_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150E + 75mm screed
-lynx_hc_l150e_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L150E + 100mm screed
-lynx_hc_l200_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L200 + 50mm screed
-lynx_hc_l200_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L200 + 75mm screed
-lynx_hc_l200_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L200 + 100mm screed
-lynx_hc_l250_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L250 + 50mm screed
-lynx_hc_l250_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L250 + 75mm screed
-lynx_hc_l250_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L250 + 100mm screed
-lynx_hc_l300_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L300 + 50mm screed
-lynx_hc_l300_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L300 + 75mm screed
-lynx_hc_l300_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,L300 + 100mm screed
-flood_hc_150_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC150_T0
-flood_hc_200_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC200_T0
-flood_hc_250_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC250_T0
-flood_hc_300_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC300_T0
-flood_hc_400_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC400_T0
-flood_hc_150_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC150_T75
-flood_hc_200_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC200_T75
-flood_hc_250_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC250_T75
-flood_hc_300_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC300_T75
-flood_hc_400_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,FLOOD_HC400_T75
-Vulcraft_2VLI36_NW145pcf,floor,composite,composite_deck,one-way,Vulcraft,composite,,,imperial,concrete,screed,,rebar,us_steel_22,,,,,,,,,,secondary,,,,Vulcraft_2VLI36_NW145pcf_D4.0in_G22
-Vulcraft_2VLI36_LW110pcf,floor,composite,composite_deck,one-way,Vulcraft,composite,,,imperial,concrete,screed,,rebar,us_steel_22,,,,,,,,,,secondary,,,,Vulcraft_2VLI36_LW110pcf_D4.0in_G22
-ComFlor80_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,,ComFlor80_single_unpropped_FR1.0_SD140_MA142_G0.9
-ComFlor210_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_1.25,,,,,,,,,,secondary,,,,ComFlor210_single_unpropped_FR1.0_SD280_MA142_B16
-ComFlor100_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,,ComFlor100_single_or_continuous_propped_FR1.0_SD170_MA142_G0.9
-Wells_DT2010,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT2010_office
-Wells_DT2410,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT2410_office
-Wells_DT2612,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT2612_office
-Wells_DT2812,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT2812_office
-Wells_DT3016,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT3016_office
-Wells_DT3210,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT3210_office
-Wells_DT4208,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,Wells_DT4208_office
-TiltUp_DT205,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT205_75screed
-TiltUp_DT255,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT255_75screed
-TiltUp_DT305,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT305_75screed
-TiltUp_DT355,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT355_75screed
-TiltUp_DT405,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT405_75screed
-TiltUp_DT455,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT455_75screed
-TiltUp_DT505,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT505_75screed
-TiltUp_DT555,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT555_75screed
-TiltUp_DT605,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,TiltUp_DT605_75screed
-DuraStress_8DT10_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT10_no_top_A
-DuraStress_8DT10_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT10_2in_top_A
-DuraStress_8DT14_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT14_no_top_A
-DuraStress_8DT14_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT14_2in_top_A
-DuraStress_8DT16_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT16_no_top_A
-DuraStress_8DT16_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT16_2in_top_A
-DuraStress_8DT18_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT18_no_top_8DT18-A
-DuraStress_8DT18_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT18_2in_top_8DT18T-A
-DuraStress_8DT24_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT24_no_top_8DT24-A
-DuraStress_8DT24_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT24_2in_top_8DT24T-A
-DuraStress_8DT32_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT32_no_top_8DT32-A
-DuraStress_8DT32_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT32_2in_top_8DT32T-A
-DuraStress_8DT34_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_8DT34_pretop_8DT34P-A
-DuraStress_12DT24_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT24_no_top_12DT24-A
-DuraStress_12DT24_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT24_2in_top_12DT24T-A
-DuraStress_12DT26_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT26_no_top_12DT26-A
-DuraStress_12DT28_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT28_no_top_12DT28-A
-DuraStress_12DT30_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT30_pretop_12DT30P-A
-DuraStress_12DT28_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT28_2in_top_12DT28T-A
-DuraStress_12DT28_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,,DuraStress_12DT28_pretop_12DT28P-A
-klh_floor_5s_100mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 100 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_110mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 110 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_120mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 120 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_140mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 140 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_160mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 160 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_200mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 200 TL floor wet high vib CatA G2=1.5
-klh_floor_7ss_220mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 7ss 220 TL floor wet high vib CatA G2=1.5
-klh_floor_7ss_260mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 7ss 260 TL floor wet high vib CatA G2=1.5
-klh_floor_7ss_280mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 7ss 280 TL floor wet high vib CatA G2=1.5
-klh_floor_5s_180mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 180 TL floor wet high vib CatA G2=2.0
-klh_floor_7ss_240mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 7ss 240 TL floor wet high vib CatA G2=2.0
-klh_floor_5s_130mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 130 TL floor wet high vib CatA G2=2.5
-klh_floor_5s_190mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 190 TL floor wet high vib CatA G2=2.5
-klh_floor_5s_170mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH 5s 170 TL floor wet high vib CatA G2=3.0
-kerto_qpanel_floor_78mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_84mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_90mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_96mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_102mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_108mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_114mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_120mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_126mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_132mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_138mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-kerto_qpanel_floor_144mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,,Kerto Q-panel floor slab
-klh_floor_5s_150mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,,KLH floor wet high vib CatC G2=1.5 Nk=4.0 5s150TL
-comflor60_normal_weight,floor,composite,composite_deck,one-way,ComFlor,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,,ComFlor60 single_continuous FR60 SD120 A142 G0.9
-fpmccann_hc_150,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x150 Hollowcore
-fpmccann_hc_150h,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x150H Hollowcore
-fpmccann_hc_200,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x200 Hollowcore
-fpmccann_hc_250,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x250 Hollowcore
-fpmccann_hc_260,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x260 Hollowcore
-fpmccann_hc_300,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x300 Hollowcore
-fpmccann_hc_350,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x350 Hollowcore
-fpmccann_hc_400,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x400 Hollowcore
-fpmccann_hc_450,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x450 Hollowcore
-fpmccann_hc_500,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,1200x500 Hollowcore
-fpmccann_solid_plank_75_75_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 75+75 unpropped
-fpmccann_solid_plank_75_100_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 75+100 unpropped
-fpmccann_solid_plank_100_50_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 100+50 unpropped
-fpmccann_solid_plank_100_100_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 100+100 unpropped
-fpmccann_solid_plank_75_75_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 75+75 propped
-fpmccann_solid_plank_75_100_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 75+100 propped
-fpmccann_solid_plank_100_50_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 100+50 propped
-fpmccann_solid_plank_100_100_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,solid composite solid_plank 100+100 propped
-creagh_hc_100,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x100 Hollowcore
-creagh_hc_150,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x150 Hollowcore
-creagh_hc_150_solid,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x150 Hollowcore
-creagh_hc_200,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x200 Hollowcore
-creagh_hc_250,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x250 Hollowcore
-creagh_hc_300,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x300 Hollowcore
-creagh_hc_350,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x350 Hollowcore
-creagh_hc_400,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x400 Hollowcore
-creagh_hc_450,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x450 Hollowcore
-creagh_hc_500,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x500 Hollowcore
-creagh_hc_comp_175_100,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x175 HC composite (unit 100)
-creagh_hc_comp_225_150,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x225 HC composite (unit 150)
-creagh_hc_comp_225_150_solid,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x225 HC composite (unit 150 solid)
-creagh_hc_comp_275_200,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x275 HC composite (unit 200)
-creagh_hc_comp_325_250,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x325 HC composite (unit 250)
-creagh_hc_comp_375_300,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x375 HC composite (unit 300)
-creagh_hc_comp_425_350,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x425 HC composite (unit 350)
-creagh_hc_comp_475_400,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x475 HC composite (unit 400)
-creagh_hc_comp_525_450,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x525 HC composite (unit 450)
-creagh_hc_comp_575_500,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,,1200x575 HC composite (unit 500)
-comflor46_normal_weight,floor,composite,composite_deck,one-way,ComFlor,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,,ComFlor46 single FR60 SD120 A142 G0.9
+bison_bb_ij1,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,IJ1
+bison_bb_ij2,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,IJ2
+bison_bb_ij3,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,IJ3
+bison_bb_rdj4,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,RDJ4
+bison_bb_rdj5,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,RDJ5
+bison_bb_rdj6,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,RDJ6
+bison_bb_tj1,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,TJ1
+bison_bb_tj2,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,TJ2
+bison_bb_tj3,floor,precast,beam_block,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Beam-Block Catalog,TJ3
+cemex_bb_155_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_A
+cemex_bb_155_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_B
+cemex_bb_155_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_C
+cemex_bb_155_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_D
+cemex_bb_155_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_E
+cemex_bb_155_1450_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_1450_A
+cemex_bb_155_1450_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_1450_B
+cemex_bb_155_1450_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_1450_C
+cemex_bb_155_1450_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_1450_D
+cemex_bb_155_1450_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_155_1450_E
+cemex_bb_225_1900_a,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_225_1900_A
+cemex_bb_225_1900_b,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_225_1900_B
+cemex_bb_225_1900_c,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_225_1900_C
+cemex_bb_225_1900_d,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_225_1900_D
+cemex_bb_225_1900_e,floor,precast,beam_block,one-way,cemex,precast,,,metric,concrete,screed,pt,fiber,,,,,,,,,,,secondary,,,Cemex Beam-Block Load-Span Tables,CEMEX_225_1900_E
+milbank_bb_155_md,floor,precast,beam_block,one-way,milbank,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Milbank Beam-Block Load-Span Table,MILBANK_155MD_W
+lynx_bb_cs120,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Beam-Block Catalog,LYNX_CS120_S516
+lynx_bb_cs160,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Beam-Block Catalog,LYNX_CS160_S556
+lynx_bb_cs225,floor,precast,beam_block,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Beam-Block Catalog,LYNX_CS225_S528
+S350_normal_weight,floor,composite,composite_deck,one-way,SMD,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,SMD S350 Composite Deck Design Catalog,SMD_single_FR1.0_SD130_MA142_G0.9
+bison_sp_100_solid_plank,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,100 SOLID solid_plank
+bison_sp_150,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,150
+bison_sp_150_sound_slab,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,150 SOUND SLAB
+bison_sp_200,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,200
+bison_sp_250,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,250
+bison_sp_260,floor,precast,solid_plank,one-way,bison,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Solid Plank Catalog,260
+lynx_hc_L100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L100
+lynx_hc_L150,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150
+lynx_hc_L150E,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150E
+lynx_hc_L200,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L200
+lynx_hc_L250,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L250
+lynx_hc_L300,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L300
+lynx_hc_l100_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L100 + 50mm screed
+lynx_hc_l100_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L100 + 75mm screed
+lynx_hc_l100_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L100 + 100mm screed
+lynx_hc_l150_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150 + 50mm screed
+lynx_hc_l150_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150 + 75mm screed
+lynx_hc_l150_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150 + 100mm screed
+lynx_hc_l150e_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150E + 50mm screed
+lynx_hc_l150e_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150E + 75mm screed
+lynx_hc_l150e_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L150E + 100mm screed
+lynx_hc_l200_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L200 + 50mm screed
+lynx_hc_l200_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L200 + 75mm screed
+lynx_hc_l200_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L200 + 100mm screed
+lynx_hc_l250_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L250 + 50mm screed
+lynx_hc_l250_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L250 + 75mm screed
+lynx_hc_l250_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L250 + 100mm screed
+lynx_hc_l300_t50,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L300 + 50mm screed
+lynx_hc_l300_t75,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L300 + 75mm screed
+lynx_hc_l300_t100,floor,precast,hollowcore,one-way,lynx,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Lynx Precast Hollowcore Catalog,L300 + 100mm screed
+flood_hc_150_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC150_T0
+flood_hc_200_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC200_T0
+flood_hc_250_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC250_T0
+flood_hc_300_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC300_T0
+flood_hc_400_t0,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC400_T0
+flood_hc_150_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC150_T75
+flood_hc_200_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC200_T75
+flood_hc_250_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC250_T75
+flood_hc_300_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC300_T75
+flood_hc_400_t75,floor,precast,hollowcore,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood Hollowcore Load-Span Tables,FLOOD_HC400_T75
+Vulcraft_2VLI36_NW145pcf,floor,composite,composite_deck,one-way,Vulcraft,composite,,,imperial,concrete,screed,,rebar,us_steel_22,,,,,,,,,,secondary,,,Nucor Vulcraft Composite Deck Design Tables,Vulcraft_2VLI36_NW145pcf_D4.0in_G22
+Vulcraft_2VLI36_LW110pcf,floor,composite,composite_deck,one-way,Vulcraft,composite,,,imperial,concrete,screed,,rebar,us_steel_22,,,,,,,,,,secondary,,,Nucor Vulcraft Composite Deck Design Tables,Vulcraft_2VLI36_LW110pcf_D4.0in_G22
+ComFlor80_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,Tata Comflor Composite Deck Design Tables,ComFlor80_single_unpropped_FR1.0_SD140_MA142_G0.9
+ComFlor210_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_1.25,,,,,,,,,,secondary,,,Tata Comflor Composite Deck Design Tables,ComFlor210_single_unpropped_FR1.0_SD280_MA142_B16
+ComFlor100_normal_weight,floor,composite,composite_deck,one-way,Tata,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,Tata Comflor Composite Deck Design Tables,ComFlor100_single_or_continuous_propped_FR1.0_SD170_MA142_G0.9
+Wells_DT2010,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT2010_office
+Wells_DT2410,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT2410_office
+Wells_DT2612,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT2612_office
+Wells_DT2812,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT2812_office
+Wells_DT3016,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT3016_office
+Wells_DT3210,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT3210_office
+Wells_DT4208,floor,precast,double_tee,one-way,Wells,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Wells Double Tee Load-Span Tables,Wells_DT4208_office
+TiltUp_DT205,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT205_75screed
+TiltUp_DT255,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT255_75screed
+TiltUp_DT305,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT305_75screed
+TiltUp_DT355,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT355_75screed
+TiltUp_DT405,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT405_75screed
+TiltUp_DT455,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT455_75screed
+TiltUp_DT505,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT505_75screed
+TiltUp_DT555,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT555_75screed
+TiltUp_DT605,floor,precast,double_tee,one-way,TiltUp,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,TiltUp Double-Tee Load-Span Tables,TiltUp_DT605_75screed
+DuraStress_8DT10_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT10_no_top_A
+DuraStress_8DT10_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT10_2in_top_A
+DuraStress_8DT14_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT14_no_top_A
+DuraStress_8DT14_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT14_2in_top_A
+DuraStress_8DT16_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT16_no_top_A
+DuraStress_8DT16_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT16_2in_top_A
+DuraStress_8DT18_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT18_no_top_8DT18-A
+DuraStress_8DT18_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT18_2in_top_8DT18T-A
+DuraStress_8DT24_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT24_no_top_8DT24-A
+DuraStress_8DT24_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT24_2in_top_8DT24T-A
+DuraStress_8DT32_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT32_no_top_8DT32-A
+DuraStress_8DT32_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT32_2in_top_8DT32T-A
+DuraStress_8DT34_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_8DT34_pretop_8DT34P-A
+DuraStress_12DT24_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT24_no_top_12DT24-A
+DuraStress_12DT24_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT24_2in_top_12DT24T-A
+DuraStress_12DT26_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT26_no_top_12DT26-A
+DuraStress_12DT28_no_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT28_no_top_12DT28-A
+DuraStress_12DT30_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT30_pretop_12DT30P-A
+DuraStress_12DT28_2in_top,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT28_2in_top_12DT28T-A
+DuraStress_12DT28_pretop,floor,precast,double_tee,one-way,Dura-Stress,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Durastress Double-Tee Load-Span Catalog,DuraStress_12DT28_pretop_12DT28P-A
+klh_floor_5s_100mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 100 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_110mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 110 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_120mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 120 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_140mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 140 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_160mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 160 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_200mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 200 TL floor wet high vib CatA G2=1.5
+klh_floor_7ss_220mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 7ss 220 TL floor wet high vib CatA G2=1.5
+klh_floor_7ss_260mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 7ss 260 TL floor wet high vib CatA G2=1.5
+klh_floor_7ss_280mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 7ss 280 TL floor wet high vib CatA G2=1.5
+klh_floor_5s_180mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 180 TL floor wet high vib CatA G2=2.0
+klh_floor_7ss_240mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 7ss 240 TL floor wet high vib CatA G2=2.0
+klh_floor_5s_130mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 130 TL floor wet high vib CatA G2=2.5
+klh_floor_5s_190mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 190 TL floor wet high vib CatA G2=2.5
+klh_floor_5s_170mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH 5s 170 TL floor wet high vib CatA G2=3.0
+kerto_qpanel_floor_78mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_84mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_90mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_96mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_102mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_108mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_114mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_120mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_126mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_132mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_138mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+kerto_qpanel_floor_144mm,floor,timber,lvl_panel,one-way,Metsa,timber,,,metric,,screed,,,,kerto_lvl,,,,,,,,,secondary,,,Kerto Q Panel Load-Span Tables,Kerto Q-panel floor slab
+klh_floor_5s_150mm_tl,floor,timber,clt_floor,one-way,KLH,timber,,,metric,,screed,,,,klh_clt,,,,,,,,,secondary,,,KLH CLT Design Handbook ,KLH floor wet high vib CatC G2=1.5 Nk=4.0 5s150TL
+comflor60_normal_weight,floor,composite,composite_deck,one-way,ComFlor,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,Tata Comflor Composite Deck Design Tables,ComFlor60 single_continuous FR60 SD120 A142 G0.9
+fpmccann_hc_150,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x150 Hollowcore
+fpmccann_hc_150h,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x150H Hollowcore
+fpmccann_hc_200,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x200 Hollowcore
+fpmccann_hc_250,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x250 Hollowcore
+fpmccann_hc_260,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x260 Hollowcore
+fpmccann_hc_300,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x300 Hollowcore
+fpmccann_hc_350,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x350 Hollowcore
+fpmccann_hc_400,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x400 Hollowcore
+fpmccann_hc_450,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x450 Hollowcore
+fpmccann_hc_500,floor,precast,hollowcore,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,1200x500 Hollowcore
+fpmccann_solid_plank_75_75_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 75+75 unpropped
+fpmccann_solid_plank_75_100_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 75+100 unpropped
+fpmccann_solid_plank_100_50_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 100+50 unpropped
+fpmccann_solid_plank_100_100_n,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 100+100 unpropped
+fpmccann_solid_plank_75_75_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 75+75 propped
+fpmccann_solid_plank_75_100_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 75+100 propped
+fpmccann_solid_plank_100_50_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 100+50 propped
+fpmccann_solid_plank_100_100_y,floor,precast,solid_plank,one-way,FP McCann,precast,,,metric,pc_fpmccann,screed,pt,rebar,,,,,,,,,,,secondary,,,FP McCann Precast Slab Catalog,solid composite solid_plank 100+100 propped
+creagh_hc_100,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x100 Hollowcore
+creagh_hc_150,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x150 Hollowcore
+creagh_hc_150_solid,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x150 Hollowcore
+creagh_hc_200,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x200 Hollowcore
+creagh_hc_250,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x250 Hollowcore
+creagh_hc_300,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x300 Hollowcore
+creagh_hc_350,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x350 Hollowcore
+creagh_hc_400,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x400 Hollowcore
+creagh_hc_450,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x450 Hollowcore
+creagh_hc_500,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x500 Hollowcore
+creagh_hc_comp_175_100,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x175 HC composite (unit 100)
+creagh_hc_comp_225_150,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x225 HC composite (unit 150)
+creagh_hc_comp_225_150_solid,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x225 HC composite (unit 150 solid)
+creagh_hc_comp_275_200,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x275 HC composite (unit 200)
+creagh_hc_comp_325_250,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x325 HC composite (unit 250)
+creagh_hc_comp_375_300,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x375 HC composite (unit 300)
+creagh_hc_comp_425_350,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x425 HC composite (unit 350)
+creagh_hc_comp_475_400,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x475 HC composite (unit 400)
+creagh_hc_comp_525_450,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x525 HC composite (unit 450)
+creagh_hc_comp_575_500,floor,precast,hollowcore,one-way,Creagh,precast,,,metric,pc_creagh,screed,pt,rebar,,,,,,,,,,,secondary,,,Creagh Hollowcore Load-Span Tables,1200x575 HC composite (unit 500)
+comflor46_normal_weight,floor,composite,composite_deck,one-way,ComFlor,composite,,,metric,concrete,screed,,rebar,eu_steel_0.9,,,,,,,,,,secondary,,,Tata Comflor Composite Deck Design Tables,ComFlor46 single FR60 SD120 A142 G0.9
 pci_12DT28,floor,precast,double_tee,one-way,PCI,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,PCI Design Handbook (table values),12DT28 108-S
 pci_12DT28_plus3,floor,precast,double_tee,one-way,PCI,precast,,,imperial,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,PCI Design Handbook (table values),12DT28_PLUS3 108-S
 coreslab_hc_6in_n3,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog D1 (6in CS composite unit wt=72 psf); load table psf as provided,6in Coreslab N=3 composite
@@ -183,30 +183,30 @@ coreslab_hc_6in_n4,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,
 coreslab_hc_6in_n5,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog D1 (6in CS composite unit wt=72 psf); load table psf as provided,6in Coreslab N=5 composite
 coreslab_hc_6in_n6,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog D1 (6in CS composite unit wt=72 psf); load table psf as provided,6in Coreslab N=6 composite
 coreslab_hc_6in_n7,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog D1 (6in CS composite unit wt=72 psf); load table psf as provided,6in Coreslab N=7 composite
-bison_hc_150,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,150 Hollowcore
-bison_hc_150_sound,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,150 Sound slab
-bison_hc_200,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,200 Hollowcore
-bison_hc_250,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic,250 Hollowcore
-coreslab_hc_8in,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,,"8"" Coreslab 3 top strands composite"
-coreslab_hc_10in,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,,"10"" Coreslab 4 top strands composite"
-flood_omnia_reinf,floor,precast,solid_plank,one-way,flood,precast,,,metric,concrete,screed,,rebar,,,,,,,,,,,secondary,,,,Flood_Omnia_SD125
-flood_super_voidslab,floor,precast,solid_plank,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,Flood_SuperVoidslab_TD250
-fsw_propped_100,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_propped_100_75_175_LL1.5_S6.65
-fsw_propped_125,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_propped_125_75_200_LL1.5_S7.60
-fsw_propped_150,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_propped_150_75_225_LL1.5_S8.60
-fsw_unpropped_100,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_unpropped_100_75_175_LL1.5_S4.20
-fsw_unpropped_125,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_unpropped_125_75_200_LL1.5_S5.20
-fsw_unpropped_150,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,heuristic — max is 0.000651 according to doc,fsw_unpropped_150_75_225_LL1.5_S6.20
-spcf_nu_150_75_propped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_nu_150_75_propped_LL0.75_S7.3
-spcf_nu_150_75_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_nu_150_75_unpropped_LL0.75_S3.8
-spcf_nu_175_100_propped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_nu_175_100_propped_LL0.75_S8.1
-spcf_nu_175_100_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_nu_175_100_unpropped_LL0.75_S5.0
-spcf_wu_165_up50_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_165_up50_unpropped_LL25_S3.0
-spcf_wu_200_up85_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_200_up85_unpropped_LL33_S3.0
-spcf_wu_225_up110_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_225_up110_unpropped_LL39_S3.0
-spcf_wu_250_up135_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_250_up135_unpropped_LL45_S3.0
-spcf_wu_275_up160_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_275_up160_unpropped_LL51_S3.0
-spcf_wu_300_up185_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,heuristic,spcf_wu_300_up185_unpropped_LL57_S3.0
+bison_hc_150,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Hollowcore Catalog,150 Hollowcore
+bison_hc_150_sound,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Hollowcore Catalog,150 Sound slab
+bison_hc_200,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Hollowcore Catalog,200 Hollowcore
+bison_hc_250,floor,precast,hollowcore,one-way,Bison Precast,precast,,,metric,pc_bison,screed,pt,rebar,,,,,,,,,,,secondary,,,Bison Precast Hollowcore Catalog,250 Hollowcore
+coreslab_hc_8in,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog,"8"" Coreslab 3 top strands composite"
+coreslab_hc_10in,floor,precast,hollowcore,one-way,Coreslab (Orlando),precast,,,imperial,pc_coreslab_orlando,screed,pt,rebar,,,,,,,,,,,secondary,,,Coreslab Orlando web catalog,"10"" Coreslab 4 top strands composite"
+flood_omnia_reinf,floor,precast,solid_plank,one-way,flood,precast,,,metric,concrete,screed,,rebar,,,,,,,,,,,secondary,,,Flood Omnia Slab Load-Span Tables,Flood_Omnia_SD125
+flood_super_voidslab,floor,precast,solid_plank,one-way,flood,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperVoidslab Load-Span Tables,Flood_SuperVoidslab_TD250
+fsw_propped_100,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_propped_100_75_175_LL1.5_S6.65
+fsw_propped_125,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_propped_125_75_200_LL1.5_S7.60
+fsw_propped_150,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_propped_150_75_225_LL1.5_S8.60
+fsw_unpropped_100,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_unpropped_100_75_175_LL1.5_S4.20
+fsw_unpropped_125,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_unpropped_125_75_200_LL1.5_S5.20
+fsw_unpropped_150,floor,precast,solid_plank,one-way,Flood Precast,precast,,,metric,concrete,screed,pt,rebar,,,,,,,,,,,secondary,,,Flood SuperWideslab Load-Span Tables,fsw_unpropped_150_75_225_LL1.5_S6.20
+spcf_nu_150_75_propped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_nu_150_75_propped_LL0.75_S7.3
+spcf_nu_150_75_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_nu_150_75_unpropped_LL0.75_S3.8
+spcf_nu_175_100_propped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_nu_175_100_propped_LL0.75_S8.1
+spcf_nu_175_100_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_nu_175_100_unpropped_LL0.75_S5.0
+spcf_wu_165_up50_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_165_up50_unpropped_LL25_S3.0
+spcf_wu_200_up85_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_200_up85_unpropped_LL33_S3.0
+spcf_wu_225_up110_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_225_up110_unpropped_LL39_S3.0
+spcf_wu_250_up135_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_250_up135_unpropped_LL45_S3.0
+spcf_wu_275_up160_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_275_up160_unpropped_LL51_S3.0
+spcf_wu_300_up185_unpropped,floor,composite,composite_deck,one-way,Precast Flooring Federation members,composite,,,metric,concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Precast Flooring Federation Design Catalog,spcf_wu_300_up185_unpropped_LL57_S3.0
 verco_2_0D_NWC,floor,composite,composite_deck,one-way,"Verco Decking, Inc.",composite,,,imperial,us_nw_concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Verco Deck Solutions p103 NWC,verco_2_0D_NWC_d4in_g22_L10ft_W354psf
 verco_2_0D_LWC,floor,composite,composite_deck,one-way,"Verco Decking, Inc.",composite,,,imperial,us_lw_concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Verco Deck Solutions p104 LWC,verco_2_0D_LWC_d4in_g22_L10ft_W350psf
 verco_PLW3_NWC,floor,composite,composite_deck,one-way,"Verco Decking, Inc.",composite,,,imperial,us_nw_concrete,screed,,rebar,steel,,,,,,,,,,secondary,,,Verco Deck Solutions p111 NWC,verco_PLW3_36_W3_36_NWC_d5in_g22_L8ft_W587psf
@@ -2180,10 +2180,15 @@ kalesnikoff_clt_unspecified_lowspan_visible_table_only_western_spf_df_l_ll40_vgr
 kalesnikoff_clt_unspecified_lowspan_visible_table_only_western_spf_df_l_ll40_vgrade_vibration_control_double_span,floor,timber,clt_floor,one-way,Kalesnikoff,timber,mass_timber,double_span,imperial,,,,,,kalesnikoff_clt,vibration_control,,,False,False,False,False,False,beam_or_wall_supported,False,True,"Kalesnikoff online CLT span/design table screenshots provided by user, 2026-06-03","CLT-unspecified-lowspan-visible_table_only; species/grade Western (SPF, DF-L); Floor use; Live Load=40 psf; V Grade; double span; vibration limit governs; maximum span shown in ft. Product name/thickness not visible in cropped screenshot. Imperial row transcribed from screenshot."
 kalesnikoff_clt_unspecified_lowspan_visible_table_only_western_spf_df_l_ll40_vgrade_l_240_deflection_double_span,floor,timber,clt_floor,one-way,Kalesnikoff,timber,mass_timber,double_span,imperial,,,,,,kalesnikoff_clt,l_240_deflection,,,False,False,False,False,False,beam_or_wall_supported,False,True,"Kalesnikoff online CLT span/design table screenshots provided by user, 2026-06-03","CLT-unspecified-lowspan-visible_table_only; species/grade Western (SPF, DF-L); Floor use; Live Load=40 psf; V Grade; double span; L/240 deflection limit governs; maximum span shown in ft. Product name/thickness not visible in cropped screenshot. Imperial row transcribed from screenshot."
 kalesnikoff_clt_unspecified_lowspan_visible_table_only_western_spf_df_l_ll40_vgrade_asd_strength_double_span,floor,timber,clt_floor,one-way,Kalesnikoff,timber,mass_timber,double_span,imperial,,,,,,kalesnikoff_clt,asd_strength,,,False,False,False,False,False,beam_or_wall_supported,False,True,"Kalesnikoff online CLT span/design table screenshots provided by user, 2026-06-03","CLT-unspecified-lowspan-visible_table_only; species/grade Western (SPF, DF-L); Floor use; Live Load=40 psf; V Grade; double span; ASD strength limit governs; maximum span shown in ft. Product name/thickness not visible in cropped screenshot. Imperial row transcribed from screenshot."
-ec_pt_flatplate_200_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,metric,concrete,,pt,rebar,,,,,,True,True,False,False,False,primary,False,True,Expanded EC2 PT catalog,"PT load-balancing per TR43/EC2: 80% of permanent load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape. Rebar for punching shear (EC2 6.4) + minimum EC2 9.2.1. Preliminary embodied-carbon catalog — verify with detailed design. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-ec_pt_flatplate_225_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,metric,concrete,,pt,rebar,,,,,,True,True,False,False,False,primary,False,True,Expanded EC2 PT catalog,"PT load-balancing per TR43/EC2: 80% of permanent load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape. Rebar for punching shear (EC2 6.4) + minimum EC2 9.2.1. Preliminary embodied-carbon catalog — verify with detailed design. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-ec_pt_flatplate_250_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,metric,concrete,,pt,rebar,,,,,,True,True,False,False,False,primary,False,True,Expanded EC2 PT catalog,"PT load-balancing per TR43/EC2: 80% of permanent load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape. Rebar for punching shear (EC2 6.4) + minimum EC2 9.2.1. Preliminary embodied-carbon catalog — verify with detailed design. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-ec_pt_flatplate_275_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,metric,concrete,,pt,rebar,,,,,,True,True,False,False,False,primary,False,True,Expanded EC2 PT catalog,"PT load-balancing per TR43/EC2: 80% of permanent load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape. Rebar for punching shear (EC2 6.4) + minimum EC2 9.2.1. Preliminary embodied-carbon catalog — verify with detailed design. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-ec_pt_flatplate_300_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,metric,concrete,,pt,rebar,,,,,,True,True,False,False,False,primary,False,True,Expanded EC2 PT catalog,"PT load-balancing per TR43/EC2: 80% of permanent load balanced; P/A=2.0 MPa target; fpe=1200 MPa; e=h-0.068 m drape. Rebar for punching shear (EC2 6.4) + minimum EC2 9.2.1. Preliminary embodied-carbon catalog — verify with detailed design. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-pt_flat_10in_aci_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,imperial,concrete_5000psi,,pt,rebar_60ksi,,,,,,True,True,False,False,False,primary,False,True,ACI 318 PT screening,"ACI 318-19 PT flat slab; 10in (254mm) slab; 5000 psi (34 MPa) concrete; 0.80 tendons/ft each way; ACI 26.10.2 fps method. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
-pt_flat_12in_aci_primary_beams,floor,cast_in_place,pt_slab,two-way,generic,concrete,cast_in_place,beam_supported,imperial,concrete_5000psi,,pt,rebar_60ksi,,,,,,True,True,False,False,False,primary,False,True,ACI 318 PT screening,"ACI 318-19 PT flat slab; 12in (305mm) slab; 5000 psi (34 MPa) concrete; 0.72 tendons/ft each way; ACI 26.10.2 fps method. Derived PT slab option requiring primary beams; cloned from column-supported PT slab catalog row. Slab depth, material quantities, self-weight, and max_span are scaled by the beam-supported depth ratio."
+atex_600_150,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 600 two-way mould (2025)",Manufacturer geometry: 600 mm module; 50 mm topping; average tapered rib width and concrete volume as published.
+atex_600_180,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 600 two-way mould (2025)",Manufacturer geometry: 600 mm module; 50 mm topping; average tapered rib width and concrete volume as published.
+atex_650_7p125,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_650_8p25,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_650_10p25,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_650_11p75,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_650_13p75,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_650_15p75,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 650 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_830_7p875,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 830 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_830_9p875,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 830 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_830_11p75,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 830 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.
+atex_830_13p75,floor,cast_in_place,waffle_slab,two-way,ATEX,concrete,cast_in_place,two_way_ribbed,metric,concrete_30mpa,,,rebar,,,,,,True,,,True,,none,True,False,"ATEX Formworks Technical Catalogue, ATEX 830 two-way mould (2025)",Manufacturer geometry and published concrete volume; not derived from legacy synthetic catalogue.

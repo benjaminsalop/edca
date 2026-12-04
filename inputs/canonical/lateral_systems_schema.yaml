@@ -1,5 +1,5 @@
 name: lateral_systems
-description: Auto-generated schema for lateral_systems on 2026-08-03T08:38:19.202792+00:00
+description: Auto-generated schema for lateral_systems on 2026-11-11T16:40:16.308192+00:00
 columns:
 - name: component
   type: string

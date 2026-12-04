@@ -4,11 +4,7 @@ Cellular beams are fabricated by cutting a parent hot-rolled I-section along
 a repeating pattern and re-welding the two halves offset to increase overall
 depth, opening circular (or elongated) voids along the web. This is standard
 practice for long-span, lightly-loaded floors where deflection/depth, not
-raw section weight, governs -- exactly the situation this project's own
-Zeitz parking-garage cellular-steel case describes (a genuine source-named
-system this catalog has no family for at all; the closest available
-substitute today is the heaviest plain-web AISC W-shape, which is not what
-the source system is).
+raw section weight, governs.
 
 No AISC/ASCE-side steel beam code-check module exists in this codebase at
 all (the existing steel_beam.py is EC3-only, and the AISC W-shape catalog
@@ -112,7 +108,8 @@ def check_cellular_beam(
     parent_Zx_mm3: float,
     parent_Ix_mm4: float,
     L_m: float,
-    w_kN_per_m: float,
+    w_uls_kN_per_m: float,
+    w_sls_kN_per_m: float,
     fy_MPa: float = 345.0,
     E_MPa: float = 200_000.0,
     k_depth: float = K_DEPTH_DEFAULT,
@@ -121,7 +118,7 @@ def check_cellular_beam(
     log_messages: bool = True,
 ) -> Dict[str, Any]:
     """Design check for a cellular beam fabricated from a given parent
-    hot-rolled section, carrying a uniform factored line load w_kN_per_m
+    hot-rolled section, carrying separate ULS and SLS uniform line loads
     over a simply-supported span L_m.
 
     Parameters
@@ -131,7 +128,8 @@ def check_cellular_beam(
     parent_Zx_mm3 : parent section's own plastic section modulus (mm^3)
     parent_Ix_mm4 : parent section's own second moment of area (mm^4)
     L_m : simply-supported span (m)
-    w_kN_per_m : factored (ULS) uniformly distributed line load (kN/m)
+    w_uls_kN_per_m : factored strength-design line load (kN/m)
+    w_sls_kN_per_m : serviceability line load (kN/m)
     fy_MPa : steel yield strength (MPa)
 
     Returns
@@ -141,8 +139,11 @@ def check_cellular_beam(
     """
     res = CellularBeamResult(parent_depth_mm=parent_depth_mm)
     try:
-        if parent_depth_mm <= 0 or L_m <= 0 or w_kN_per_m < 0:
-            raise ValueError(f"Invalid input: parent_depth_mm={parent_depth_mm}, L_m={L_m}, w_kN_per_m={w_kN_per_m}")
+        if parent_depth_mm <= 0 or L_m <= 0 or min(w_uls_kN_per_m, w_sls_kN_per_m) < 0:
+            raise ValueError(
+                f"Invalid input: parent_depth_mm={parent_depth_mm}, L_m={L_m}, "
+                f"w_uls={w_uls_kN_per_m}, w_sls={w_sls_kN_per_m}"
+            )
 
         d_cellular = k_depth * parent_depth_mm
         d_opening = D_OPENING_RATIO * parent_depth_mm
@@ -156,7 +157,7 @@ def check_cellular_beam(
         Mn = Z_net_mm3 * fy_MPa / 1e6  # kNm (mm^3 * MPa = N*mm = 1e-6 kNm... see below)
         Mn = Z_net_mm3 * fy_MPa * 1e-6  # N*mm -> kNm: mm^3 * N/mm^2 = N*mm; /1e6 = kNm
         phiMn = PHI_FLEXURE * Mn
-        Mu = w_kN_per_m * L_m ** 2 / 8.0
+        Mu = w_uls_kN_per_m * L_m ** 2 / 8.0
         res.Mn_kNm, res.phiMn_kNm, res.Mu_kNm = Mn, phiMn, Mu
         res.moment_pass = phiMn >= Mu
 
@@ -164,7 +165,7 @@ def check_cellular_beam(
         Aw_net_mm2 = parent_web_thickness_mm * (d_cellular - d_opening)
         Vn = 0.6 * fy_MPa * Aw_net_mm2 * 1e-3  # N -> kN (MPa*mm^2 = N)
         phiVn = PHI_SHEAR * Vn
-        Vu = w_kN_per_m * L_m / 2.0
+        Vu = w_uls_kN_per_m * L_m / 2.0
         res.Vn_kN, res.phiVn_kN, res.Vu_kN = Vn, phiVn, Vu
         res.shear_pass = phiVn >= Vu
 
@@ -172,7 +173,7 @@ def check_cellular_beam(
         # Governing shear at the first opening from the support (offset by
         # roughly half a pitch, a standard simplified assumption).
         x_first_opening = s_pitch / 2.0 / 1000.0  # m
-        V_at_opening = max(w_kN_per_m * (L_m / 2.0 - x_first_opening), 0.0)
+        V_at_opening = max(w_uls_kN_per_m * (L_m / 2.0 - x_first_opening), 0.0)
         M_local = V_at_opening * (s_pitch / 1000.0) / 4.0  # kNm, SCI P100 screening relation
         tee_depth_mm = (d_cellular - d_opening) / 2.0
         Z_tee_mm3 = parent_flange_width_mm * parent_flange_thickness_mm * (
@@ -186,7 +187,7 @@ def check_cellular_beam(
         # ── 4. Deflection (simply-supported UDL, net-I + Vierendeel allowance)
         I_net_mm4 = parent_Ix_mm4 * k_depth ** 2 * eta_net_section  # depth-scaled net second moment (approx)
         L_mm = L_m * 1000.0
-        w_N_per_mm = w_kN_per_m  # kN/m == N/mm numerically
+        w_N_per_mm = w_sls_kN_per_m  # kN/m == N/mm numerically
         delta_net = 5.0 * w_N_per_mm * L_mm ** 4 / (384.0 * E_MPa * I_net_mm4)
         delta = delta_net * DEFLECTION_INCREASE_FACTOR
         delta_limit = deflection_limit_ratio * L_mm
@@ -204,6 +205,8 @@ def check_cellular_beam(
         "success": res.status == "OK",
         "status": res.status,
         "error": res.error,
+        "w_uls_kN_per_m": w_uls_kN_per_m,
+        "w_sls_kN_per_m": w_sls_kN_per_m,
         "cellular_depth_mm": res.cellular_depth_mm,
         "opening_diameter_mm": res.opening_diameter_mm,
         "opening_pitch_mm": res.opening_pitch_mm,

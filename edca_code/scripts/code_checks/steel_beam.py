@@ -163,7 +163,8 @@ def check_steel_beam(
     g_k_kNm: float = 13.0,        # characteristic permanent line load (kN/m)
     q_k_kNm: float = 4.5,         # characteristic variable line load (kN/m)
     f_y_MPa: float = 355.0,
-    # Restraint: True = fully restrained (M_b,Rd = M_c,Rd)
+    # Restraint: this checker is intentionally limited to verified fully
+    # restrained beams.  It does not implement an EC3 LTB resistance check.
     fully_restrained: bool = True,
     # SLS deflection limit: 'L/250' for total, 'L/360' for imposed
     defl_limit_divisor: float = 250.0,
@@ -190,6 +191,12 @@ def check_steel_beam(
     )
 
     try:
+        if not fully_restrained:
+            raise ValueError(
+                "unrestrained steel beams are outside this checker's scope: "
+                "verified unbraced length and an EN 1993-1-1 LTB check are required"
+            )
+
         # ── 0. Floor beam load conversion ──────────────────────────────────────
         sw_kNm = A_cm2 * 1e-4 * RHO_STEEL * 9.81 / 1000   # self-weight kN/m
         if floor_beam_mode:
@@ -224,14 +231,18 @@ def check_steel_beam(
         res.section_class = section_class
 
         if section_class == 4:
-            logger.warning("[steel_beam] Section '%s' is Class 4 — effective section "
-                           "properties required; results are approximate.", section_name)
+            raise ValueError(
+                "Class 4 steel section is outside this checker's scope: "
+                "effective section properties are required"
+            )
 
         # ── 3. ULS resistances ─────────────────────────────────────────────────
         M_c_Rd = _M_c_Rd(W_pl_y_cm3, f_y_MPa)
         A_v    = _A_v(h_mm, t_w_mm, A_cm2, b_mm, t_f_mm)
         V_pl_Rd = _V_pl_Rd(A_v, f_y_MPa)
-        M_b_Rd  = M_c_Rd if fully_restrained else M_c_Rd  # restrained: LTB not critical
+        # M_b,Rd may equal the cross-section resistance only because verified
+        # full lateral restraint is an explicit precondition above.
+        M_b_Rd = M_c_Rd
 
         res.M_c_Rd_kNm  = M_c_Rd
         res.V_pl_Rd_kN  = V_pl_Rd
@@ -278,6 +289,8 @@ def check_steel_beam(
         "success":              res.status == "OK",
         "status":               res.status,
         "error":                res.error,
+        "design_scope":         "verified_fully_restrained_ec3_cross_section_check",
+        "fully_restrained":     bool(fully_restrained),
         "section_name":         res.section_name,
         "L_m":                  res.L_m,
         "g_k_kNm":              res.g_k_kNm,

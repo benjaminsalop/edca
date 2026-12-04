@@ -1,5 +1,5 @@
 name: floor_systems
-description: Auto-generated schema for floor_systems on 2026-08-03T08:38:18.177446+00:00
+description: Auto-generated schema for floor_systems on 2026-11-11T16:40:15.402752+00:00
 columns:
 - name: component
   type: string
@@ -141,6 +141,48 @@ columns:
   units: null
 - name: secondary_beam_spacing_m
   type: number
+  units: null
+- name: deck_profile_id
+  type: string
+  units: null
+- name: deck_gauge_mm
+  type: number
+  units: null
+- name: deck_sheet_mass_kg_per_m2
+  type: number
+  units: null
+- name: deck_flute_fill_m3_per_m2
+  type: number
+  units: null
+- name: panel_mass_kg_per_m2
+  type: number
+  units: null
+- name: product_quantity_provenance
+  type: string
+  units: null
+- name: deck_profile_depth_m
+  type: number
+  units: null
+- name: top_slab_depth
+  type: number
+  units: null
+- name: rib_width
+  type: number
+  units: null
+- name: rib_spacing_x
+  type: number
+  units: null
+- name: rib_spacing_y
+  type: number
+  units: null
+- name: mould_depth_m
+  type: number
+  units: null
+- name: waffle_published_concrete_volume_m3_per_m2
+  type: number
+  units: null
+- name: hollowcore_load_span_table_json
+  type: string
   units: null
 - name: unit_system
   type: string

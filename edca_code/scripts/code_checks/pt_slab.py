@@ -64,8 +64,9 @@ from edca_code.scripts.code_checks.aci_flatplate import _As_min_slab_mm2_per_m
 
 logger = logging.getLogger(__name__)
 
-# ── Load-balancing defaults, taken directly from this project's own catalog
-#    documentation (not fitted or tuned here) ──────────────────────────────
+# ── Early-design engineering assumptions (not code or calibration) ─────────
+# The frozen V3 model preserves 0.80; users must see this provenance rather
+# than mistake it for an EC2/ACI requirement or a fitted calibration factor.
 F_BAL_DEFAULT = 0.80            # fraction of permanent load balanced
 F_PE_MPA_DEFAULT = 1200.0       # effective prestress after losses (MPa)
 C_E_M_DEFAULT = 0.068           # drape/eccentricity allowance: e = h - c_e (m)
@@ -99,10 +100,19 @@ class PTSlabResult:
     As_bonded_min_mm2: float = 0.0
 
     # material quantities (per m-run of a 1m-wide design strip == per m2 of plan area)
-    pt_volume_m3_per_m: float = 0.0
+    pt_volume_m3_per_m2: float = 0.0
     bonded_rebar_volume_m3_per_m: float = 0.0
 
     raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def pt_volume_m3_per_m(self) -> float:
+        """Backward-compatible alias; the physical basis is m3 per m2."""
+        return self.pt_volume_m3_per_m2
+
+    @pt_volume_m3_per_m.setter
+    def pt_volume_m3_per_m(self, value: float) -> None:
+        self.pt_volume_m3_per_m2 = value
 
 
 def check_pt_slab(
@@ -177,7 +187,7 @@ def check_pt_slab(
         # = (smeared area per m width) x 1 mm-per-mm length, i.e. the length
         # dependence cancels (same b_m=1.0-strip convention already used for
         # the two-way-slab rebar override in run_edca.py).
-        res.pt_volume_m3_per_m = A_p * 1e-6
+        res.pt_volume_m3_per_m2 = A_p * 1e-6
 
         # ── 4. Average precompression stress check (soft target, EC; hard
         #      code minimum, ACI) ───────────────────────────────────────────
@@ -242,13 +252,17 @@ def check_pt_slab(
         "w_self_kpa": res.w_self_kpa,
         "w_sdl_kpa": res.w_sdl_kpa,
         "w_bal_kpa": res.w_bal_kpa,
+        "f_bal": f_bal,
+        "f_bal_provenance": "early_design_engineering_assumptions:catalog_default_not_code_not_calibration",
         "P_e_kN_per_m": res.P_e_kN_per_m,
         "A_p_mm2_per_m": res.A_p_mm2_per_m,
         "sigma_cp_MPa": res.sigma_cp_MPa,
         "sigma_cp_target_MPa": res.sigma_cp_target_MPa,
         "precompression_within_target": res.precompression_within_target,
         "As_bonded_min_mm2": res.As_bonded_min_mm2,
-        "pt_volume_m3_per_m": res.pt_volume_m3_per_m,
+        "pt_volume_m3_per_m2": res.pt_volume_m3_per_m2,
+        # Compatibility alias retained for existing callers and frozen files.
+        "pt_volume_m3_per_m": res.pt_volume_m3_per_m2,
         "bonded_rebar_volume_m3_per_m": res.bonded_rebar_volume_m3_per_m,
     }
     return out

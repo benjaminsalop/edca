@@ -215,6 +215,24 @@ class FloorVariant(EDCABaseModel):
     rebar_volume: Optional[float] = None
     pt_volume: Optional[float] = None
     timber_volume: Optional[float] = None
+    # V3 preregistered physical-quantity schema.  These inputs are deliberately
+    # separate from generic material volumes: they evidence product geometry.
+    deck_profile_id: Optional[str] = None
+    deck_gauge_mm: Optional[float] = None
+    deck_profile_depth_m: Optional[float] = None
+    deck_sheet_mass_kg_per_m2: Optional[float] = None
+    deck_flute_fill_m3_per_m2: Optional[float] = None
+    deck_void_ratio: Optional[float] = None
+    deck_top_width_m: Optional[float] = None
+    deck_bottom_width_m: Optional[float] = None
+    deck_pitch_m: Optional[float] = None
+    top_slab_depth: Optional[float] = None
+    rib_width: Optional[float] = None
+    rib_spacing_x: Optional[float] = None
+    rib_spacing_y: Optional[float] = None
+    cover_mm: Optional[float] = None
+    bar_diameter_mm: Optional[float] = None
+    panel_mass_kg_per_m2: Optional[float] = None
     material_concrete_id: Optional[str] = None
     material_screed_id: Optional[str] = None
     material_pt_id: Optional[str] = None
@@ -244,6 +262,21 @@ class FloorVariant(EDCABaseModel):
         "rebar_volume",
         "pt_volume",
         "timber_volume",
+        "deck_gauge_mm",
+        "deck_profile_depth_m",
+        "deck_sheet_mass_kg_per_m2",
+        "deck_flute_fill_m3_per_m2",
+        "deck_void_ratio",
+        "deck_top_width_m",
+        "deck_bottom_width_m",
+        "deck_pitch_m",
+        "top_slab_depth",
+        "rib_width",
+        "rib_spacing_x",
+        "rib_spacing_y",
+        "cover_mm",
+        "bar_diameter_mm",
+        "panel_mass_kg_per_m2",
         "ebc_mm",
         mode="before",
     )

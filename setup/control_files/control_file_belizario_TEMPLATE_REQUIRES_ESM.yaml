@@ -1,0 +1,71 @@
+# =============================================================================
+# EDCA CONTROL TEMPLATE — DO NOT RUN YET
+# Belizario-Silva et al. (2024)
+#
+# The article reports 53 real constructed RC residential buildings, but the
+# per-building geometry needed for defensible control files is in the Electronic
+# Supplementary Material, not in the article PDF supplied here.
+#
+# Do NOT replace the 53 buildings with a mean/range surrogate for validation.
+# Populate one file per source building from the ESM, then enable the pipeline.
+# =============================================================================
+USE_CSV: false
+DATA_DIR: "inputs"
+
+PROJECT_NAME: "Belizario-Silva 2024 — REQUIRES ESM PER-BUILDING ROW"
+LOCATION: "São Paulo, Brazil"
+UNIT: metric
+CODE_FAMILY: EC
+REGION: EU
+
+# ARTICLE-LEVEL FACTS ONLY:
+#   53 constructed RC residential structures
+#   9–37 stories above ground; 7–34 typical floors
+#   typical story height 2.65–3.18 m (mean 2.83 m)
+#   structured typical-floor area 165–922 m2 (mean 456 m2)
+#   slab thickness 0.09–0.16 m
+#   standard beam height 0.50–0.83 m
+#   tributary area 8.3–27.6 m2/column
+#   live load 1.5 kN/m2; dead design load 10–12 kN/m2 including self-weight
+#   wind speed 38 m/s; no snow or seismic
+#
+# REQUIRED FROM ESM FOR EACH CASE BEFORE RUNNING:
+#   building/case id, structured floor area, typical-floor count, story height,
+#   column count or tributary area/grid, and source quantities.
+
+FLOOR_PLATE:
+  mode: area
+  area_per_floor:
+  length:
+  width:
+
+FLOOR_TO_FLOOR_HEIGHT:
+NUM_FLOORS:
+INCLUDE_LATERAL_SYSTEM: false
+IDEAL_COLUMN_SPACING:
+
+SPANS:
+  mode: list
+  range: []
+  sweep: false
+  step: 0.5
+  edge_cantilever_max:
+
+ONE_WAY_IRREGULAR: true
+ONE_WAY_SLAB_MIN_SPAN:
+ONE_WAY_BEAM_MIN_SPAN:
+ONE_WAY_ORIENTATION: LENGTHWISE
+
+DEPTH_LIMIT_ENABLED: false
+DEPTH_LIMIT:
+FIRE_RESISTANCE_PERIOD: 60
+COLUMNS_BY_FLOOR: true
+MOMENT_FRAME_COLUMNS: false
+FACTORED_LOADS: false
+
+PROGRAM:
+  - floors: [0, 0]
+    occupancy: residential
+PROGRAM_DEFAULT: residential
+
+RESULTS_SCOPE: PER_ROW

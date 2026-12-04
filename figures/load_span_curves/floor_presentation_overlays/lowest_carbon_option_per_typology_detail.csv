@@ -1,0 +1,12 @@
+typology,catalogue family,variant,manufacturer,span capacity (m),carbon (kgCO2e/m2),passing options,candidates,typology on frontier,pass rate
+Solid Plank,flood omnia reinf,flood_omnia_reinf_1,flood,1.0,35.5,141,410,yes,34%
+Beam Block,milbank bb 155 md,milbank_bb_155_md_7,milbank,2.7,45.9,80,456,no,18%
+Clt Floor,klh floor 5s 110mm tl,klh_floor_5s_110mm_tl_3,KLH,3.0,47.3,34,459,yes,7%
+Two Way Slab,ec cip twoway 200,ec_cip_twoway_200_1,generic,4.5,51.6,360,360,no,100%
+Pt Slab,ec pt flatplate 200 primary beams,ec_pt_flatplate_200_primary_beams_3,generic,5.6,51.9,540,720,no,75%
+Composite Deck,ComFlor80 normal weight,ComFlor80_normal_weight_20,Tata,3.51,52.8,505,1362,no,37%
+Solid Slab,ec cip solid 160,ec_cip_solid_160_1,generic,3.5,58.5,234,360,no,65%
+Flat Slab,ec cip flatplate 225,ec_cip_flatplate_225_33,generic,6.0,64.4,864,1152,no,75%
+Double Tee,TiltUp DT205,TiltUp_DT205_1,TiltUp,5.0,67.0,30,56,no,54%
+Flat Slab Drop Panel,ec cip dropflat 250 325,ec_cip_dropflat_250_325_1,generic,7.0,70.7,1728,1728,no,100%
+Waffle Slab,ec cip waffle 350,ec_cip_waffle_350_17,generic,8.0,78.9,540,732,yes,74%

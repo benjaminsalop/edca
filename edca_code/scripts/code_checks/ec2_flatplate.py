@@ -91,18 +91,16 @@ class EC2FlatPlateResult:
 
 
 def ec2_min_flat_plate_thickness_m(ln_m: float) -> float:
-    """EN 1992-1-1 7.4.2 basic span/depth ratio, flat-slab case (Table
-    7.4N end-span factor 1.2, using the code's "lightly stressed" basic
-    ratio of 26 for a flat slab under moderate reinforcement ratio ~0.5%,
-    K=1.2 flat-slab factor already folded in): l/d ~= 26*1.2 = 31.2 for a
-    slab (span/effective-depth), applied here as span/overall-depth for a
-    quick sizing screen (matches the level of rigor of the ACI Table
-    8.3.1.1 lookup this module parallels). Absolute minimum 0.125 m,
-    aligned with ACI 318's 5 in (127 mm) no-drop-panel floor for
-    consistency between the two catalog families.
+    """Compatibility wrapper for an explicitly non-code preliminary depth.
+
+    The previous implementation described ``ln/31.2`` and 125 mm as an EC2
+    minimum.  They are now owned and labelled by the early-design assumption
+    layer; EC2 serviceability verification must be performed separately.
     """
-    h = ln_m / 31.2
-    return max(h, 0.125)
+    from edca_code.scripts.early_design_assumptions.flat_plate import (
+        preliminary_flat_plate_overall_depth_m,
+    )
+    return preliminary_flat_plate_overall_depth_m(ln_m)
 
 
 def _flexure_As_mm2_per_m(Mu_kNm_per_m: float, d_mm: float, f_ck_MPa: float, f_yk_MPa: float) -> float:
@@ -145,14 +143,11 @@ def _ddm_one_direction_ec2(
     qEd = 1.35 * g_k_kPa + 1.5 * q_k_kPa
     Mo = qEd * l2_m * ln_m ** 2 / 8.0
 
-    M_end_ext_neg = 0.26 * Mo
-    M_end_pos = 0.52 * Mo
-    M_end_int_neg = 0.70 * Mo
-    M_int_neg = 0.65 * Mo
-    M_int_pos = 0.35 * Mo
-
-    M_neg = max(M_end_ext_neg, M_end_int_neg, M_int_neg)
-    M_pos = max(M_end_pos, M_int_pos)
+    from edca_code.scripts.early_design_assumptions.flat_plate import (
+        ANALYSIS_BASIS,
+        preliminary_longitudinal_moment_envelope,
+    )
+    M_neg, M_pos = preliminary_longitudinal_moment_envelope(Mo)
 
     M_cs_neg = M_neg * _CS_FRACTION_NEG_UPPER
     M_ms_neg = M_neg * (1.0 - _CS_FRACTION_NEG_LOWER)
@@ -188,6 +183,8 @@ def _ddm_one_direction_ec2(
         "As_min_mm2_per_m": As_min_per_m,
         "As_neg_avg_mm2_per_m": As_neg_avg, "As_pos_avg_mm2_per_m": As_pos_avg,
         "As_total_mm2_per_m": As_total_mm2_per_m,
+        "analysis_layer": "early_design_engineering_assumptions",
+        "analysis_basis": ANALYSIS_BASIS,
     }
 
 
@@ -204,6 +201,7 @@ def check_ec2_flat_plate(
     f_yk_MPa: float = 500.0,
     c_nom_mm: float = 25.0,
     phi_bar_mm: float = 16.0,
+    beta: float = 1.0,
     log_messages: bool = True,
 ) -> Dict[str, Any]:
     """Design check for an EC2 two-way flat plate (no beams between any
@@ -248,7 +246,7 @@ def check_ec2_flat_plate(
 
         if h_m + 1e-6 < res.h_min_m and log_messages:
             logger.warning(
-                "[ec2_flatplate] h=%.3fm < 7.4.2 span/depth screen minimum %.3fm for ln=%.3fm",
+                "[ec2_flatplate] h=%.3fm < preliminary non-code depth assumption %.3fm for ln=%.3fm",
                 h_m, res.h_min_m, res.ln_m,
             )
 
@@ -264,15 +262,22 @@ def check_ec2_flat_plate(
         d_m = dir1["d_m"]
         d_mm = d_m * 1000.0
         qEd = dir1["qEd_kPa"]
-        As_neg_avg = dir1["As_neg_avg_mm2_per_m"]
-        As_pos_avg = dir1["As_pos_avg_mm2_per_m"]
+        As_neg_y = dir1["As_neg_avg_mm2_per_m"]
+        As_neg_z = dir2["As_neg_avg_mm2_per_m"]
 
         u1_m = 2.0 * (c1_m + c2_m) + 2.0 * math.pi * 2.0 * d_m
-        VEd_kN = qEd * (l1_m * l2_m - (c1_m + 2.0 * d_m) * (c2_m + 2.0 * d_m))
+        loaded_area_inside_u1_m2 = (
+            c1_m * c2_m
+            + 4.0 * d_m * (c1_m + c2_m)
+            + 4.0 * math.pi * d_m ** 2
+        )
+        VEd_kN = qEd * max(l1_m * l2_m - loaded_area_inside_u1_m2, 0.0)
         vEd_MPa = (VEd_kN * 1000.0) / (u1_m * 1000.0 * d_mm)
 
         k = min(1.0 + math.sqrt(200.0 / d_mm), 2.0)
-        rho_l = min(math.sqrt((As_neg_avg / (1000.0 * d_mm)) * (As_pos_avg / (1000.0 * d_mm))), 0.02)
+        rho_y = As_neg_y / (1000.0 * d_mm)
+        rho_z = As_neg_z / (1000.0 * d_mm)
+        rho_l = min(math.sqrt(max(rho_y, 0.0) * max(rho_z, 0.0)), 0.02)
         vRd_c = max(
             _C_RD_C * k * (100.0 * rho_l * f_ck_MPa) ** (1.0 / 3.0),
             0.035 * k ** 1.5 * math.sqrt(f_ck_MPa),
@@ -281,6 +286,62 @@ def check_ec2_flat_plate(
         res.vEd_MPa = vEd_MPa
         res.vRd_c_MPa = vRd_c
         res.punching_pass = vRd_c >= vEd_MPa
+
+        # EN 1992-1-1 6.4.5(1),(3),(4), 9.4.3: preliminary vertical-link
+        # schedule using the recommended values where no National Annex has
+        # been declared.  beta=1.0 is the concentric interior-column model;
+        # non-concentric/support-moment analysis must explicitly provide its
+        # own beta rather than inheriting an empirical multiplier.
+        gamma_c = 1.5
+        f_cd = f_ck_MPa / gamma_c
+        nu = 0.6 * (1.0 - f_ck_MPa / 250.0)
+        v_rd_max = 0.5 * nu * f_cd
+        u0_m = 2.0 * (c1_m + c2_m)
+        v_ed_u0 = beta * VEd_kN * 1000.0 / (u0_m * 1000.0 * d_mm)
+        crushing_pass = v_ed_u0 <= v_rd_max
+        alpha = math.pi / 2.0
+        sr_m = .75 * d_m
+        st_m = 1.5 * d_m
+        fywd_ef = min(250.0 + .25 * d_mm, f_yk_MPa / 1.15)
+        if res.punching_pass:
+            asw = 0.0
+            n_perimeters = 0
+            u_out_eff_mm = 0.0
+            u_out_eff_m = 0.0
+            reinf_status = "PASS_BARE_CONCRETE"
+        elif not crushing_pass:
+            asw = 0.0
+            n_perimeters = 0
+            u_out_eff_mm = 0.0
+            u_out_eff_m = 0.0
+            reinf_status = "EC2_6.4.5(3)_CRUSHING_FAIL"
+        else:
+            asw_req = ((vEd_MPa - .75 * vRd_c) * (u1_m * 1000.0) * d_mm /
+                       (1.5 * (d_m / sr_m) * fywd_ef * math.sin(alpha)))
+            asw_min = (.08 * math.sqrt(f_ck_MPa) / f_yk_MPa *
+                       ((sr_m * 1000.0) * (st_m * 1000.0)) /
+                       (1.5 * math.sin(alpha) + math.cos(alpha)))
+            asw = max(asw_req, asw_min)
+            # EC2 6.4.5: Asw is the total area of vertical punching-shear
+            # reinforcement provided on one control perimeter (mm2/perimeter).
+            # N / ((N/mm2) * mm) gives an outer control perimeter in mm.
+            u_out_eff_mm = beta * VEd_kN * 1000.0 / (vRd_c * d_mm)
+            u_out_eff_m = u_out_eff_mm / 1000.0
+            r_out_m = u_out_eff_m / (2.0 * math.pi)
+            n_perimeters = max(2, math.ceil((r_out_m - 1.5 * d_m) / sr_m))
+            reinf_status = "PUNCHING_REINFORCEMENT_REQUIRED"
+
+        # Preliminary vertical-link representation: each mm2 counted in Asw
+        # traverses the effective slab zone between the nominal cover layers.
+        # Volume = area[mm2] * 1e-6[m2/mm2] * leg length[m] * perimeters;
+        # mass = volume[m3] * 7850[kg/m3]. No validation-derived factor is used.
+        punching_leg_length_m = (
+            max(d_m - 2.0 * c_nom_mm / 1000.0, 0.0)
+            if asw > 0.0 and n_perimeters > 0 else 0.0
+        )
+        punching_steel_volume_m3_per_column = (
+            asw * 1.0e-6 * punching_leg_length_m * n_perimeters
+        )
 
         if not res.punching_pass and log_messages:
             logger.warning(
@@ -317,7 +378,19 @@ def check_ec2_flat_plate(
         "vEd_MPa": res.vEd_MPa,
         "vRd_c_MPa": res.vRd_c_MPa,
         "punching_pass": res.punching_pass,
+        "punching_reinforcement_status": reinf_status,
+        "punching_crushing_pass": crushing_pass,
+        "punching_Asw_mm2_per_perimeter": asw,
+        "punching_u_out_eff_mm": u_out_eff_mm,
+        "punching_u_out_eff_m": u_out_eff_m,
+        "punching_n_perimeters": n_perimeters,
+        "punching_leg_length_m": punching_leg_length_m,
+        "punching_steel_volume_m3_per_column": punching_steel_volume_m3_per_column,
+        "punching_steel_kg_per_column": punching_steel_volume_m3_per_column * 7850.0,
+        "punching_provenance": "EN 1992-1-1 recommended values (k=1.5, v_Rd,max=0.5*nu*f_cd); National Annex not declared",
         "dir1": res.dir1,
         "dir2": res.dir2,
         "total_rebar_area_mm2_per_m": res.total_rebar_area_mm2_per_m,
+        "analysis_layer": res.dir1.get("analysis_layer"),
+        "analysis_basis": res.dir1.get("analysis_basis"),
     }

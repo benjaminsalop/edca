@@ -292,9 +292,18 @@ def check_aci_rc_beam(
 
         # ── 7. Material quantities (per m-run of beam) ──────────────────────
         res.concrete_volume_m3_per_m = h_m * b_m
+        # Longitudinal reinforcement: peak As applied uniformly over the
+        # member.  V5.2 Amendment 01 WITHDRAWS the proposed R-G schedule;
+        # retained as a known, disclosed early-design simplification.
+        from edca_code.scripts.core.stirrup_geometry import link_volume_m3_per_m as _link_vol
         res.rebar_volume_m3_per_m = As_design / 1e6
-        perimeter_mm = 2 * (b_mm + (h_mm := h_m * 1000.0) - 2 * c_nom_mm)
-        res.link_volume_m3_per_m = Av_s_prov * 1000.0 * perimeter_mm / 1e9
+        # V5.2 repair R-C/R-D: two-leg A_v and real closed-stirrup geometry.
+        res.link_volume_m3_per_m = _link_vol(
+            asw_over_s_mm2_per_mm=Av_s_prov,
+            b_mm=b_mm, h_mm=h_m * 1000.0,
+            cover_mm=c_nom_mm, link_diameter_mm=phi_link_mm,
+            code_family="ACI",
+        )
 
         res.status = "OK"
 

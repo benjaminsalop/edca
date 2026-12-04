@@ -347,7 +347,13 @@ def _legacy_rank_candidates_by_carbon(
         raise KeyError(f"carbon total column '{carbon_total_col}' not found in candidates_df")
     df = df.sort_values(by=carbon_total_col, ascending=True).reset_index(drop=True)
     if group_by:
-        grouped = df.groupby(group_by, as_index=False).idxmin()
+        # pandas >= 3 raises when idxmin encounters a group whose ranking
+        # value is entirely missing.  Such rows are ineligible for carbon
+        # ranking, so exclude them before selecting each group's minimum.
+        rankable = df[df[carbon_total_col].notna()]
+        if rankable.empty:
+            return pd.DataFrame(columns=df.columns)
+        grouped = rankable.groupby(group_by, as_index=False).idxmin()
         return grouped.sort_values(by=carbon_total_col, ascending=True).reset_index(drop=True)
     return df
 
@@ -362,19 +368,18 @@ def _legacy_find_lowest_by_type_and_brand(
         return pd.DataFrame(columns=candidates_df.columns)
 
     grp = candidates_df.groupby([type_col, brand_col])
-    idx = grp[carbon_col].idxmin()
-
-    missing_groups = idx[idx.isna()].index.tolist()
-    if missing_groups:
+    missing_group_count = int(grp[carbon_col].count().eq(0).sum())
+    if missing_group_count:
         _logging.getLogger("rank").warning(
-            "Found %d groups where %s is all-NaN.", len(missing_groups), carbon_col
+            "Found %d groups where %s is all-NaN.", missing_group_count, carbon_col
         )
 
-    idx_nonan = idx.dropna()
-    if idx_nonan.empty:
+    rankable = candidates_df[candidates_df[carbon_col].notna()]
+    if rankable.empty:
         return pd.DataFrame(columns=candidates_df.columns)
 
-    out = candidates_df.loc[idx_nonan.values].reset_index(drop=True)
+    idx = rankable.groupby([type_col, brand_col])[carbon_col].idxmin()
+    out = candidates_df.loc[idx.values].reset_index(drop=True)
     return out
 
 
@@ -399,10 +404,10 @@ def _legacy_lowest_per_material_category(
 
     if material_col and material_col in df.columns:
         df = df[df[material_col].notna()]
-        grp = df.groupby(material_col)
-        idx = grp[carbon_col].idxmin().dropna()
-        if idx.empty:
+        rankable = df[df[carbon_col].notna()]
+        if rankable.empty:
             return pd.DataFrame(columns=df.columns)
+        idx = rankable.groupby(material_col)[carbon_col].idxmin()
         return df.loc[idx.values].reset_index(drop=True)
 
     if material_map:
@@ -426,8 +431,10 @@ def _legacy_lowest_per_material_category(
         df2 = df[df["_material_category"].notna()]
         if df2.empty:
             return pd.DataFrame(columns=df.columns)
-        grp = df2.groupby("_material_category")
-        idx = grp[carbon_col].idxmin().dropna()
+        rankable = df2[df2[carbon_col].notna()]
+        if rankable.empty:
+            return pd.DataFrame(columns=df.columns)
+        idx = rankable.groupby("_material_category")[carbon_col].idxmin()
         return df2.loc[idx.values].reset_index(drop=True)
 
     return pd.DataFrame(columns=candidates_df.columns)

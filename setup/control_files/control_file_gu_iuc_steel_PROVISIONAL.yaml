@@ -36,6 +36,7 @@ ONE_WAY_SLAB_MIN_SPAN: 6.0
 ONE_WAY_BEAM_MIN_SPAN: 6.0
 ONE_WAY_ORIENTATION: LENGTHWISE
 COLUMNS_BY_FLOOR: true
+STEEL_BEAMS_FULLY_RESTRAINED: true  # Methodological assumption: continuous lateral restraint; revisit after transfer.
 FACTORED_LOADS: false
 
 PROGRAM:

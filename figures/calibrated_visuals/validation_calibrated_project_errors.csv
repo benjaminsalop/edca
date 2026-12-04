@@ -1,0 +1,56 @@
+source,typology,component_category,ref_weight_t,tool_weight_t,pct_error,label,source_order
+Hart,RC frame,concrete,133582.702323843,193750.80129052795,45.041833950042516,Hart – RC frame,0
+Hart,RC frame,rebar,4640.0027240559,3875.742705996355,-16.471111408992734,Hart – RC frame,0
+Hart,timber frame,wood,17095.724023134,17241.297833033328,0.8515217589049568,Hart – timber frame,0
+Hafez,Flat slab – 5.0 × 5.0 m,concrete,4325.808,4768.47,10.23304779130281,Hafez – Flat slab – 5.0 × 5.0 m,1
+Hafez,Flat slab – 5.0 × 5.0 m,rebar,113.28,190.25338499999998,67.94966896186439,Hafez – Flat slab – 5.0 × 5.0 m,1
+Hafez,Flat slab – 7.0 × 7.5 m,concrete,5349.912,5701.0875,6.564136008218441,Hafez – Flat slab – 7.0 × 7.5 m,1
+Hafez,Flat slab – 7.0 × 7.5 m,rebar,190.76,213.74351867282863,12.048395194395386,Hafez – Flat slab – 7.0 × 7.5 m,1
+Hafez,Slab on beams – 5.0 × 5.0 m,concrete,3974.2799999999997,6065.01,52.606509858389465,Hafez – Slab on beams – 5.0 × 5.0 m,1
+Hafez,Slab on beams – 5.0 × 5.0 m,rebar,117.83,320.5061094375,172.00722179198848,Hafez – Slab on beams – 5.0 × 5.0 m,1
+Hafez,Slab on beams – 7.0 × 7.5 m,concrete,5154.7919999999995,5934.8625,15.132919039216342,Hafez – Slab on beams – 7.0 × 7.5 m,1
+Hafez,Slab on beams – 7.0 × 7.5 m,rebar,162.05,270.6066012249997,66.989571875964,Hafez – Slab on beams – 7.0 × 7.5 m,1
+Warneford,2Way RC Slab 6.6 × 6.6,concrete,10314.0,12302.452527272722,19.279159659421392,Warneford – 2Way RC Slab 6.6 × 6.6,2
+Warneford,2Way RC Slab 6.6 × 6.6,rebar,534.0,529.8893374540909,-0.7697869936159404,Warneford – 2Way RC Slab 6.6 × 6.6,2
+Warneford,2Way RC Slab 6.6 × 7.5,concrete,11472.312545999997,12252.43719669421,6.800064481909675,Warneford – 2Way RC Slab 6.6 × 7.5,2
+Warneford,2Way RC Slab 6.6 × 7.5,rebar,591.8813688,524.964567779504,-11.305779257111158,Warneford – 2Way RC Slab 6.6 × 7.5,2
+Warneford,2Way RC Slab 6.6 × 9.0,concrete,12520.759571999999,14157.538199999994,13.072518632657877,Warneford – 2Way RC Slab 6.6 × 9.0,2
+Warneford,2Way RC Slab 6.6 × 9.0,rebar,629.58184785,642.233751095,2.0095724310041305,Warneford – 2Way RC Slab 6.6 × 9.0,2
+Warneford,Glulam with CLT Slabs 6.6 × 6.6,concrete,2817.0,3687.12,30.888178913738013,Warneford – Glulam with CLT Slabs 6.6 × 6.6,2
+Warneford,Glulam with CLT Slabs 6.6 × 6.6,wood,2031.0,1669.3459758787862,-17.806697396416237,Warneford – Glulam with CLT Slabs 6.6 × 6.6,2
+Warneford,Glulam with CLT Slabs 6.6 × 9.0,concrete,2816.55,3687.12,30.909090909090896,Warneford – Glulam with CLT Slabs 6.6 × 9.0,2
+Warneford,Glulam with CLT Slabs 6.6 × 9.0,wood,2285.298332631,2054.914831878784,-10.081112713497763,Warneford – Glulam with CLT Slabs 6.6 × 9.0,2
+Warneford,PT Flat slab 6.6 × 6.6,concrete,8655.0,8655.6798,0.007854419410743923,Warneford – PT Flat slab 6.6 × 6.6,2
+Warneford,PT Flat slab 6.6 × 6.6,rebar,189.0,163.04435155649998,-13.733147324603186,Warneford – PT Flat slab 6.6 × 6.6,2
+Warneford,PT Flat slab 6.6 × 6.6,steel,171.0,112.026529989,-34.487409363157894,Warneford – PT Flat slab 6.6 × 6.6,2
+Warneford,PT Flat slab 6.6 × 7.5,concrete,9617.0625,8587.3248,-10.707403638065154,Warneford – PT Flat slab 6.6 × 7.5,2
+Warneford,PT Flat slab 6.6 × 7.5,rebar,211.85578125,162.2046640605,-23.436281463053067,Warneford – PT Flat slab 6.6 × 7.5,2
+Warneford,PT Flat slab 6.6 × 7.5,steel,204.84,146.318342034,-28.56944833333333,Warneford – PT Flat slab 6.6 × 7.5,2
+Warneford,PT Flat slab 6.6 × 9.0,concrete,11627.133300000001,9548.6382,-17.876247277564122,Warneford – PT Flat slab 6.6 × 9.0,2
+Warneford,PT Flat slab 6.6 × 9.0,rebar,240.40610625,165.87723121800002,-31.001240440414136,Warneford – PT Flat slab 6.6 × 9.0,2
+Warneford,PT Flat slab 6.6 × 9.0,steel,238.98,170.6680611765,-28.58479321428571,Warneford – PT Flat slab 6.6 × 9.0,2
+Warneford,RC Flat Slab 6.6 × 6.6,concrete,9681.0,10704.0798,10.567914471645485,Warneford – RC Flat Slab 6.6 × 6.6,2
+Warneford,RC Flat Slab 6.6 × 6.6,rebar,420.0,458.2230481059781,9.10072573951859,Warneford – RC Flat Slab 6.6 × 6.6,2
+Warneford,RC Flat Slab 6.6 × 7.5,concrete,11665.462500000001,11659.9248,-0.04747089967500875,Warneford – RC Flat Slab 6.6 × 7.5,2
+Warneford,RC Flat Slab 6.6 × 7.5,rebar,490.09678125,475.6051656963215,-2.9568885387733843,Warneford – RC Flat Slab 6.6 × 7.5,2
+UCSB,PT flat slab / RC frame,concrete,1137.9310344827586,858.5947432813728,-24.547734681333907,UCSB – PT flat slab / RC frame,3
+UCSB,PT flat slab / RC frame,rebar,33.701913091,23.454029491301633,-30.407423970347356,UCSB – PT flat slab / RC frame,3
+SEAOC,CS-1 Concrete special moment frame,concrete,2328.664196339712,1562.8763719296,-32.88528357217876,SEAOC – CS-1 Concrete special moment frame,4
+SEAOC,CS-5 Steel special moment frame,steel,38.419273739,38.803272586848,0.9994953326205176,SEAOC – CS-5 Steel special moment frame,4
+SEAOC,CS-8 Heavy timber with plywood shear walls,wood,304.1299762136698,284.9988201190816,-6.2904539476067365,SEAOC – CS-8 Heavy timber with plywood shear walls,4
+MKA,NLT floor / glulam frame,wood,408.6316717586091,710.4458715509385,73.85971784649624,MKA – NLT floor / glulam frame,5
+MKA,PT slab,concrete,12831.245407854147,12409.70520507394,-3.285263350369537,MKA – PT slab,5
+MKA,composite deck / steel frame,concrete,3913.405778112764,7229.873325488882,84.74632418454397,MKA – composite deck / steel frame,5
+MKA,composite deck / steel frame,steel,4749.27885827472,281.7339322781297,-94.06785870685901,MKA – composite deck / steel frame,5
+Kumar,CLT / timber frame,wood,2161.491,677.5034997032316,-68.65573348659645,Kumar – CLT / timber frame,6
+Kumar,composite deck / steel frame,concrete,4340.3049156471,3180.664319999997,-26.71795226797357,Kumar – composite deck / steel frame,6
+Kumar,composite deck / steel frame,rebar,72.7005832698,84.31498915435999,15.975670843599183,Kumar – composite deck / steel frame,6
+Kumar,composite deck / steel frame,steel,147.065,123.94422776,-15.721464821677484,Kumar – composite deck / steel frame,6
+Pierobon,Hybrid CLT – gypsum fireproofing,wood,885.5,483.9742303026436,-45.344525092869155,Pierobon – Hybrid CLT – gypsum fireproofing,7
+Pierobon,Hybrid CLT – sacrificial charring,wood,1461.5,1186.4230300615934,-18.821551141868394,Pierobon – Hybrid CLT – sacrificial charring,7
+Pierobon,Reinforced concrete baseline,concrete,8575.2,5250.918573597601,-38.76622616851385,Pierobon – Reinforced concrete baseline,7
+Pierobon,Reinforced concrete baseline,rebar,460.36299999999994,193.7357760549381,-57.91673612889434,Pierobon – Reinforced concrete baseline,7
+Hawkins,CLT / timber frame,wood,1105.3,762.1326539278123,-31.047439253794234,Hawkins – CLT / timber frame,8
+Hawkins,composite deck / steel frame,concrete,8154.0,2227.199999999998,-72.68579838116264,Hawkins – composite deck / steel frame,8
+Hawkins,composite deck / steel frame,rebar,35.5,59.0399756,66.3097904225352,Hawkins – composite deck / steel frame,8
+Hawkins,composite deck / steel frame,steel,107.6,86.7896,-19.340520446096654,Hawkins – composite deck / steel frame,8

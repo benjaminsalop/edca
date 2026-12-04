@@ -29,6 +29,8 @@ from typing import Any
 
 import pandas as pd
 
+from .design_loads import area_design_loads_from_floor_row
+
 from .structural_class import build_assembly_label, infer_structural_class
 from .secondary_member_takeoff import secondary_member_takeoff_summary
 from . import mass_calibration as _mass_calibration
@@ -472,15 +474,31 @@ def _beam_layout_factors(
     n_x = n_y = 1
     explicit_n_x = _grid_value(grid_config, "beam_bays_x", "bays_x", "n_bays_x", "grid_bays_x")
     explicit_n_y = _grid_value(grid_config, "beam_bays_y", "bays_y", "n_bays_y", "grid_bays_y")
+    # Declared plan dimensions (FLOOR_PLATE mode: dims, passed through by the
+    # caller when no STRUCTURAL_GRID is given).  Without them the plate is
+    # assumed square, which miscounts gridlines on strip plans (e.g. a 4x1-bay
+    # 26.5 x 7.5 m Hart plate was laid out as 2x2 bays).  Pre-registered
+    # 2026-10-20, change C3.
+    plate_length = _grid_float(grid_config, "plate_length_m")
+    plate_width = _grid_float(grid_config, "plate_width_m")
     if explicit_n_x is not None and explicit_n_y is not None:
         try:
             n_x = max(1, int(float(explicit_n_x)))
             n_y = max(1, int(float(explicit_n_y)))
         except (TypeError, ValueError):
             n_x = n_y = 1
-    elif span_x > 0 and span_y > 0 and floor_area > 0:
-        plate_x = math.sqrt(floor_area * span_x / span_y)
-        plate_y = floor_area / plate_x if plate_x > 0 else 0.0
+    elif span_x > 0 and span_y > 0 and (plate_length > 0 and plate_width > 0 or floor_area > 0):
+        if plate_length > 0 and plate_width > 0:
+            # Only the declared aspect ratio is used; the plate area stays the
+            # SI floor area so control-file length units (ft or m) cannot leak in.
+            if floor_area > 0:
+                plate_x = math.sqrt(floor_area * plate_length / plate_width)
+                plate_y = floor_area / plate_x
+            else:
+                plate_x, plate_y = plate_length, plate_width
+        else:
+            plate_x = math.sqrt(floor_area * span_x / span_y)
+            plate_y = floor_area / plate_x if plate_x > 0 else 0.0
         # span_x / span_y are the declared maximum allowable spans from the
         # catalogue (capacity limits, not nominal modules).  ceil ensures the
         # actual bay spacing (plate / n) never exceeds the capacity limit.
@@ -802,6 +820,7 @@ def _filter_beams_sw(
     steel_include_self_weight: bool = True,
     rc_span_depth_checks: bool = True,
     rc_max_span_depth_ratio: float = 12.0,
+    permanent_action_factor: float = 1.35,
 ) -> pd.DataFrame:
     """Return the subset of beam rows whose moment and shear capacities meet the
     SW-adjusted demand derived from *uls_area_load_kpa* (kN/m²).
@@ -872,11 +891,11 @@ def _filter_beams_sw(
     line_load = pd.Series(base_line_load, index=df.index, dtype="float64")
     if steel_include_self_weight and "steel_volume" in df.columns:
         steel_vol = _linear_volume_m2(df, "steel_volume").fillna(0.0)
-        steel_sw_uls = 1.35 * steel_vol * _STEEL_DENSITY_KG_M3 * _G_KN_PER_KG
+        steel_sw_uls = permanent_action_factor * steel_vol * _STEEL_DENSITY_KG_M3 * _G_KN_PER_KG
         line_load = line_load + steel_sw_uls.where(is_steel, 0.0)
     if "concrete_volume" in df.columns:
         conc_vol = _linear_volume_m2(df, "concrete_volume").fillna(0.0)
-        concrete_sw_uls = 1.35 * conc_vol * _CONCRETE_UNIT_WEIGHT_KN_M3
+        concrete_sw_uls = permanent_action_factor * conc_vol * _CONCRETE_UNIT_WEIGHT_KN_M3
         line_load = line_load + concrete_sw_uls.where(material.eq("concrete"), 0.0)
 
     moment_coeff = max(_BEAM_SIMPLE_MOMENT_COEFF, _BEAM_INTERIOR_SUPPORT_MOMENT_COEFF)
@@ -922,9 +941,121 @@ def _filter_beams_sw(
         )
         ms_filtered = df[moment_shear_only]
         if not ms_filtered.empty:
-            return ms_filtered
+            return _rc_beam_selfweight_rebar_adjust(ms_filtered, span_m=span, trib_m=trib, floor_row=floor_row)
         return df.iloc[0:0]  # no structurally passing beams for this demand
-    return filtered
+    return _rc_beam_selfweight_rebar_adjust(filtered, span_m=span, trib_m=trib, floor_row=floor_row)
+
+
+def _rc_beam_selfweight_rebar_adjust(
+    df: pd.DataFrame, *, span_m: float, trib_m: float, floor_row: pd.Series | None,
+) -> pd.DataFrame:
+    """Re-derive RC beam rebar once the floor self-weight is known (repair 2026-12-04).
+
+    The component stage sized RC beam reinforcement from superimposed dead +
+    imposed load and the beam's own weight, because the floor system was not
+    yet selected.  Here the characteristic permanent line load gains the
+    selected floor's self-weight, the EC2 beam check is re-run at the actual
+    span/tributary width of this role (primary or secondary), and any
+    additional detailed rebar and its A1-A3 carbon are added.  Quantities are
+    never reduced below the component-stage value.
+    """
+    if df is None or df.empty or floor_row is None or span_m <= 0 or trib_m <= 0:
+        return df
+    needed = {"rc_beam_b_m", "rc_beam_h_m", "rc_beam_f_ck_MPa", "rc_beam_f_yk_MPa",
+              "rc_beam_sdl_kpa", "rc_beam_ll_kpa", "rc_beam_rebar_m3_per_m_used"}
+    if not needed.issubset(df.columns):
+        return df
+    from edca_code.scripts.code_checks.rc_beam import check_rc_beam
+    from edca_code.scripts.early_design_assumptions.reinforcement import BEAM_DETAILING_FACTOR
+
+    floor_swt, _ = _floor_self_weight_kpa(floor_row)
+    out = df.copy()
+    for idx, row in out.iterrows():
+        vals = {k: pd.to_numeric(pd.Series([row.get(k)]), errors="coerce").iloc[0] for k in needed}
+        if any(pd.isna(v) for v in vals.values()) or vals["rc_beam_b_m"] <= 0 or vals["rc_beam_h_m"] <= 0:
+            continue
+        # EC2 re-derivation applies to metric (EC) rows only; imperial/ACI rows
+        # store quantities in ft-based units and are designed under ACI 318.
+        if str(row.get("unit", "metric") or "metric").strip().lower() in ("imperial", "ft"):
+            continue
+        b, h = float(vals["rc_beam_b_m"]), float(vals["rc_beam_h_m"])
+        g_k = (float(vals["rc_beam_sdl_kpa"]) + float(floor_swt)) * trib_m + b * h * _CONCRETE_UNIT_WEIGHT_KN_M3
+        q_k = float(vals["rc_beam_ll_kpa"]) * trib_m
+        res = check_rc_beam(h_m=h, b_m=b, L_m=span_m, g_k=g_k, q_k=q_k,
+                            f_ck_MPa=float(vals["rc_beam_f_ck_MPa"]),
+                            f_yk_MPa=float(vals["rc_beam_f_yk_MPa"]), log_messages=False)
+        out.at[idx, "rc_beam_assembly_g_k_kNm"] = g_k
+        out.at[idx, "rc_beam_assembly_floor_swt_kpa"] = float(floor_swt)
+        if not res.get("success"):
+            out.at[idx, "rc_beam_assembly_rebar_status"] = "check_failed_quantity_not_rederived"
+            continue
+        need = (float(res.get("rebar_volume_m3_per_m", 0.0) or 0.0)
+                + float(res.get("link_volume_m3_per_m", 0.0) or 0.0)) * BEAM_DETAILING_FACTOR
+        used = float(vals["rc_beam_rebar_m3_per_m_used"])
+        extra = max(need - used, 0.0)
+        out.at[idx, "rc_beam_assembly_rebar_status"] = "rederived"
+        out.at[idx, "rc_beam_assembly_extra_rebar_m3_per_m"] = extra
+        if extra <= 0:
+            continue
+        comp_trib = pd.to_numeric(pd.Series([row.get("eval_span_y_m")]), errors="coerce").iloc[0]
+        ec = pd.to_numeric(pd.Series([row.get("rc_beam_rebar_ec_a1a3_per_m3")]), errors="coerce").iloc[0]
+        if "rebar_volume" in out.columns:
+            out.at[idx, "rebar_volume"] = float(row.get("rebar_volume", 0.0) or 0.0) + extra
+        if pd.notna(comp_trib) and comp_trib > 0:
+            if "rebar_volume_per_m2" in out.columns and pd.notna(row.get("rebar_volume_per_m2")):
+                out.at[idx, "rebar_volume_per_m2"] = float(row["rebar_volume_per_m2"]) + extra / comp_trib
+            if pd.notna(ec):
+                extra_c = extra / comp_trib * float(ec)
+                for key in ("carbon_per_m2", "carbon_total_per_m2", "carbon_rebar_per_m2"):
+                    if key in out.columns and pd.notna(row.get(key)):
+                        out.at[idx, key] = float(row[key]) + extra_c
+    return out
+
+
+def _floor_is_monolithic_concrete(floor_row: pd.Series | None) -> bool:
+    if floor_row is None:
+        return False
+    method = str(floor_row.get("construction_method", "") or "").strip().lower()
+    material = str(floor_row.get("material_family", "") or "").strip().lower()
+    return method == "cast_in_place" and material == "concrete"
+
+
+def _apply_slab_overlap(beams: pd.DataFrame, floor_row: pd.Series | None) -> pd.DataFrame:
+    """Remove the beam concrete that the floor slab already counts.
+
+    RC beam rows carry the full rectangular b x h section, but beneath a
+    cast-in-place slab the top ``t_eq`` of that section is slab concrete that
+    the floor takeoff already includes.  The beam's concrete volume and
+    concrete carbon per m2 are scaled by max(h - t_eq, 0) / h, where t_eq is
+    the floor's own concrete volume per m2 (its solid-equivalent thickness;
+    a smaller, conservative deduction for ribbed/waffle floors).  Rebar is not
+    reduced.  Applied before selection so ranking sees the same quantity that
+    is reported.  Pre-registered 2026-10-20, change C2.
+    """
+    if beams is None or beams.empty or not _floor_is_monolithic_concrete(floor_row):
+        return beams
+    t_eq = _row_float(floor_row, "concrete_volume_per_m2", 0.0)
+    if not (math.isfinite(t_eq) and t_eq > 0) or "beam_depth" not in beams.columns:
+        return beams
+    is_rc = _series_str(beams, "material_family").eq("concrete")
+    depth_m = _section_depth_m(beams, "beam_depth")
+    valid = is_rc & depth_m.gt(0)
+    if not valid.any():
+        return beams
+    out = beams.copy()
+    keep = ((depth_m - t_eq).clip(lower=0.0) / depth_m).where(valid, 1.0).fillna(1.0)
+    out["beam_slab_overlap_t_eq_m"] = float(t_eq)
+    out["beam_slab_overlap_keep_fraction"] = keep
+    if "carbon_concrete_per_m2" in out.columns:
+        conc_c = pd.to_numeric(out["carbon_concrete_per_m2"], errors="coerce").fillna(0.0)
+        removed_c = conc_c * (1.0 - keep)
+        out["carbon_concrete_per_m2"] = conc_c - removed_c
+        for col in ("carbon_per_m2", "carbon_total_per_m2"):
+            if col in out.columns:
+                out[col] = pd.to_numeric(out[col], errors="coerce") - removed_c
+    if "concrete_volume_per_m2" in out.columns:
+        out["concrete_volume_per_m2"] = pd.to_numeric(out["concrete_volume_per_m2"], errors="coerce") * keep
+    return out
 
 
 def _filter_columns_sw(df: pd.DataFrame, uls_area_load_kpa: float) -> pd.DataFrame:
@@ -1174,13 +1305,10 @@ def build_assembly_rankings(
         if _bf_material not in {"precast", "composite", "timber"}:
             continue
         _bf_swt, _ = _floor_self_weight_kpa(_bf)
-        _bf_unit = str(_bf.get("unit", "metric") or "metric").strip()
-        _bf_demand = float(_bf.get("demand_factored_load_kpa", 0.0) or 0.0)
-        _bf_sw_uls = (
-            (_bf_demand + 1.35 * _bf_swt)
-            if (_bf_unit == "metric" and _bf_swt > 0 and _bf_demand > 0)
-            else _bf_demand
+        _bf_loads = area_design_loads_from_floor_row(
+            _bf, structural_floor_self_weight_kpa=_bf_swt
         )
+        _bf_sw_uls = _bf_loads.uls_total_kpa
         _max_sw_uls_steel_floors = max(_max_sw_uls_steel_floors, _bf_sw_uls)
 
     for (floor_cat, floor_type, floor_support_mode), grp in floors.groupby(
@@ -1243,24 +1371,19 @@ def build_assembly_rankings(
         # their self-weight into primary-beam sizing, not just secondary.
         _recorded_floor_swt, _recorded_floor_swt_source = _floor_self_weight_kpa(best_floor)
         _secondary_floor_swt, _secondary_floor_swt_source = _recorded_floor_swt, _recorded_floor_swt_source
-        _floor_unit = str(best_floor.get("unit", "metric") or "metric").strip()
+        _area_loads = area_design_loads_from_floor_row(
+            best_floor, structural_floor_self_weight_kpa=_recorded_floor_swt
+        )
         _demand_factored = float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
-        _sw_uls: float | None = (
-            (_demand_factored + 1.35 * _recorded_floor_swt)
-            if (_floor_unit == "metric" and _recorded_floor_swt > 0 and _demand_factored > 0)
-            else None
-        )
-        _beam_uls = _sw_uls if _sw_uls is not None else _demand_factored
-        _secondary_beam_uls = (
-            _demand_factored + 1.35 * _secondary_floor_swt
-            if (_floor_unit == "metric" and _secondary_floor_swt > 0 and _demand_factored > 0)
-            else _demand_factored
-        )
-        if _sw_uls is not None:
+        _sw_uls = _area_loads.uls_total_kpa
+        _beam_uls = _sw_uls
+        _secondary_beam_uls = _sw_uls
+        if _recorded_floor_swt > 0:
             logger.debug(
-                "[assembly] %s/%s: floor swt=%.2f kN/m² (raw=%.2f kg/m²) → SW-adjusted ULS=%.2f kPa "
-                "(demand_factored=%.2f)",
-                floor_cat, floor_type, _recorded_floor_swt, float(best_floor.get("swt", 0.0) or 0.0), _sw_uls, _demand_factored,
+                "[assembly] %s/%s: code=%s floor swt=%.2f kN/m² (raw=%.2f kg/m²) "
+                "→ SW-adjusted ULS=%.2f kPa (input demand_factored=%.2f)",
+                floor_cat, floor_type, _area_loads.code_family, _recorded_floor_swt,
+                float(best_floor.get("swt", 0.0) or 0.0), _sw_uls, _demand_factored,
             )
 
         # Determine beam requirements from the best floor variant
@@ -1305,7 +1428,7 @@ def build_assembly_rankings(
                 # --- Column ---
                 col_subset = col_by_mat.get(col_mat, pd.DataFrame())
                 _col_span_override = float(_grid_value(grid_config, "column_span_m") or 0.0)
-                _col_uls_load = _sw_uls if _sw_uls is not None else float(best_floor.get("demand_factored_load_kpa", 0.0) or 0.0)
+                _col_uls_load = _sw_uls
                 if col_mat == "steel":
                     _col_uls_load = max(_col_uls_load, _max_sw_uls_steel_floors)
                 col_design = _select_column_schedule(
@@ -1352,7 +1475,9 @@ def build_assembly_rankings(
                             rc_span_depth_checks=rc_beam_span_depth_checks,
                             rc_max_span_depth_ratio=rc_beam_max_span_depth_ratio,
                             timber_fire_resistance_minutes=timber_fire_resistance_minutes,
+                            permanent_action_factor=_area_loads.permanent_factor,
                         )
+                    beam_subset = _apply_slab_overlap(beam_subset, best_floor)
                     best_beam = _best_row(beam_subset)
                     if best_beam is None:
                         _assembly_complete = False
@@ -1393,7 +1518,9 @@ def build_assembly_rankings(
                             rc_span_depth_checks=rc_beam_span_depth_checks,
                             rc_max_span_depth_ratio=rc_secondary_beam_max_span_depth_ratio,
                             timber_fire_resistance_minutes=timber_fire_resistance_minutes,
+                            permanent_action_factor=_area_loads.permanent_factor,
                         )
+                    sec_subset = _apply_slab_overlap(sec_subset, best_floor)
                     best_sec_beam = _best_row(sec_subset)
                     if best_sec_beam is None:
                         _assembly_complete = False
@@ -1790,11 +1917,19 @@ def build_assembly_rankings(
                     "demand_trib_width_m":        best_floor.get("demand_trib_width_m"),
                     "demand_total_unfactored_kpa": best_floor.get("demand_total_unfactored_kpa"),
                     "demand_factored_load_kpa":   best_floor.get("demand_factored_load_kpa"),
+                    "design_code_family":          _area_loads.code_family,
+                    "design_dead_characteristic_kpa": _area_loads.dead_characteristic_kpa,
+                    "design_live_characteristic_kpa": _area_loads.live_characteristic_kpa,
                     "floor_self_weight_kpa":       _recorded_floor_swt,
                     "floor_self_weight_source":    _recorded_floor_swt_source,
                     "secondary_beam_floor_self_weight_kpa": _secondary_floor_swt,
                     "secondary_beam_floor_self_weight_source": _secondary_floor_swt_source,
                     "beam_design_uls_load_kpa":    _beam_uls,
+                    "design_uls_dead_kpa":         _area_loads.uls_dead_kpa,
+                    "design_uls_live_kpa":         _area_loads.uls_live_kpa,
+                    "design_sls_dead_kpa":         _area_loads.sls_dead_kpa,
+                    "design_sls_live_kpa":         _area_loads.sls_live_kpa,
+                    "design_sls_total_kpa":        _area_loads.sls_total_kpa,
                     "secondary_beam_design_uls_load_kpa": _secondary_beam_uls,
                     "secondary_beam_design_line_load_kn_m": _secondary_design_line_load,
                     "secondary_beam_design_tributary_width_m": _secondary_design_tributary_m if best_sec_beam is not None else None,
@@ -1812,6 +1947,14 @@ def build_assembly_rankings(
                     "code_verified":              True,
                     "strict_validation":          bool(strict_validation),
                     "primary_beam_layout_factor": _primary_factor,
+                    "primary_beam_slab_overlap_keep_fraction": (
+                        _row_float(best_beam, "beam_slab_overlap_keep_fraction", 1.0)
+                        if best_beam is not None else None
+                    ),
+                    "beam_slab_overlap_t_eq_m": (
+                        _row_float(best_beam, "beam_slab_overlap_t_eq_m", 0.0)
+                        if best_beam is not None else None
+                    ),
                     "secondary_beam_layout_factor": _secondary_factor,
                     "perimeter_beam_layout_factor": _perimeter_factor,
                     "beam_bays_x":                _layout["beam_bays_x"],
@@ -2364,9 +2507,6 @@ def _material_density_kg_m3(material: str) -> float:
     }.get(material, 0.0)
 
 
-_COLUMN_REBAR_DETAILING_MULT = 1.60
-
-
 def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: float, column_density_per_m2: float) -> float | None:
     """Scale raw per-linear-m column quantity to per-floorplate m2.
 
@@ -2377,7 +2517,7 @@ def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: 
     source_col = {
         "concrete": "concrete_volume",
         "structural_steel": "steel_volume",
-        "rebar": "rebar_volume",
+        "rebar": "rebar_volume_analytical" if "rebar_volume_analytical" in row.index else "rebar_volume",
         "pt": "pt_volume",
         "timber": "timber_volume",
         "screed": "screed_volume",
@@ -2400,15 +2540,6 @@ def _column_raw_quantity_per_m2(row: pd.Series, material: str, storey_height_m: 
         h = h / 0.3048  # metres → feet, so ft³/ft × ft × col/m² = ft³/m²
 
     raw_qty = float(value) * h * column_density_per_m2  # ft³/m² (imperial) or m³/m² (metric)
-
-    if material == "rebar":
-        # Catalog rebar_volume is bar-only structural reinforcement per linear m.
-        # Column rebar takeoff also carries beam-column joint anchor tails,
-        # storey-height lap-splice zones, and practical bar-count rounding that
-        # the catalog's straight-line schedule doesn't capture. 1.60 matches the
-        # detailing uplift already used for post-rank column refinement
-        # (see _COL_DETAILING_MULT in design_refinement.py).
-        raw_qty *= _COLUMN_REBAR_DETAILING_MULT
 
     # Convert ft³/m² → m³/m² so that downstream mass × density (kg/m³) gives kg/m².
     _FT3_TO_M3 = 0.028317
@@ -2595,6 +2726,51 @@ def _column_section_area_m2_row(row: pd.Series) -> float | None:
     if pd.isna(w_m) or pd.isna(d_m) or w_m <= 0 or d_m <= 0:
         return None
     return float(w_m) * float(d_m)
+
+
+def _pick_ec2_verified_column(
+    adequate: pd.DataFrame, *, demand_kn: float, moment_demand_knm: float, bay_area_m2: float,
+) -> pd.Series | None:
+    """Lowest-carbon row of ``adequate`` that also passes the EC2 column check
+    at the self-weight-inclusive demand (repair 2026-12-04).
+
+    The component stage sized EC2 RC column reinforcement from superimposed
+    dead + imposed load only (the floor system is not yet known there).  Here
+    each EC2 RC candidate is re-checked at ``demand_kn``; failures are skipped
+    and passing rows carry any extra code-required rebar and its A1-A3 carbon.
+    Non-EC2 rows are returned unchanged.
+    """
+    from edca_code.scripts.core.rc_column_quantities import recheck_ec2_column
+
+    ranked = adequate.copy()
+    ranked["_recheck_sort"] = pd.to_numeric(ranked["carbon_per_m2"], errors="coerce")
+    best: pd.Series | None = None
+    best_c = float("inf")
+    for _, row in ranked.sort_values("_recheck_sort").iterrows():
+        base_c = float(row["_recheck_sort"]) if pd.notna(row["_recheck_sort"]) else float("inf")
+        if base_c >= best_c:
+            break  # adjustments only add carbon, so nothing later can win
+        adj = recheck_ec2_column(row, N_Ed_kN=demand_kn, M_02_kNm=moment_demand_knm,
+                                 bay_area_m2=bay_area_m2)
+        if adj is None:
+            continue
+        row = row.drop(labels=["_recheck_sort"]).copy()
+        row["rc_column_assembly_recheck"] = "passed" if adj["checked"] else "not_applicable"
+        row["rc_column_assembly_N_Ed_kN"] = demand_kn if adj["checked"] else float("nan")
+        if adj["extra_rebar_m3_per_m"] > 0:
+            for key in ("rebar_volume_analytical", "rebar_volume_code_required"):
+                if key in row.index and pd.notna(row.get(key)):
+                    row[key] = float(row[key]) + adj["extra_rebar_m3_per_m"]
+            if "rebar_volume_analytical" not in row.index:
+                row["rebar_volume_analytical"] = float(row.get("rebar_volume", 0.0) or 0.0) + adj["extra_rebar_m3_per_m"]
+            for key in ("carbon_per_m2", "carbon_rebar_per_m2"):
+                if key in row.index and pd.notna(row.get(key)):
+                    row[key] = float(row[key]) + adj["extra_carbon_per_m2"]
+        row["rc_column_assembly_extra_rebar_m3_per_m"] = adj["extra_rebar_m3_per_m"]
+        c = float(row.get("carbon_per_m2", float("inf")))
+        if c < best_c:
+            best, best_c = row, c
+    return best
 
 
 def _select_column_schedule(
@@ -2797,7 +2973,16 @@ def _select_column_schedule(
                     demand_kn, moment_demand_knm, uls_area_load_kpa, span_x, span_y, floors_supported,
                 )
                 return {}
-            choice = adequate.sort_values("carbon_per_m2", ascending=True).iloc[0]
+            choice = _pick_ec2_verified_column(
+                adequate, demand_kn=demand_kn, moment_demand_knm=moment_demand_knm,
+                bay_area_m2=bay_area,
+            )
+            if choice is None:
+                logger.debug(
+                    "[assembly] No capacity-adequate column passes the EC2 re-check at "
+                    "the self-weight-inclusive demand %.0f kN", demand_kn,
+                )
+                return {}
             reason = "capacity_governed"
             if column_min_dimension_m > 0:
                 chosen_area = _column_section_area_m2_row(choice)
@@ -2888,16 +3073,22 @@ def _select_column_schedule(
             selection_pool["_capacity_sort"].ge(below_grade_demand_kn)
             & selection_pool["_moment_capacity_sort"].ge(moment_demand_knm)
         ]
-        if adequate_bg.empty:
+        bg_choice = (
+            _pick_ec2_verified_column(
+                adequate_bg, demand_kn=below_grade_demand_kn,
+                moment_demand_knm=moment_demand_knm, bay_area_m2=bay_area,
+            )
+            if not adequate_bg.empty else None
+        )
+        if bg_choice is None:
             logger.warning(
                 "[assembly] column_below_grade_levels=%d requested but no eligible "
                 "column satisfies the below-grade segment's accumulated demand "
-                "%.0f kN; below-grade quantity was NOT added (fail-closed, no "
-                "silent substitution).",
+                "%.0f kN (capacity and EC2 re-check); below-grade quantity was NOT "
+                "added (fail-closed, no silent substitution).",
                 column_below_grade_levels, below_grade_demand_kn,
             )
         else:
-            bg_choice = adequate_bg.sort_values("carbon_per_m2", ascending=True).iloc[0]
             bg_reason = "capacity_governed"
             if column_min_dimension_m > 0:
                 bg_area = _column_section_area_m2_row(bg_choice)

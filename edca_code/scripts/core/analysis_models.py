@@ -42,6 +42,11 @@ class BeamDemand:
     factored_line_load_kn_per_m: float | None = None
     point_loads_kn: list[float] = field(default_factory=list)
     envelope: DemandEnvelope = field(default_factory=DemandEnvelope)
+    # Characteristic permanent (superimposed dead + partitions) and imposed
+    # line loads, added 2026-12-04 so member checks need not invent a g/q
+    # split from the factored total.  Structural self-weight is excluded.
+    dead_line_load_kn_per_m: float | None = None
+    live_line_load_kn_per_m: float | None = None
 
 
 @dataclass(slots=True)

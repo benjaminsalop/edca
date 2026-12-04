@@ -1,71 +1,71 @@
 assembly_family,median_carbon,min_rank,n_spans
-Solid Plank + Timber Frame,44.71167056310985,1.0,6
-Waffle Slab + Timber Columns,80.60417828578402,1.0,9
-Waffle Slab + Concrete Columns,92.11028137300002,1.0,11
-Pt Slab + Steel Frame,178.65571517396873,1.0,13
-Double Tee + Steel Frame,179.70319429375004,1.0,13
-Solid Plank + Timber Beam/Concrete Col,51.05391499365466,2.0,6
-Beam Block + Timber Frame,51.21666951974332,2.0,6
-Pt Slab + Concrete Columns,77.44443019095002,2.0,9
-Waffle Slab + Steel Columns,94.61929528600001,2.0,11
-Composite Deck + Timber Frame,52.87208314499784,3.0,5
-Composite Deck + Steel Frame,199.31524340778336,3.0,13
-Beam Block + Timber Beam/Concrete Col,57.7885342954486,4.0,6
-Hollowcore + Steel Frame,214.7298648329167,4.0,13
-Clt Floor + Timber Frame,55.090549027564506,5.0,6
-Solid Plank + Timber Beam/Steel Col,55.75300997488665,5.0,6
-Pt Slab + Steel Columns,82.77936627905001,5.0,9
-Beam Block + Steel Frame,217.89642774408335,5.0,13
-Two Way Slab + Timber Frame,55.71058605550386,6.0,5
-Composite Deck + Timber Beam/Concrete Col,57.94958636214534,6.0,5
-Clt Floor + Timber Beam/Concrete Col,61.27571773731343,6.0,6
-Solid Slab + Steel Frame,125.90435441965259,6.0,8
-Clt Floor + Steel Frame,270.88712628660005,6.0,13
-Solid Plank + Steel Frame,333.7524809201667,7.0,13
-Beam Block + Timber Beam/Steel Col,63.177754410895346,8.0,6
-Clt Floor + Timber Beam/Steel Col,66.7613204002057,9.0,6
-Composite Deck + Timber Beam/Steel Col,64.27876652938906,11.0,5
-Two Way Slab + Timber Beam/Concrete Col,65.860672378108,11.0,5
-Hollowcore + Timber Frame,68.28670457013116,13.0,5
-Solid Slab + Timber Frame,66.88142303044047,14.0,5
-Hollowcore + Timber Beam/Concrete Col,73.36420778727866,15.0,5
-Flat Slab Drop Panel + Timber Columns,73.59011746983873,15.0,6
-Two Way Slab + Timber Beam/Steel Col,68.369686291108,16.0,5
-Flat Slab Drop Panel + Concrete Columns,82.03757828473826,16.0,6
-Double Tee + Concrete Beam/Timber Col,105.98839754250372,17.0,6
-Double Tee + Timber Frame,72.31577907011354,18.0,5
-Solid Slab + Timber Beam/Concrete Col,73.66206848710999,18.0,5
-Double Tee + Concrete Frame,109.6500131836011,18.0,6
-Flat Slab Drop Panel + Steel Columns,88.78866220042562,19.0,6
-Flat Slab + Timber Columns,73.84120256054777,20.0,5
-Double Tee + Timber Beam/Concrete Col,77.62236522029181,20.0,5
-Beam Block + Concrete Beam/Timber Col,101.79526291301741,20.0,6
-Composite Deck + Concrete Beam/Timber Col,96.49557107132973,21.0,6
-Beam Block + Concrete Frame,110.04275067423694,22.0,6
-Hollowcore + Timber Beam/Steel Col,79.69338795452236,23.0,5
-Composite Deck + Concrete Frame,100.44095133577335,23.0,6
-Double Tee + Concrete Beam/Steel Col,116.05558515178086,24.0,6
-Solid Slab + Timber Beam/Steel Col,79.62691298777973,25.0,5
-Flat Slab + Concrete Columns,80.80907327567999,25.0,5
-Beam Block + Concrete Beam/Steel Col,114.85994051986492,25.0,6
-Composite Deck + Concrete Beam/Steel Col,106.88434992096678,26.0,6
-Hollowcore + Concrete Beam/Timber Col,111.9187995730079,27.0,6
-Hollowcore + Concrete Frame,115.85557276090668,28.0,6
-Double Tee + Timber Beam/Steel Col,83.85585137618999,29.0,5
-Hollowcore + Concrete Beam/Steel Col,122.2989713461001,29.0,6
-Clt Floor + Concrete Beam/Timber Col,116.99746572661394,30.0,6
-Two Way Slab + Concrete Beam/Timber Col,90.82214187209193,31.0,6
-Clt Floor + Concrete Frame,123.16913536559,31.0,6
-Clt Floor + Concrete Beam/Steel Col,129.4691638047186,32.0,6
-Flat Slab + Steel Columns,88.84328882,33.0,5
-Two Way Slab + Concrete Frame,95.73891578374,34.0,6
-Solid Plank + Concrete Beam/Timber Col,121.244454451199,36.0,6
-Solid Slab + Concrete Beam/Timber Col,98.60373927848705,37.0,6
-Pt Slab + Concrete Frame,99.45648134838999,37.0,6
-Two Way Slab + Steel Frame,116.96516851417394,37.0,6
-Solid Plank + Concrete Frame,128.78356968224955,37.0,6
-Two Way Slab + Concrete Beam/Steel Col,102.780857193775,39.0,6
-Solid Slab + Concrete Frame,103.31817415174001,39.0,6
-Solid Plank + Concrete Beam/Steel Col,133.67567642046384,39.0,6
-Pt Slab + Concrete Beam/Steel Col,104.84564820896145,43.0,6
-Solid Slab + Concrete Beam/Steel Col,110.211235405525,46.0,6
+Solid Plank + Timber Frame,44.782560087475346,1.0,6
+Waffle Slab + Timber Columns,79.91252298376199,1.0,7
+Waffle Slab + Concrete Columns,85.6406697689511,1.0,8
+Solid Plank + Timber Beam/Concrete Col,50.84614762528278,2.0,6
+Beam Block + Timber Frame,51.77287001586055,2.0,6
+Pt Slab + Concrete Columns,75.45499333833125,2.0,8
+Waffle Slab + Steel Columns,93.79111753277422,2.0,8
+Clt Floor + Timber Frame,54.291566395066695,3.0,6
+Beam Block + Timber Beam/Concrete Col,56.81965672441139,4.0,6
+Pt Slab + Steel Columns,83.24136543276109,4.0,8
+Two Way Slab + Timber Frame,56.19189709299916,5.0,5
+Solid Slab + Steel Frame,138.6508421263255,5.0,8
+Solid Plank + Timber Beam/Steel Col,57.94064927505276,6.0,6
+Clt Floor + Timber Beam/Concrete Col,60.13164129360564,6.0,6
+Pt Slab + Steel Frame,140.5089940187755,6.0,8
+Composite Deck + Timber Frame,57.77767054448092,7.0,5
+Double Tee + Steel Frame,163.32170136856675,7.0,8
+Beam Block + Timber Beam/Steel Col,65.3651765523883,8.0,6
+Composite Deck + Steel Frame,170.83431220614446,8.0,8
+Composite Deck + Timber Beam/Concrete Col,63.663010124373145,9.0,5
+Solid Slab + Timber Frame,66.9488677119156,9.0,5
+Clt Floor + Timber Beam/Steel Col,67.7901480645924,9.0,6
+Beam Block + Steel Frame,162.0977019159349,9.0,8
+Two Way Slab + Timber Beam/Concrete Col,65.97890395702738,10.0,5
+Clt Floor + Steel Frame,215.72376869664694,10.0,8
+Flat Slab + Timber Columns,65.47932924482481,11.0,5
+Hollowcore + Steel Frame,252.63801353176083,11.0,8
+Composite Deck + Timber Beam/Steel Col,72.2394096319531,12.0,5
+Solid Plank + Steel Frame,274.8420395117438,12.0,8
+Flat Slab Drop Panel + Timber Columns,72.08998183400149,13.0,6
+Solid Slab + Timber Beam/Concrete Col,72.87763974752738,15.0,5
+Two Way Slab + Timber Beam/Steel Col,71.22501631752588,16.0,5
+Double Tee + Timber Frame,72.67797729277821,16.0,5
+Flat Slab Drop Panel + Concrete Columns,80.3378210962591,16.0,6
+Flat Slab + Concrete Columns,75.78393655418633,17.0,5
+Composite Deck + Concrete Beam/Timber Col,103.3139187869389,17.0,6
+Double Tee + Concrete Beam/Timber Col,107.27353170146188,18.0,6
+Double Tee + Timber Beam/Concrete Col,77.59363566155399,19.0,5
+Composite Deck + Concrete Frame,107.3654099533663,19.0,6
+Double Tee + Concrete Frame,110.71405700052111,20.0,6
+Flat Slab Drop Panel + Steel Columns,89.83381804147257,21.0,6
+Solid Slab + Timber Beam/Steel Col,81.66852573238023,22.0,5
+Beam Block + Concrete Beam/Timber Col,96.59877545676648,22.0,6
+Beam Block + Concrete Frame,100.67513918883262,23.0,6
+Composite Deck + Concrete Beam/Steel Col,115.26213960308651,24.0,6
+Double Tee + Concrete Beam/Steel Col,119.4114775529139,25.0,6
+Flat Slab + Steel Columns,82.00226847749852,26.0,5
+Beam Block + Concrete Beam/Steel Col,109.24898129288306,26.0,6
+Clt Floor + Concrete Beam/Timber Col,116.92131587181015,27.0,6
+Double Tee + Timber Beam/Steel Col,85.93400016670046,28.0,5
+Clt Floor + Concrete Frame,123.28411955294928,28.0,6
+Hollowcore + Timber Frame,86.25822491317922,29.0,5
+Two Way Slab + Concrete Beam/Timber Col,92.07223324698248,29.0,6
+Clt Floor + Concrete Beam/Steel Col,131.31356664679583,29.0,6
+Solid Plank + Concrete Beam/Timber Col,122.2490672149365,31.0,6
+Hollowcore + Timber Beam/Concrete Col,92.60403100660938,32.0,5
+Solid Plank + Concrete Frame,129.66581177234525,32.0,6
+Two Way Slab + Concrete Frame,97.10660070528054,33.0,6
+Two Way Slab + Steel Frame,118.752980164642,33.0,6
+Hollowcore + Concrete Beam/Timber Col,149.1578529965028,34.0,6
+Solid Slab + Concrete Beam/Timber Col,99.9958463333067,35.0,6
+Hollowcore + Concrete Frame,155.38871645292028,35.0,6
+Solid Plank + Concrete Beam/Steel Col,136.59117509194107,36.0,6
+Pt Slab + Concrete Frame,100.65749429121054,37.0,6
+Hollowcore + Timber Beam/Steel Col,100.05577990624052,38.0,5
+Solid Slab + Concrete Frame,104.68585907328054,38.0,6
+Hollowcore + Concrete Beam/Steel Col,163.41816354676683,39.0,6
+Two Way Slab + Concrete Beam/Steel Col,106.80413528146865,42.0,6
+Pt Slab + Concrete Beam/Steel Col,107.60236826511868,44.0,6
+Solid Slab + Concrete Beam/Steel Col,113.73832861012323,45.0,6

@@ -200,7 +200,8 @@ def run_code_check_for_typology(systems_catalog: pd.DataFrame,
     deflection_ok = results['deflection'].get('max_span_int_m', results['deflection'].get('max_span_int', 0.0)) >= fallback_span
 
     shear = results['shear']
-    shear_ok = (shear.get('V_rdc_kN', 0.0) >= shear.get('V_ed_ext_kN', 0.0)) if shear.get('V_ed_ext_kN') is not None else True
+    # Repair 2026-12-04: the interior-support shear (larger) was previously ignored.
+    shear_ok = shear.get('V_rdc_kN', 0.0) >= max(shear.get('V_ed_ext_kN') or 0.0, shear.get('V_ed_int_kN') or 0.0)
 
     flex = results['flex']
     flex_ok = (flex.get('allowable_ext_reinforcement') is not None and flex.get('allowable_int_reinforcement') is not None)
@@ -407,7 +408,7 @@ def slab_dimensions(slab_depth_m: float,
 
     # if that gives <=0 fall back to a conservative solid-slab formula
     if effective_depth <= 0:
-        effective_depth = slab_depth_m + screed_depth_m - nominal_cover - d_rebar_m / 2.0
+        effective_depth = slab_depth_m - nominal_cover - d_rebar_m / 2.0
 
     if effective_depth <= 0:
         raise DesignError("Effective depth non-positive: check rib/flange depths / covers / rebar diameter.")
@@ -442,8 +443,13 @@ def flexural_design(ultimate_load_kN_m2: float,
     end_moment_kNm_per_m = span_factors["end"] * ultimate_load_kN_m2 * effective_span ** 2
     internal_moment_kNm_per_m = span_factors["mid"] * ultimate_load_kN_m2 * effective_span ** 2
 
-    external_shear_kN_per_m = 0.4 * ultimate_load_kN_m2 * effective_span
-    support_shear_kN_per_m = 0.6 * ultimate_load_kN_m2 * effective_span
+    if span_factors.get("end", 0.0) > 0:
+        external_shear_kN_per_m = 0.4 * ultimate_load_kN_m2 * effective_span
+        support_shear_kN_per_m = 0.6 * ultimate_load_kN_m2 * effective_span
+    else:
+        # simply supported (no end restraint moment): 0.5 nL at each support
+        external_shear_kN_per_m = 0.5 * ultimate_load_kN_m2 * effective_span
+        support_shear_kN_per_m = 0.5 * ultimate_load_kN_m2 * effective_span
 
     f_ck_MPa = material.f_ck_MPa
     f_yk_MPa = material.f_yk_MPa
@@ -456,15 +462,22 @@ def flexural_design(ultimate_load_kN_m2: float,
     f_ck = f_ck_MPa  # MPa == N/mm2
     b_mm = slab_width_m * 1000.0
 
-    k = M_ed_Nmm / ( (d_mm ** 2) * b_mm * (f_ck_MPa) )  
-    sq_arg = 1.0 - 3.53 * k
-    if sq_arg < 0:
-        raise DesignError(f"Unfeasible geometry/materials: sqrt arg negative (k={k:.6g}). Section inadequate or formula out of range.")
-    z_mm = d_mm / 2.0 * (1.0 + math.sqrt(sq_arg))
+    def _lever_arm_mm(M_Nmm: float) -> float:
+        # EC2 / CCIP: z = d/2 [1 + sqrt(1 - 3.53K)] <= 0.95d.  Repair
+        # 2026-12-04: the 0.95d cap was missing and the interior-span steel
+        # reused the end-span lever arm.
+        K_val = M_Nmm / ((d_mm ** 2) * b_mm * f_ck_MPa)
+        arg = 1.0 - 3.53 * K_val
+        if arg < 0:
+            raise DesignError(f"Unfeasible geometry/materials: sqrt arg negative (k={K_val:.6g}). Section inadequate or formula out of range.")
+        return min(d_mm / 2.0 * (1.0 + math.sqrt(arg)), 0.95 * d_mm)
+
+    k = M_ed_Nmm / ((d_mm ** 2) * b_mm * f_ck_MPa)
+    z_mm = _lever_arm_mm(M_ed_Nmm)
     if z_mm <= 0:
         raise DesignError("Computed lever arm z non-positive.")
 
-    required_ext_As_mm2_per_m = M_ed_Nmm / (z_mm * f_yd_MPa * 1e3)  # f_yd MPa -> N/mm2 ; multiply by 1e3 to get N/mm2 * mm -> N
+    required_ext_As_mm2_per_m = M_ed_Nmm / (z_mm * f_yd_MPa)  # MPa is N/mm2; result is mm2
 
     selected_spec_ext = choose_rebar_for_As_required(required_ext_As_mm2_per_m, metric_only=True)
     allowable_ext_As_mm2_per_m = None
@@ -484,7 +497,8 @@ def flexural_design(ultimate_load_kN_m2: float,
     rho_ext = (required_ext_As_mm2_per_m * 1e-6) / (slab_width_m * effective_depth_m)
 
     M_int_Nmm = internal_moment_kNm_per_m * 1e6
-    required_int_As_mm2_per_m = M_int_Nmm / (z_mm * f_yd_MPa * 1e3)
+    z_int_mm = _lever_arm_mm(M_int_Nmm)
+    required_int_As_mm2_per_m = M_int_Nmm / (z_int_mm * f_yd_MPa)
     selected_spec_int = choose_rebar_for_As_required(required_int_As_mm2_per_m, metric_only=True)
     allowable_int_As_mm2_per_m = None
     if selected_spec_int is not None:
@@ -534,7 +548,8 @@ def deflection_design(required_ext_reinforcement: float,
                       ultimate_load_value: float,
                       base_slab_length_value: float,
                       effective_depth_value: float,
-                      K_factor: float = 1.0) -> Dict[str, Any]:
+                      K_factor: float = 1.0,
+                      K_factor_int: Optional[float] = None) -> Dict[str, Any]:
     """
     EC2-style limiting span/effective depth check.
 
@@ -557,22 +572,14 @@ def deflection_design(required_ext_reinforcement: float,
 
     sqrt_fck = math.sqrt(max(fck, 0.0))
 
-    # External span limit
-    if rho_ext_val <= rho0_val:
-        L_over_d_allowable_ext = K_factor * (11.0 + 1.5 * sqrt_fck * (rho0_val / rho_ext_val)
-                                             + 3.2 * sqrt_fck * (max(rho0_val / rho_ext_val - 1.0, 0.0) ** 1.5))
-    else:
-        # rho' (compression reinforcement) not tracked here; use simplified alternative (rho'~0)
-        L_over_d_allowable_ext = K_factor * (11.0 + 1.5 * sqrt_fck * (rho0_val / (rho_ext_val - 0.0))
-                                             + (1.0 / 12.0) * sqrt_fck * math.sqrt(rho0_val / rho_ext_val))
-
-    # Internal span limit (same form)
-    if rho_int_val <= rho0_val:
-        L_over_d_allowable_int = K_factor * (11.0 + 1.5 * sqrt_fck * (rho0_val / rho_int_val)
-                                             + 3.2 * sqrt_fck * (max(rho0_val / rho_int_val - 1.0, 0.0) ** 1.5))
-    else:
-        L_over_d_allowable_int = K_factor * (11.0 + 1.5 * sqrt_fck * (rho0_val / (rho_int_val - 0.0))
-                                             + (1.0 / 12.0) * sqrt_fck * math.sqrt(rho0_val / rho_int_val))
+    # Repair 2026-12-04: Eq. 7.16a/b via the corrected shared implementation
+    # (the 7.16b branch previously added (1/12)sqrt(fck)sqrt(rho0/rho) where
+    # EC2 has sqrt(rho'/rho0) = 0 for rho' = 0).  ``K_factor`` applies to the
+    # end span and ``K_factor_int`` to interior spans (Table 7.4N).
+    from edca_code.scripts.code_checks.rc_beam import ec2_span_depth_limit
+    _K_int = K_factor if K_factor_int is None else K_factor_int
+    L_over_d_allowable_ext = ec2_span_depth_limit(rho_ext_val, fck, K_factor)
+    L_over_d_allowable_int = ec2_span_depth_limit(rho_int_val, fck, _K_int)
 
     # Actual L/d using base slab length and effective depth (both in meters)
     l_d_actual = float(base_slab_length_value) / float(effective_depth_value)
@@ -761,13 +768,15 @@ def check_slab_row_preserve_math(row: Dict[str, Any],
                              variable_loading_value=Q_kN_m2,
                              ultimate_load_value=chosen_ULS_kN_m2,
                              base_slab_length_value=slab_length_m,
-                             effective_depth_value=dims["effective_depth_m"])
+                             effective_depth_value=dims["effective_depth_m"],
+                             K_factor=1.0, K_factor_int=1.0)
 
     shear = shear_checks(external_shear=flex["external_shear_kN_per_m"],
                         internal_shear=flex["support_shear_kN_per_m"],
                         effective_depth_m=dims["effective_depth_m"],
                         a1_m=dims["a1_m"],
-                        allowable_ext_reinforcement_mm2_per_m=flex.get("allowable_ext_reinforcement", 0.0) or 0.0,
+                        allowable_ext_reinforcement_mm2_per_m=max(flex.get("allowable_ext_reinforcement", 0.0) or 0.0,
+                                                                  flex.get("allowable_int_reinforcement", 0.0) or 0.0),
                         base_slab_width_m=slab_width_m,
                         base_slab_length_m=slab_length_m,
                         f_ck_value_MPa=mat.f_ck_MPa,

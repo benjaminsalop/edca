@@ -149,6 +149,22 @@ SYSTEM_CONFIG: Dict[str, ComponentConfig] = {
             "rebar_volume",
             "pt_volume",
             "timber_volume",
+            "deck_profile_id",
+            "deck_gauge_mm",
+            "deck_profile_depth_m",
+            "deck_sheet_mass_kg_per_m2",
+            "deck_flute_fill_m3_per_m2",
+            "deck_void_ratio",
+            "deck_top_width_m",
+            "deck_bottom_width_m",
+            "deck_pitch_m",
+            "top_slab_depth",
+            "rib_width",
+            "rib_spacing_x",
+            "rib_spacing_y",
+            "cover_mm",
+            "bar_diameter_mm",
+            "panel_mass_kg_per_m2",
             "material_concrete_id",
             "material_screed_id",
             "material_pt_id",
@@ -580,8 +596,6 @@ def load_component_source_df(component: str, systems_source: Union[str, Path, pd
     def _finalize(df: pd.DataFrame) -> pd.DataFrame:
         df = repair_shifted_component_units(normalize_df(df, rename_map=cfg.rename_map), component)
         df = normalize_component_unit_metadata(df, component)
-        if component == "floor":
-            df = add_pt_slab_primary_beam_options(df, cfg)
         return df
 
     if isinstance(systems_source, pd.DataFrame):
